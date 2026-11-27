@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/routes/route_names.dart';
 import '../../../../core/storage/secure_storage.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../controllers/auth_controller.dart';
 
 class LoginPage extends StatelessWidget {
@@ -12,88 +13,284 @@ class LoginPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 60),
-              // App logo / Title
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.asset(
-                  'assets/logos/logo.webp',
-                  width: 80,
-                  height: 80,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stack) =>
-                      Container(width: 80, height: 80, decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, borderRadius: BorderRadius.circular(16))),
-                ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxHeight < 680 || constraints.maxWidth < 360;
+            return SingleChildScrollView(
+              padding: EdgeInsets.symmetric(
+                horizontal: constraints.maxWidth < 360 ? 16 : 24,
+                vertical: compact ? 16 : 28,
               ),
-              const SizedBox(height: 16),
-              Text(
-                'Shri Ji Bazaar',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Login to your account',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Colors.grey[600],
-                ),
-              ),
-              const SizedBox(height: 40),
-              // Login Form
-              Consumer<AuthController>(
-                builder: (context, auth, _) {
-                  if (auth.status == AuthStatus.error) {
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 16),
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.red[50],
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.red[200]!),
-                        ),
-                        child: Text(
-                          auth.errorMessage ?? 'Login failed',
-                          style: TextStyle(color: Colors.red[700]),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(height: compact ? 12 : 28),
+                      _BrandBanner(compact: compact),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Login to your account',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                    );
-                  }
-                  return const SizedBox.shrink();
-                },
-              ),
-              const _LoginForm(),
-              const SizedBox(height: 24),
-              // Register link
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    "Don't have an account? ",
-                    style: Theme.of(context).textTheme.bodyMedium,
+                      SizedBox(height: compact ? 20 : 28),
+                      // Login Form
+                      Container(
+                        padding: EdgeInsets.all(compact ? 16 : 22),
+                        decoration: BoxDecoration(
+                          color: AppColors.card,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: AppColors.border),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.06),
+                              blurRadius: 20,
+                              offset: const Offset(0, 8),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              'Sign in',
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Continue to your account',
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            Consumer<AuthController>(
+                              builder: (context, auth, _) {
+                                if (auth.status == AuthStatus.error) {
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 16),
+                                    child: Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        color: Colors.red[50],
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(color: Colors.red[200]!),
+                                      ),
+                                      child: Text(
+                                        auth.errorMessage ?? 'Login failed',
+                                        style: TextStyle(color: Colors.red[700]),
+                                      ),
+                                    ),
+                                  );
+                                }
+                                return const SizedBox.shrink();
+                              },
+                            ),
+                            const _LoginForm(),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      // Register link
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            "Don't have an account? ",
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          TextButton(
+                            onPressed: () => context.push(RouteNames.register),
+                            child: const Text('Register'),
+                          ),
+                        ],
+                      ),
+                      // Forgot password link
+                      TextButton(
+                        onPressed: () => context.push(RouteNames.forgotPassword),
+                        child: const Text('Forgot Password?'),
+                      ),
+                    ],
                   ),
-                  TextButton(
-                    onPressed: () => context.push(RouteNames.register),
-                    child: const Text('Register'),
-                  ),
-                ],
+                ),
               ),
-              // Forgot password link
-              TextButton(
-                onPressed: () => context.push(RouteNames.forgotPassword),
-                child: const Text('Forgot Password?'),
-              ),
-            ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _BrandBanner extends StatelessWidget {
+  const _BrandBanner({required this.compact});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: compact ? 152 : 176,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: AppColors.gold, width: 1.5),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF130D05), Color(0xFF382400), Color(0xFF130D05)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.gold.withOpacity(0.18),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
           ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Stack(
+          children: [
+            Positioned(
+              left: -28,
+              top: -54,
+              child: _BannerGlow(size: compact ? 136 : 164),
+            ),
+            Positioned(
+              right: -40,
+              bottom: -66,
+              child: _BannerGlow(size: compact ? 154 : 184),
+            ),
+            Positioned(
+              left: 15,
+              top: 18,
+              child: _CoinMark(label: '₹', compact: compact),
+            ),
+            Positioned(
+              right: 15,
+              bottom: 16,
+              child: _CoinMark(label: '7', compact: compact),
+            ),
+            Positioned.fill(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 48),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.auto_awesome, size: 13, color: AppColors.goldLight),
+                          const SizedBox(width: 8),
+                          Text(
+                            'श्री',
+                            style: TextStyle(
+                              color: AppColors.goldLight,
+                              fontSize: compact ? 20 : 22,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(Icons.auto_awesome, size: 13, color: AppColors.goldLight),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'SHREE JI\nBAZAR',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'serif',
+                            fontSize: compact ? 26 : 30,
+                            height: 0.98,
+                            letterSpacing: compact ? 1.4 : 2,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.goldLight,
+                            shadows: const [
+                              Shadow(color: Color(0xAA000000), blurRadius: 8, offset: Offset(0, 2)),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      Container(
+                        width: compact ? 118 : 142,
+                        height: 1,
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [Colors.transparent, AppColors.gold, Colors.transparent],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BannerGlow extends StatelessWidget {
+  const _BannerGlow({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [AppColors.gold.withOpacity(0.22), Colors.transparent],
+        ),
+      ),
+    );
+  }
+}
+
+class _CoinMark extends StatelessWidget {
+  const _CoinMark({required this.label, required this.compact});
+
+  final String label;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = compact ? 29.0 : 34.0;
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: const Color(0xFF211605),
+        border: Border.all(color: AppColors.gold, width: 1.2),
+        boxShadow: [
+          BoxShadow(color: AppColors.gold.withOpacity(0.18), blurRadius: 8),
+        ],
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: AppColors.goldLight,
+          fontSize: compact ? 15 : 17,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );
@@ -112,8 +309,6 @@ class _LoginFormState extends State<_LoginForm> {
   final _identifierController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
-  String? _devOtp;
-  bool _otpBusy = false;
 
   @override
   void initState() {
@@ -143,46 +338,6 @@ class _LoginFormState extends State<_LoginForm> {
         password: _passwordController.text,
       );
     }
-  }
-
-  /// Fast dev-mode OTP: the code is generated instantly and shown right
-  /// on screen (no SMS round-trip, no delay). Swappable with a real
-  /// provider later without touching the UI.
-  Future<void> _loginWithOtp(BuildContext context) async {
-    final auth = Provider.of<AuthController>(context, listen: false);
-    final identifier = _identifierController.text.trim();
-    if (identifier.isEmpty) {
-      _formKey.currentState?.validate();
-      return;
-    }
-    setState(() {
-      _otpBusy = true;
-      _devOtp = null;
-    });
-    try {
-      final code = await auth.requestOtp(identifier: identifier);
-      if (!mounted) return;
-      setState(() {
-        _devOtp = code;
-        _otpBusy = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _otpBusy = false;
-        _devOtp = null;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
-    }
-  }
-
-  Future<void> _verifyOtp(BuildContext context) async {
-    final otp = _devOtp;
-    if (otp == null) return;
-    final auth = Provider.of<AuthController>(context, listen: false);
-    await auth.verifyOtp(identifier: _identifierController.text.trim(), otp: otp);
   }
 
   @override
@@ -266,58 +421,6 @@ class _LoginFormState extends State<_LoginForm> {
               );
             },
           ),
-          const SizedBox(height: 12),
-          // Fast OTP login (code shown on screen, no delay)
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('Or login with ', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.grey[600])),
-              TextButton(
-                onPressed: _otpBusy ? null : () => _loginWithOtp(context),
-                child: _otpBusy
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('OTP', style: TextStyle(fontWeight: FontWeight.bold)),
-              ),
-            ],
-          ),
-          if (_devOtp != null) ...[
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.green[50],
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.green[300]!),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text('Your OTP: ', style: TextStyle(color: Colors.green)),
-                  Text(
-                    _devOtp!,
-                    style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 6,
-                        color: Colors.green),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              height: 46,
-              child: ElevatedButton.icon(
-                icon: const Icon(Icons.verified_rounded),
-                label: const Text('Verify OTP'),
-                onPressed: () => _verifyOtp(context),
-              ),
-            ),
-          ],
         ],
       ),
     );
