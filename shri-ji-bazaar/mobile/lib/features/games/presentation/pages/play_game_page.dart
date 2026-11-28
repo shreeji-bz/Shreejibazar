@@ -10,8 +10,8 @@ import '../../domain/game_play_config.dart';
 import '../controllers/play_game_controller.dart';
 
 /// The Play Game screen, matching the reference desi-jodi layout:
-///   * a green header with the game name
-///   * a black ticking "last time" banner
+///   * a gold header with the game name
+///   * a themed ticking "last time" banner
 ///   * three tabs — Jodi (00–99 grid + Andar Haruf 0–9 row), Crossing
 ///     (digit + amount), and Copy Paste (number + amount + With/Without Palti)
 ///   * a fixed bottom bar with the total stake (₹) and a SUBMIT button
@@ -80,9 +80,10 @@ class _PlayGamePageState extends State<PlayGamePage> {
       child: Scaffold(
         backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.success,
+        backgroundColor: AppColors.goldDark,
         elevation: 0,
         centerTitle: true,
+        foregroundColor: Colors.white,
         leading: IconButton(
           onPressed: () => context.pop(),
           icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
@@ -97,7 +98,7 @@ class _PlayGamePageState extends State<PlayGamePage> {
       body: Consumer<PlayGameController>(
         builder: (context, c, _) {
           if (c.loading && c.game == null) {
-            return Center(child: CircularProgressIndicator(color: AppColors.success));
+            return Center(child: CircularProgressIndicator(color: AppColors.goldDark));
           }
           if (c.errorMessage != null && c.game == null) {
             return _MessageBody(message: c.errorMessage!, onRetry: () => c.load());
@@ -216,7 +217,7 @@ class _PlayGamePageState extends State<PlayGamePage> {
     if (!mounted) return;
     if (_controller.errorMessage == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Submitted. Check "My Plays" for status.'), backgroundColor: AppColors.success),
+        SnackBar(content: Text('Submitted. Check "My Plays" for status.'), backgroundColor: AppColors.goldDark),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -227,7 +228,7 @@ class _PlayGamePageState extends State<PlayGamePage> {
 }
 
 // ---------------------------------------------------------------------------
-// Last-time banner (black bar with ticking countdown to the result time)
+// Last-time banner with a ticking countdown to the result time
 // ---------------------------------------------------------------------------
 class _LastTimeBanner extends StatelessWidget {
   final PlayGameController controller;
@@ -250,12 +251,12 @@ class _LastTimeBanner extends StatelessWidget {
     final round = hasDateRound ? controller.dateRound : controller.activeRound;
     if (round == null) {
       return Container(
-        color: Colors.black,
+        color: AppColors.cardSecondary,
         padding: const EdgeInsets.symmetric(vertical: 10),
         alignment: Alignment.center,
-        child: const Text(
+        child: Text(
           'NO MARKET YET FOR THIS DATE',
-          style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
+          style: TextStyle(color: AppColors.goldText, fontSize: 15, fontWeight: FontWeight.w700),
         ),
       );
     }
@@ -265,19 +266,19 @@ class _LastTimeBanner extends StatelessWidget {
     // market's closing clock.
     final isLive = !hasDateRound;
     return Container(
-      color: Colors.black,
+      color: AppColors.cardSecondary,
       padding: const EdgeInsets.symmetric(vertical: 10),
       alignment: Alignment.center,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text(
+          Text(
             'मोटी जोड़ी लसट टाइम : ',
-            style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
+            style: TextStyle(color: AppColors.goldText, fontSize: 15, fontWeight: FontWeight.w700),
           ),
           Text(
             isLive ? _format(end) : _formatClock(end),
-            style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800, fontFamily: 'monospace'),
+            style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800, fontFamily: 'monospace'),
           ),
         ],
       ),
@@ -393,9 +394,9 @@ class _TabBar extends StatelessWidget {
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
-                  color: selected ? AppColors.success : AppColors.card,
+                  color: selected ? AppColors.goldDark : AppColors.card,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: selected ? AppColors.success : AppColors.border),
+                  border: Border.all(color: selected ? AppColors.goldDark : AppColors.border),
                 ),
                 alignment: Alignment.center,
                 child: Text(
@@ -498,7 +499,7 @@ class _NumberChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.success : Color(0xFF2E5AAC),
+      color: selected ? AppColors.goldDark : AppColors.cardTertiary,
       borderRadius: BorderRadius.circular(6),
       child: InkWell(
         borderRadius: BorderRadius.circular(6),
@@ -506,7 +507,11 @@ class _NumberChip extends StatelessWidget {
         child: Center(
           child: Text(
             label,
-            style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800),
+            style: TextStyle(
+              color: selected ? Colors.white : AppColors.textPrimary,
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
       ),
@@ -555,7 +560,7 @@ class _CrossingPanel extends StatelessWidget {
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: canSave ? _save : null,
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.success, padding: EdgeInsets.symmetric(vertical: 12)),
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.goldDark, padding: EdgeInsets.symmetric(vertical: 12)),
                 child: const Text('SAVE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
               ),
             ),
@@ -576,7 +581,7 @@ class _CrossingPanel extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: const OutlineInputBorder(),
         enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.border)),
-        focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.success)),
+        focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.goldDark)),
       ),
     );
   }
@@ -628,7 +633,7 @@ class _CopyPastePanelState extends State<_CopyPastePanel> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             border: const OutlineInputBorder(),
             enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.border)),
-            focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.success)),
+            focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.goldDark)),
           ),
         ),
         const SizedBox(height: 10),
@@ -642,7 +647,7 @@ class _CopyPastePanelState extends State<_CopyPastePanel> {
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             border: const OutlineInputBorder(),
             enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.border)),
-            focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.success)),
+            focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.goldDark)),
           ),
         ),
         const SizedBox(height: 12),
@@ -662,7 +667,7 @@ class _CopyPastePanelState extends State<_CopyPastePanel> {
           width: double.infinity,
           child: ElevatedButton(
             onPressed: widget.numberController.text.trim().isNotEmpty ? _save : null,
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.success, padding: EdgeInsets.symmetric(vertical: 12)),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.goldDark, padding: EdgeInsets.symmetric(vertical: 12)),
             child: const Text('SAVE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
           ),
         ),
@@ -686,9 +691,9 @@ class _PaltiToggle extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: selected ? AppColors.success : AppColors.card,
+          color: selected ? AppColors.goldDark : AppColors.card,
           borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: selected ? AppColors.success : AppColors.border),
+          border: Border.all(color: selected ? AppColors.goldDark : AppColors.border),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -806,7 +811,7 @@ class _SubmitBar extends StatelessWidget {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.success),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.goldDark),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Submit', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
           ),
@@ -836,8 +841,8 @@ class _SubmitBar extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: canSubmit ? () => _confirm(context) : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.success,
-                    disabledBackgroundColor: AppColors.success.withValues(alpha: 0.4),
+                    backgroundColor: AppColors.goldDark,
+                    disabledBackgroundColor: AppColors.goldDark.withValues(alpha: 0.4),
                   ),
                   child: c.submitting
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
@@ -874,7 +879,7 @@ class _MessageBody extends StatelessWidget {
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: onRetry,
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.success),
+              style: ElevatedButton.styleFrom(backgroundColor: AppColors.goldDark),
               child: const Text('Retry', style: TextStyle(color: Colors.white)),
             ),
           ],

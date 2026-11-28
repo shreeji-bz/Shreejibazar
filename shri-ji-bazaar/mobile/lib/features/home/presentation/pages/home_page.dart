@@ -50,6 +50,7 @@ class _HomePageState extends State<HomePage> {
 
   void _startTimer() {
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) setState(() {});
       _loadData();
     });
   }
@@ -139,16 +140,52 @@ class _HomePageState extends State<HomePage> {
   /// "05:50 PM" style clock from an HH:MM(:SS) time-of-day string.
   String _formatClock(String? timeStr) {
     if (timeStr == null || timeStr.isEmpty) return '';
-    try {
-      final t = timeStr.split(':');
-      int h = int.parse(t[0]);
-      final m = t.length > 1 ? int.parse(t[1]) : 0;
-      final period = h >= 12 ? 'PM' : 'AM';
-      final h12 = h % 12 == 0 ? 12 : h % 12;
-      return '$h12:${m.toString().padLeft(2, '0')} $period';
-    } catch (_) {
-      return timeStr;
+    final minutes = _minutesSinceMidnight(timeStr);
+    if (minutes == null) return timeStr;
+    final hour = minutes ~/ 60;
+    final minute = minutes % 60;
+    final period = hour >= 12 ? 'PM' : 'AM';
+    final hour12 = hour % 12 == 0 ? 12 : hour % 12;
+    return '$hour12:${minute.toString().padLeft(2, '0')} $period';
+  }
+
+  /// Returns Upcoming, Closed, or null when the game can be played.
+  /// Supports schedules that continue past midnight (for example 10 PM–1 AM).
+  String? _scheduleMessage(GameEntity game, DateTime now) {
+    final opening = _minutesSinceMidnight(game.openingTime);
+    final closing = _minutesSinceMidnight(game.closingTime);
+    // Fail closed if a schedule is missing or malformed. An unparseable time
+    // must never make a game playable all day by accident.
+    if (opening == null || closing == null || opening == closing) return 'Upcoming';
+
+    final current = now.hour * 60 + now.minute;
+    final isOpen = opening < closing
+        ? current >= opening && current < closing
+        : current >= opening || current < closing;
+    if (isOpen) return null;
+
+    // For overnight windows, the time between closing and the next opening
+    // is Closed; the time before today's opening is Upcoming.
+    final isUpcoming = opening < closing
+        ? current < opening
+        : current >= closing && current < opening;
+    return isUpcoming ? 'Upcoming' : 'Closed';
+  }
+
+  int? _minutesSinceMidnight(String value) {
+    final match = RegExp(r'^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$', caseSensitive: false).firstMatch(value.trim());
+    if (match == null) return null;
+    final hour = int.tryParse(match.group(1)!);
+    final minute = int.tryParse(match.group(2)!);
+    final period = match.group(3)?.toUpperCase();
+    if (hour == null || minute == null || minute > 59) return null;
+    if (period != null) {
+      if (hour < 1 || hour > 12) return null;
+      final hour24 = (hour % 12) + (period == 'PM' ? 12 : 0);
+      return hour24 * 60 + minute;
     }
+    if (hour > 23) return null;
+    return hour * 60 + minute;
   }
 
   void _onPlayGame(String gameId, String gameName) {
@@ -449,6 +486,9 @@ class _HomePageState extends State<HomePage> {
   Widget _buildGameCard(GameEntity game) {
     final icon = _gameIcon(game.name);
     final isActive = game.status.toLowerCase() == 'active';
+    final scheduleMessage = _scheduleMessage(game, DateTime.now());
+    final canPlay = isActive && scheduleMessage == null;
+    final playLabel = !isActive ? 'Soon' : (scheduleMessage ?? 'Play');
     final openTime = _formatClock(game.openingTime);
     final closeTime = _formatClock(game.closingTime);
     return Container(
@@ -494,16 +534,16 @@ class _HomePageState extends State<HomePage> {
                 ),
               ],
             ),
-            trailing: isActive
-                ? ElevatedButton(
-                    onPressed: () => _onPlayGame(game.id, game.name),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.goldDark,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                    ),
-                    child: const Text('Play', style: TextStyle(fontSize: 13)),
-                  )
-                : TextButton(onPressed: null, child: Text('Soon', style: AppTextStyles.caption)),
+            trailing: ElevatedButton(
+              onPressed: canPlay ? () => _onPlayGame(game.id, game.name) : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.goldDark,
+                disabledBackgroundColor: AppColors.border,
+                disabledForegroundColor: AppColors.textSecondary,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              ),
+              child: Text(playLabel, style: const TextStyle(fontSize: 13)),
+            ),
           ),
           Container(
             margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
 import 'package:shri_ji_bazaar/core/widgets/sidebar_toggle.dart';
 import 'package:image_picker/image_picker.dart';
@@ -15,16 +16,19 @@ class WithdrawPage extends StatelessWidget {
       appBar: AppBar(
         leading: const SidebarToggle(),
         title: const Text('Withdraw'),
+        backgroundColor: AppColors.card,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0,
       ),
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: const [
-              SizedBox(height: 16),
-              _WithdrawForm(),
-            ],
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: const _WithdrawForm(),
+            ),
           ),
         ),
       ),
@@ -82,8 +86,9 @@ class _WithdrawFormState extends State<_WithdrawForm> {
   Widget _buildMethodTabs() {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1A1208),
+        color: AppColors.cardSecondary,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
@@ -150,9 +155,9 @@ class _WithdrawFormState extends State<_WithdrawForm> {
           icon: const Icon(Icons.upload_file_rounded),
           label: Text(_qrImage == null ? 'Upload QR Image' : 'Change QR Image'),
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF1A1208),
-            foregroundColor: const Color(0xFFD4A853),
-            side: const BorderSide(color: Color(0xFF3A3020)),
+            backgroundColor: AppColors.cardSecondary,
+            foregroundColor: AppColors.goldText,
+            side: BorderSide(color: AppColors.border),
             padding: const EdgeInsets.symmetric(vertical: 14),
             elevation: 0,
           ),
@@ -162,9 +167,9 @@ class _WithdrawFormState extends State<_WithdrawForm> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: const Color(0xFF1A1208),
+              color: AppColors.cardSecondary,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF3A3020)),
+              border: Border.all(color: AppColors.border),
             ),
             child: Row(
               children: [
@@ -268,23 +273,54 @@ class _WithdrawFormState extends State<_WithdrawForm> {
   Widget build(BuildContext context) {
     return Form(
       key: _formKey,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.border),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.gold.withValues(alpha: AppColors.isDark ? 0.08 : 0.06),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           Consumer<PaymentController>(
             builder: (context, paymentController, _) {
               final balance = paymentController.availableBalance;
               return Container(
-                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF120C05),
-                  borderRadius: BorderRadius.circular(12),
+                  gradient: AppColors.goldGradient,
+                  borderRadius: BorderRadius.circular(14),
                 ),
+                padding: const EdgeInsets.all(16),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Available Balance', style: AppTextStyles.bodySmall),
-                    Text('\$${balance.toStringAsFixed(2)}', style: AppTextStyles.points.copyWith(fontSize: 16)),
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: const Icon(Icons.account_balance_wallet_rounded, color: Colors.white, size: 20),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Available Balance', style: AppTextStyles.bodySmall.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+                          const SizedBox(height: 3),
+                          Text('₹${balance.toStringAsFixed(2)}', style: AppTextStyles.points.copyWith(fontSize: 19, color: Colors.white)),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               );
@@ -299,13 +335,13 @@ class _WithdrawFormState extends State<_WithdrawForm> {
             decoration: const InputDecoration(
               labelText: 'Withdrawal Amount',
               hintText: 'Enter amount to withdraw',
-              prefixIcon: Icon(Icons.attach_money_rounded),
+              prefixIcon: Icon(Icons.currency_rupee_rounded),
             ),
             validator: (value) {
               if (value == null || value.isEmpty) return 'Please enter amount';
               final amount = double.tryParse(value);
               if (amount == null || amount <= 0) return 'Enter a valid amount';
-              if (amount < 100) return 'Minimum withdrawal is \$100';
+              if (amount < 100) return 'Minimum withdrawal is ₹100';
               return null;
             },
           ),
@@ -370,7 +406,10 @@ class _WithdrawFormState extends State<_WithdrawForm> {
                           );
                           if (success != null && context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Withdrawal request submitted!'), backgroundColor: Color(0xFF25C85A)),
+                              SnackBar(
+                                content: const Text('Withdrawal request submitted!'),
+                                backgroundColor: AppColors.success,
+                              ),
                             );
                             _amountController.clear();
                             _accountController.clear();
@@ -382,16 +421,24 @@ class _WithdrawFormState extends State<_WithdrawForm> {
                           }
                         }
                       },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.goldDark,
+                        foregroundColor: Colors.white,
+                        disabledBackgroundColor: AppColors.border,
+                        disabledForegroundColor: AppColors.textSecondary,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                      ),
                       child: isLoading
                           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Text('Withdraw', style: TextStyle(fontSize: 16)),
+                          : const Text('Submit Withdrawal Request', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     ),
                   ),
                 ],
               );
             },
           ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -412,8 +459,8 @@ class _MethodTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = selected ? const Color(0xFFD4A853).withValues(alpha: 0.15) : Colors.transparent;
-    final fg = selected ? const Color(0xFFD4A853) : const Color(0xFF8A8070);
+    final bg = selected ? AppColors.gold.withValues(alpha: 0.16) : Colors.transparent;
+    final fg = selected ? AppColors.goldText : AppColors.textSecondary;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -421,6 +468,7 @@ class _MethodTab extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(12),
+          border: selected ? Border.all(color: AppColors.gold.withValues(alpha: 0.4)) : null,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
