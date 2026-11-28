@@ -30,15 +30,16 @@ class ApiClient {
 
     // Register interceptors
     dio.interceptors.add(AuthInterceptor(globalNavigatorKey));
+    dio.interceptors.add(ApiTimingInterceptor());
     dio.interceptors.add(RetryInterceptor());
 
     // Dev logger
     if (kDebugMode) {
       dio.interceptors.add(
         PrettyDioLogger(
-          requestHeader: true,
-          requestBody: true,
-          responseBody: true,
+          requestHeader: false,
+          requestBody: false,
+          responseBody: false,
           responseHeader: false,
           compact: true,
         ),

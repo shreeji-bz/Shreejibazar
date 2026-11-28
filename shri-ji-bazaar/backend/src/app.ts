@@ -56,6 +56,26 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
+// Emit only slow API requests so hosted-server logs can separate backend time
+// from the end-to-end duration reported by the mobile client.
+app.use((req, res, next) => {
+  if (!req.path.startsWith('/api/v1/')) {
+    next();
+    return;
+  }
+
+  const startedAt = process.hrtime.bigint();
+  res.once('finish', () => {
+    const durationMs = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
+    if (durationMs >= 500) {
+      console.warn(
+        `[slow-api] ${req.method} ${req.path} ${res.statusCode} ${durationMs.toFixed(0)}ms`,
+      );
+    }
+  });
+  next();
+});
+
 // Settings cache for global feature flags
 app.use(settingsMiddleware);
 

@@ -29,10 +29,11 @@ class ApiService {
     );
 
     dio.interceptors.add(AuthInterceptor(_kNavigatorKey));
+    dio.interceptors.add(ApiTimingInterceptor());
     dio.interceptors.add(RetryInterceptor());
 
     if (kDebugMode) {
-      dio.interceptors.add(LogInterceptor(requestHeader: true, requestBody: true, responseBody: true));
+      dio.interceptors.add(LogInterceptor(requestHeader: false, requestBody: false, responseBody: false));
     }
   }
 

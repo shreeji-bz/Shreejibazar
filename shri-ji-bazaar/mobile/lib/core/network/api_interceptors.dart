@@ -1,8 +1,43 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shri_ji_bazaar/core/constants/app_constants.dart';
 import 'package:shri_ji_bazaar/core/routes/route_names.dart';
 import 'package:shri_ji_bazaar/core/storage/secure_storage.dart';
+
+class ApiTimingInterceptor extends Interceptor {
+  static const _startedAtKey = 'apiTimingStopwatch';
+
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    options.extra[_startedAtKey] = Stopwatch()..start();
+    handler.next(options);
+  }
+
+  @override
+  void onResponse(Response response, ResponseInterceptorHandler handler) {
+    _log(response.requestOptions, response.statusCode);
+    handler.next(response);
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    _log(err.requestOptions, err.response?.statusCode);
+    handler.next(err);
+  }
+
+  void _log(RequestOptions options, int? statusCode) {
+    if (!kDebugMode) return;
+    final timer = options.extra[_startedAtKey];
+    if (timer is Stopwatch) {
+      timer.stop();
+      debugPrint(
+        '[API timing] ${options.method} ${options.uri.path} '
+        '${statusCode ?? 'network-error'} ${timer.elapsedMilliseconds}ms',
+      );
+    }
+  }
+}
 
 class AuthInterceptor extends Interceptor {
   final GlobalKey<NavigatorState> navigatorKey;
