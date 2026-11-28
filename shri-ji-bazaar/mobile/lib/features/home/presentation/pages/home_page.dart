@@ -21,13 +21,9 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int _currentBanner = 0;
-  Timer? _timer;
   Timer? _refreshTimer;
 
   final ApiService _api = ApiService();
-  List<dynamic> _liveRounds = []; // all rounds currently running (multi-card)
-  List<dynamic> _upcomingToday = []; // today's not-yet-open markets (short list)
-  List<dynamic> _recentResults = [];
   List<GameEntity> _allGames = [];
   List<dynamic> _bannerRaw = []; // direct /banners fetch (hero fallback)
   bool _loading = true;
@@ -42,7 +38,6 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
-    _timer?.cancel();
     _refreshTimer?.cancel();
     super.dispose();
   }
@@ -54,9 +49,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _startTimer() {
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
-    });
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       _loadData();
     });
@@ -65,26 +57,12 @@ class _HomePageState extends State<HomePage> {
   Future<void> _loadAllData() async {
     setState(() => _loading = true);
     try {
-      final today = _todayIso();
       final results = await Future.wait([
-        _api.get('/rounds/live'),
-        _api.get('/rounds/upcoming', queryParameters: {'date': today}),
-        _api.get('/results/latest', queryParameters: {'limit': 10}),
         _api.get('/games'),
         _api.get('/banners').catchError((_) => <dynamic>[]),
       ]);
 
-      final liveData = results[0] as List<dynamic>? ?? [];
-      final upcomingData = results[1] as List<dynamic>? ?? [];
-      final resultsData = results[2] as List<dynamic>? ?? [];
-      var gamesData = results[3] as List<dynamic>? ?? <dynamic>[];
-
-      // Show real data from the DB. Fallback only when the whole request
-      // failed (offline / wrong URL), NOT when the DB is genuinely empty.
-      //
-      // LIVE MARKET = every round running right now (multi-card).
-      // UPCOMING = ONLY today's not-yet-open markets (a short list, not the
-      // next 20 days) — matching the reference design.
+      final gamesData = results[0] as List<dynamic>? ?? <dynamic>[];
 
       // Focus: the 8 playable markets. Inactive games (admin-deactivated or
       // leftover test rows) stay out of the player app entirely — admins
@@ -120,10 +98,7 @@ class _HomePageState extends State<HomePage> {
 
       if (mounted) {
         setState(() {
-          _liveRounds = liveData;
-          _upcomingToday = upcomingData;
-          _bannerRaw = results[4] as List<dynamic>;
-          _recentResults = resultsData;
+          _bannerRaw = results[1] as List<dynamic>;
           _allGames = games;
           _loading = false;
           _loadFailed = false;
@@ -158,26 +133,6 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  String _formatAmPm(String? timeStr) {
-    if (timeStr == null) return '';
-    try {
-      final dt = DateTime.parse(timeStr);
-      final h = dt.hour > 12 ? dt.hour - 12 : dt.hour;
-      final m = dt.minute.toString().padLeft(2, '0');
-      final period = dt.hour >= 12 ? 'PM' : 'AM';
-      return '$h:$m $period';
-    } catch (_) {
-      return timeStr;
-    }
-  }
-
-  /// Today's date as YYYY-MM-DD (local) — used to scope the upcoming list
-  /// to the day so it stays short, like the reference design.
-  String _todayIso() {
-    final d = DateTime.now();
-    return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-  }
-
   /// "05:50 PM" style clock from an HH:MM(:SS) time-of-day string.
   String _formatClock(String? timeStr) {
     if (timeStr == null || timeStr.isEmpty) return '';
@@ -191,28 +146,6 @@ class _HomePageState extends State<HomePage> {
     } catch (_) {
       return timeStr;
     }
-  }
-
-  /// Ticking "0h 3m 43sec left" countdown to an ISO datetime.
-  String _formatCountdown(String? isoEnd) {
-    if (isoEnd == null || isoEnd.isEmpty) return '00h 00m 00s';
-    final end = DateTime.tryParse(isoEnd);
-    if (end == null) return '00h 00m 00s';
-    final diff = end.difference(DateTime.now());
-    if (diff.isNegative) return '00h 00m 00s';
-    final h = diff.inHours.toString().padLeft(2, '0');
-    final m = (diff.inMinutes % 60).toString().padLeft(2, '0');
-    final s = (diff.inSeconds % 60).toString().padLeft(2, '0');
-    return '${h}h ${m}m ${s}s left';
-  }
-
-  String _getLastResultForGame(String gameName) {
-    for (final r in _recentResults) {
-      if ((r['game_name'] ?? '').toUpperCase() == gameName.toUpperCase()) {
-        return r['result'] ?? '--';
-      }
-    }
-    return '--';
   }
 
   void _onPlayGame(String gameId, String gameName) {
@@ -239,12 +172,6 @@ class _HomePageState extends State<HomePage> {
                   _buildBannerCarousel(_bannerEntities(homeController.banners)),
                   const SizedBox(height: 16),
                   _buildActionButtons(),
-                  const SizedBox(height: 16),
-                  _buildLiveMarketSection(),
-                  const SizedBox(height: 16),
-                  _buildUpcomingSection(),
-                  const SizedBox(height: 16),
-                  _buildLastResultsSection(),
                   const SizedBox(height: 16),
                   _buildGamesSection(),
                   const SizedBox(height: 80),
@@ -496,371 +423,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildLiveMarketSection() {
-    if (_loading)
-      return Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: AppColors.gold)));
-    if (_liveRounds.isEmpty)
-      return _buildEmptyMarketCard('No Live Market', 'WAITING', AppColors.warning);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text('LIVE MARKET', style: AppTextStyles.sectionHeading),
-        ),
-        const SizedBox(height: 10),
-        ...List.generate(_liveRounds.length, (index) {
-          return _buildLiveMarketCard(_liveRounds[index] as Map<String, dynamic>);
-        }),
-      ],
-    );
-  }
-
-  /// One running round, styled like the reference LIVE MARKET card:
-  /// name + RUNNING pill + red "Time Left" countdown, then a footer row with
-  /// Last Result / Result Time and a Play button.
-  Widget _buildLiveMarketCard(Map<String, dynamic> market) {
-    final name = (market['game_name'] ?? market['gameName'] ?? 'LIVE MARKET').toString().toUpperCase();
-    final timeLeft = _formatCountdown(market['end_time'] ?? market['endTime']);
-    final lastResult = market['lastResult']?.toString() ?? _getLastResultForGame(name);
-    final resultTime = _formatClock(market['result_time'] ?? market['resultTime']);
-    final gameId = market['game_id'] ?? market['gameId'];
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name, style: AppTextStyles.marketTitle.copyWith(fontSize: 18)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(timeLeft, style: TextStyle(color: AppColors.error, fontSize: 16, fontWeight: FontWeight.w700, fontFamily: 'monospace')),
-                    const SizedBox(height: 2),
-                    Text('Time Left', style: TextStyle(color: AppColors.textMuted, fontSize: 10)),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Last Result : $lastResult', style: TextStyle(color: AppColors.goldText, fontSize: 13, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 6),
-                    Text('Result Time : $resultTime', style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
-                  ],
-                ),
-              ),
-              Container(
-                decoration: BoxDecoration(color: AppColors.goldDark, borderRadius: BorderRadius.circular(10)),
-                child: TextButton.icon(
-                  onPressed: () {
-                    if (gameId != null) _onPlayGame(gameId.toString(), name);
-                  },
-                  icon: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 20),
-                  label: const Text('Play', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Short "today's markets not open yet" list — the reference's
-  /// UPCOMING MARKET rows (name + WAITING + Wait button + Open/Close footer).
-  Widget _buildUpcomingSection() {
-    if (_upcomingToday.isEmpty) {
-      return _buildEmptyMarketCard('No Upcoming Markets', 'WAITING', AppColors.warning);
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text('UPCOMING MARKET', style: AppTextStyles.sectionHeading),
-        ),
-        const SizedBox(height: 10),
-        ...List.generate(_upcomingToday.length, (index) {
-          final market = _upcomingToday[index] as Map<String, dynamic>;
-          final rawName = market['game_name'] ?? market['gameName'];
-          final name = ((rawName?.toString().isNotEmpty == true ? rawName!.toString() : 'Unknown')).toUpperCase();
-          final openTime = _formatClock(market['open_time'] ?? market['openTime'] ?? market['opening_time']);
-          final closeTime = _formatClock(market['close_time'] ?? market['closeTime'] ?? market['closing_time']);
-          final gameId = market['game_id'] ?? market['gameId'];
-          // Round window (ISO): market only accepts bets between these.
-          final startsAt = market['start_time'] ?? market['startTime'];
-          final endsAt = market['end_time'] ?? market['endTime'];
-          return _buildUpcomingMarketCard(
-            name: name,
-            openTime: openTime,
-            closeTime: closeTime,
-            startsAt: startsAt?.toString(),
-            endsAt: endsAt?.toString(),
-            onPlay: () {
-              if (gameId != null) _onPlayGame(gameId.toString(), name);
-            },
-          );
-        }),
-      ],
-    );
-  }
-
-  Widget _buildUpcomingMarketCard({
-    required String name,
-    required String openTime,
-    required String closeTime,
-    String? startsAt,
-    String? endsAt,
-    required VoidCallback onPlay,
-  }) {
-    // State from the round's real window: waiting (before start), live
-    // (inside), or closed (after end). The 1s ticker re-renders this card,
-    // so it flips automatically the moment the market opens.
-    final start = startsAt != null && startsAt.isNotEmpty ? DateTime.tryParse(startsAt) : null;
-    final end = endsAt != null && endsAt.isNotEmpty ? DateTime.tryParse(endsAt) : null;
-    final now = DateTime.now();
-    final isLive = start != null && end != null && !now.isBefore(start) && now.isBefore(end);
-    final isClosed = end != null && !now.isBefore(end);
-    final openClock = openTime.isNotEmpty ? openTime : (start != null ? _formatClock(start.toLocal().toIso8601String().split('T').last) : '');
-
-    final Color accent = AppColors.goldDark;
-    final String statusLabel = isLive ? 'LIVE' : (isClosed ? 'CLOSED' : 'WAITING');
-
-    final Widget button;
-    if (isLive) {
-      button = ElevatedButton(
-        onPressed: onPlay,
-        style: ElevatedButton.styleFrom(backgroundColor: AppColors.goldDark, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            Icon(Icons.play_arrow_rounded, color: Colors.white, size: 15),
-            SizedBox(width: 6),
-            Text('Play', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
-          ],
-        ),
-      );
-    } else if (isClosed) {
-      button = ElevatedButton(
-        onPressed: () {
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: const Text('Market closed — waiting for the result to be declared.'),
-            backgroundColor: AppColors.goldDark,
-          ));
-        },
-        style: ElevatedButton.styleFrom(backgroundColor: AppColors.cardTertiary, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            Icon(Icons.hourglass_bottom_rounded, color: Colors.white, size: 15),
-            SizedBox(width: 6),
-            Text('Closed', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
-          ],
-        ),
-      );
-    } else {
-      final opensIn = start != null ? _formatCountdown(start.toUtc().toIso8601String()) : '';
-      button = ElevatedButton(
-        onPressed: () {
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('$name opens at ${openClock.isNotEmpty ? openClock : (start?.toLocal().toString().split(' ').last) ?? 'the scheduled time'} ($opensIn). You can place bets once it goes live.'),
-            backgroundColor: AppColors.goldDark,
-          ));
-        },
-        style: ElevatedButton.styleFrom(backgroundColor: AppColors.cardTertiary, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            Icon(Icons.timer_outlined, color: Colors.white, size: 15),
-            SizedBox(width: 6),
-            Text('Wait', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
-          ],
-        ),
-      );
-    }
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name, style: AppTextStyles.marketTitle),
-                      const SizedBox(height: 3),
-                      Text(statusLabel, style: TextStyle(color: AppColors.goldText, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1)),
-                    ],
-                  ),
-                ),
-                button,
-              ],
-            ),
-          ),
-          Container(
-            color: accent,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    'Open Time : $openClock',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 11),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Close Time : $closeTime',
-                    maxLines: 1,
-                    textAlign: TextAlign.end,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 11),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Latest declared results, styled as a compact row with a gold result badge.
-  Widget _buildLastResultsSection() {
-    if (_recentResults.isEmpty) {
-      return _buildEmptyMarketCard('No Results Yet', 'WAITING', AppColors.warning);
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text('LAST RESULTS', style: AppTextStyles.sectionHeading),
-        ),
-        const SizedBox(height: 10),
-        ...List.generate(_recentResults.length, (index) {
-          final r = _recentResults[index] as Map<String, dynamic>;
-          final rawName = r['game_name'] ?? r['gameName'];
-          final name = ((rawName?.toString().isNotEmpty == true ? rawName!.toString() : 'Unknown')).toUpperCase();
-          final value = r['result']?.toString() ?? '--';
-          final openTime = _formatClock(r['open_time'] ?? r['openTime'] ?? r['opening_time']);
-          final closeTime = _formatClock(r['close_time'] ?? r['closeTime'] ?? r['closing_time']);
-          return Container(
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.marketTitle.copyWith(fontSize: 15),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        width: 44,
-                        height: 44,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: AppColors.goldDark,
-                          shape: BoxShape.circle,
-                        ),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            value,
-                            style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  color: AppColors.goldDark,
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Open Time : $openTime',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontSize: 11),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Close Time : $closeTime',
-                          maxLines: 1,
-                          textAlign: TextAlign.end,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontSize: 11),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        }),
-      ],
-    );
-  }
-
   Widget _buildGamesSection() {
     if (_allGames.isEmpty) {
       return _buildEmptyMarketCard('No Games Available', 'COMING SOON', AppColors.warning);
@@ -870,49 +432,31 @@ class _HomePageState extends State<HomePage> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text('ALL GAMES', style: AppTextStyles.sectionHeading),
+          child: Text('GAMES & SCHEDULE', style: AppTextStyles.sectionHeading),
         ),
         const SizedBox(height: 10),
         ...List.generate(_allGames.length, (index) {
           final game = _allGames[index];
-          return _buildGameCard(game, false);
+          return _buildGameCard(game);
         }),
       ],
     );
   }
 
-  Widget _buildGameCard(GameEntity game, bool isSelected) {
+  Widget _buildGameCard(GameEntity game) {
     final icon = _gameIcon(game.name);
     final isActive = game.status.toLowerCase() == 'active';
-    final lastResult = game.lastResult;
-    final drawTime = game.lastResultAt != null ? _formatAmPm(game.lastResultAt) : '';
+    final openTime = _formatClock(game.openingTime);
+    final closeTime = _formatClock(game.closingTime);
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isSelected ? AppColors.gold : AppColors.border),
+        border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
-          if (lastResult != null || drawTime.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Last Result : ${lastResult ?? '--'}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySmall.copyWith(color: AppColors.goldText, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  if (drawTime.isNotEmpty)
-                    Text('Drawn : $drawTime', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
-                ],
-              ),
-            ),
           ListTile(
             leading: Container(
               width: 48,
@@ -954,9 +498,60 @@ class _HomePageState extends State<HomePage> {
                       backgroundColor: AppColors.goldDark,
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                     ),
-                    child: Text(isSelected ? 'Hide' : 'Play', style: const TextStyle(fontSize: 13)),
+                    child: const Text('Play', style: TextStyle(fontSize: 13)),
                   )
                 : TextButton(onPressed: null, child: Text('Soon', style: AppTextStyles.caption)),
+          ),
+          Container(
+            margin: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.gold.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.gold.withValues(alpha: 0.2)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'OPENS',
+                        style: AppTextStyles.caption.copyWith(color: AppColors.goldText, fontWeight: FontWeight.w700, letterSpacing: 0.8),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        openTime.isEmpty ? '--' : openTime,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.body.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(width: 1, height: 32, color: AppColors.gold.withValues(alpha: 0.3)),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'CLOSES',
+                        style: AppTextStyles.caption.copyWith(color: AppColors.goldText, fontWeight: FontWeight.w700, letterSpacing: 0.8),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        closeTime.isEmpty ? '--' : closeTime,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.end,
+                        style: AppTextStyles.body.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
