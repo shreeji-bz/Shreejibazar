@@ -10,7 +10,7 @@ import { GameDetailPage } from '../pages/games/GameDetailPage';
 import { Rounds } from '../pages/rounds/Rounds';
 import { CreateRoundPage } from '../pages/rounds/CreateRoundPage';
 import { Results } from '../pages/results/Results';
-import { Activities } from '../pages/activities/Activities';
+import { ActivitiesPage } from '../pages/activities/ActivitiesPage';
 import { Points } from '../pages/points/Points';
 import { Bonuses } from '../pages/bonuses/Bonuses';
 import { Referrals } from '../pages/referrals/Referrals';
@@ -55,7 +55,7 @@ export const routes = [
       { path: 'rounds', element: <Rounds /> },
       { path: 'rounds/create', element: <CreateRoundPage /> },
       { path: 'results', element: <Results /> },
-      { path: 'activities', element: <Activities /> },
+      { path: 'activities', element: <ActivitiesPage /> },
       { path: 'points', element: <Points /> },
       { path: 'bonuses', element: <Bonuses /> },
       { path: 'referrals', element: <Referrals /> },
