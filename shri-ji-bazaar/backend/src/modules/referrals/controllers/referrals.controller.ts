@@ -15,6 +15,10 @@ export class ReferralsController {
 
   async getAllReferrals(req: Request, res: Response) {
     try {
+      if (!(req as any).admin) {
+        res.status(403).json({ success: false, message: 'Admin access required' });
+        return;
+      }
       const page = Math.max(1, parseInt(req.query.page as string) || 1);
       const limit = Math.min(100, parseInt(req.query.limit as string) || 50);
       const data = await this.referralsService.getAllReferrals(page, limit);
@@ -47,7 +51,12 @@ export class ReferralsController {
   async applyReferral(req: Request, res: Response) {
     try {
       const { referralCode } = req.body;
-      const data = await this.referralsService.applyReferral(req.body.userId, referralCode);
+      const userId = (req as any).user?.id;
+      if (!userId) {
+        res.status(401).json({ success: false, message: 'Unauthorized' });
+        return;
+      }
+      const data = await this.referralsService.applyReferral(userId, referralCode);
       res.json({ success: true, data });
     } catch (error: any) {
       res.status(400).json({ success: false, message: error.message });

@@ -11,7 +11,7 @@ class ReferralDatasource {
   }
 
   Future<List<ReferralEntity>> getReferralList() async {
-    final data = await _api.get('/referrals');
+    final data = await _api.get('/referrals/list');
     return (data as List).map((e) => ReferralModel.fromJson(e)).toList();
   }
 }

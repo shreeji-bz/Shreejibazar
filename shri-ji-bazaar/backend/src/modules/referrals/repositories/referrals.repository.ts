@@ -32,9 +32,11 @@ export class ReferralsRepository {
 
     return (data || []).map((row: any) => ({
       id: row.id,
+      referredUserId: row.referred_user_id,
       referredName: row.referred?.name || 'Unknown',
       status: row.status,
       rewardPoints: row.reward_points,
+      points: row.reward_points,
       createdAt: row.created_at,
     }));
   }
@@ -57,6 +59,7 @@ export class ReferralsRepository {
       referralCode: row.referral_code,
       status: row.status,
       rewardPoints: row.reward_points,
+      points: row.reward_points,
       createdAt: row.created_at,
     }));
   }

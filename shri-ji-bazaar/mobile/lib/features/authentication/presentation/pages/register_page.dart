@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import '../controllers/auth_controller.dart';
 
 class RegisterPage extends StatelessWidget {
-  const RegisterPage({super.key});
+  final String? initialReferralCode;
+
+  const RegisterPage({super.key, this.initialReferralCode});
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +37,7 @@ class RegisterPage extends StatelessWidget {
               ),
               const SizedBox(height: 32),
               // Register Form
-              const _RegisterForm(),
+              _RegisterForm(initialReferralCode: initialReferralCode),
               const SizedBox(height: 24),
               // Login link
               Row(
@@ -60,7 +62,9 @@ class RegisterPage extends StatelessWidget {
 }
 
 class _RegisterForm extends StatefulWidget {
-  const _RegisterForm();
+  final String? initialReferralCode;
+
+  const _RegisterForm({this.initialReferralCode});
 
   @override
   State<_RegisterForm> createState() => _RegisterFormState();
@@ -73,6 +77,20 @@ class _RegisterFormState extends State<_RegisterForm> {
   final _passwordController = TextEditingController();
   final _referralController = TextEditingController();
   bool _obscurePassword = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _referralController.text = widget.initialReferralCode?.trim().toUpperCase() ?? '';
+  }
+
+  @override
+  void didUpdateWidget(covariant _RegisterForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialReferralCode != widget.initialReferralCode) {
+      _referralController.text = widget.initialReferralCode?.trim().toUpperCase() ?? '';
+    }
+  }
 
   @override
   void dispose() {

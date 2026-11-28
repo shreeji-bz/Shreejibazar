@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../domain/entities/referral_entity.dart';
 import '../../domain/usecases/get_referral_stats.dart';
 import '../../domain/usecases/get_referral_list.dart';
 import '../../../../features/profile/domain/usecases/get_profile.dart';
@@ -16,10 +17,13 @@ class ReferralController extends ChangeNotifier {
   int totalPointsEarned = 0;
   int totalReferrals = 0;
   int completedReferrals = 0;
+  List<ReferralEntity> referralList = [];
+  String? error;
 
   Future<void> loadReferralData() async {
     if (loading) return;
     loading = true;
+    error = null;
     notifyListeners();
 
     try {
@@ -31,7 +35,10 @@ class ReferralController extends ChangeNotifier {
       completedReferrals = stats.completedReferrals;
       totalPointsEarned = stats.totalPointsEarned;
 
-      await getReferralList();
+      referralList = await getReferralList();
+    } catch (e) {
+      error = e.toString();
+      if (kDebugMode) debugPrint('Failed to load referral data: $e');
     } finally {
       loading = false;
       notifyListeners();
@@ -42,10 +49,11 @@ class ReferralController extends ChangeNotifier {
     final code = referralCode;
     if (code == null || code.isEmpty) return;
 
-    // App deep-link so the invite opens the app (install from the store when
-    // not installed) instead of the web register page. The DeepLinkService
-    // already handles /register?ref=CODE.
-    final appLink = 'shrijibazaar://register?ref=$code';
+    final appLink = Uri(
+      scheme: 'shrijibazaar',
+      host: 'register',
+      queryParameters: {'ref': code.trim().toUpperCase()},
+    ).toString();
 
     // share_plus: [text] and [uri] are mutually exclusive, so share the
     // deep-link; the referral code stays in the link as ?ref=CODE, and

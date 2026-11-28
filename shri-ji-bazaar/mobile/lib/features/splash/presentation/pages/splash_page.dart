@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/config/env.dart';
 import '../../../../core/routes/route_names.dart';
+import '../../../../core/services/deep_link_service.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../features/authentication/presentation/controllers/auth_controller.dart';
@@ -22,6 +23,7 @@ class _SplashPageState extends State<SplashPage> {
   @override
   void initState() {
     super.initState();
+    DeepLinkService().init();
     _initializeApp();
   }
 
@@ -75,6 +77,14 @@ class _SplashPageState extends State<SplashPage> {
     }
 
     if (!mounted) return;
+
+    final pendingReferralCode = DeepLinkService().takePendingReferralCode();
+    if (!auth.isAuthenticated && pendingReferralCode != null) {
+      context.go(
+        '${RouteNames.register}?ref=${Uri.encodeQueryComponent(pendingReferralCode)}',
+      );
+      return;
+    }
 
     if (auth.isAuthenticated) {
       context.go(RouteNames.home);

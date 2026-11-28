@@ -1,9 +1,11 @@
+import 'dart:async';
+
 import 'package:app_links/app_links.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../features/authentication/presentation/controllers/auth_controller.dart';
-import '../../features/referrals/presentation/controllers/referral_controller.dart';
+import '../routes/app_routes.dart';
 import '../routes/route_names.dart';
 
 class DeepLinkService {
@@ -12,38 +14,55 @@ class DeepLinkService {
   DeepLinkService._internal();
 
   final AppLinks _appLinks = AppLinks();
+  StreamSubscription<Uri>? _subscription;
   bool _initialized = false;
+  String? _pendingReferralCode;
 
-  Future<void> init(BuildContext context) async {
+  String? takePendingReferralCode() {
+    final code = _pendingReferralCode;
+    _pendingReferralCode = null;
+    return code;
+  }
+
+  Future<void> init() async {
     if (_initialized) return;
     _initialized = true;
 
-    _appLinks.uriLinkStream.listen((Uri uri) {
-      _handleDeepLink(context, uri);
-    });
+    _subscription = _appLinks.uriLinkStream.listen(
+      _handleDeepLink,
+      onError: (Object error) {
+        debugPrint('Deep link listener error: $error');
+      },
+    );
 
-    final initialUri = await _appLinks.getInitialLink();
-    if (initialUri != null && context.mounted) {
-      _handleDeepLink(context, initialUri);
+    try {
+      final initialUri = await _appLinks.getInitialLink();
+      if (initialUri != null) _handleDeepLink(initialUri);
+    } catch (error) {
+      debugPrint('Could not read initial app link: $error');
     }
   }
 
-  void _handleDeepLink(BuildContext context, Uri uri) {
-    final path = uri.path;
-    final queryParams = uri.queryParameters;
+  void _handleDeepLink(Uri uri) {
+    final isCustomRegisterLink =
+        uri.scheme == 'shrijibazaar' && uri.host.toLowerCase() == 'register';
+    final isWebRegisterLink = uri.path.toLowerCase() == '/register';
+    if (!isCustomRegisterLink && !isWebRegisterLink) return;
 
-    if (path.contains('/register') && queryParams.containsKey('ref')) {
-      final refCode = queryParams['ref'];
-      final authController = Provider.of<AuthController>(context, listen: false);
-      final referralController = Provider.of<ReferralController>(context, listen: false);
+    final code = (uri.queryParameters['ref'] ?? '').trim().toUpperCase();
+    if (code.isEmpty) return;
 
-      referralController.referralCode = refCode;
+    _pendingReferralCode = code;
+    final context = navigatorKey.currentContext;
+    if (context == null || !context.mounted) return;
 
-      if (authController.isAuthenticated) {
-        context.go(RouteNames.register);
-      } else {
-        context.go(RouteNames.login);
-      }
+    final auth = Provider.of<AuthController>(context, listen: false);
+    if (auth.isAuthenticated) {
+      _pendingReferralCode = null;
+      routerFor(context).go(RouteNames.home);
+      return;
     }
+
+    openReferralRegistration(code);
   }
 }

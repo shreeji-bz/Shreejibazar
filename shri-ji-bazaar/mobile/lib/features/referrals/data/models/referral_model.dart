@@ -1,5 +1,7 @@
 import '../../domain/entities/referral_entity.dart';
 
+int _toInt(dynamic value) => value is num ? value.toInt() : int.tryParse(value?.toString() ?? '') ?? 0;
+
 class ReferralModel extends ReferralEntity {
   ReferralModel({
     required super.id,
@@ -13,15 +15,16 @@ class ReferralModel extends ReferralEntity {
   });
 
   factory ReferralModel.fromJson(Map<String, dynamic> json) {
+    final createdAt = json['createdAt'] ?? json['created_at'];
     return ReferralModel(
       id: json['id'] as String,
-      referrerId: json['referrer_id'] as String,
-      referrerName: json['referrer_name'] as String,
-      referredUserId: json['referred_user_id'] as String,
-      referredUserName: json['referred_user_name'] as String,
-      points: json['points'] as int,
+      referrerId: (json['referrerId'] ?? json['referrer_id'] ?? '').toString(),
+      referrerName: (json['referrerName'] ?? json['referrer_name'] ?? '').toString(),
+      referredUserId: (json['referredUserId'] ?? json['referred_user_id'] ?? json['referredId'] ?? '').toString(),
+      referredUserName: (json['referredUserName'] ?? json['referred_user_name'] ?? json['referredName'] ?? 'Unknown').toString(),
+      points: _toInt(json['points'] ?? json['rewardPoints'] ?? json['reward_points']),
       status: json['status'] as String,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      createdAt: DateTime.tryParse(createdAt?.toString() ?? '') ?? DateTime.now(),
     );
   }
 }
@@ -37,9 +40,9 @@ class ReferralStatsModel extends ReferralStatsEntity {
   factory ReferralStatsModel.fromJson(Map<String, dynamic> json) {
     final referralsList = json['referrals'] as List<dynamic>? ?? [];
     return ReferralStatsModel(
-      totalReferrals: json['total_referrals'] as int? ?? 0,
-      completedReferrals: json['completed_referrals'] as int? ?? 0,
-      totalPointsEarned: json['total_points_earned'] as int? ?? 0,
+      totalReferrals: _toInt(json['totalReferrals'] ?? json['total_referrals']),
+      completedReferrals: _toInt(json['completedReferrals'] ?? json['completed_referrals']),
+      totalPointsEarned: _toInt(json['totalPointsEarned'] ?? json['total_points_earned']),
       referrals: referralsList.map((r) => ReferralModel.fromJson(r)).toList(),
     );
   }

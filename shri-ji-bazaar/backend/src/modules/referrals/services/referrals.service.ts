@@ -18,53 +18,46 @@ export class ReferralsService {
   }
 
   async applyReferral(userId: string, referralCode: string) {
-    const { data: referrer } = await supabase.from('users').select('id').eq('referral_code', referralCode).single();
-    if (!referrer) throw new Error('Invalid referral code');
+    const code = referralCode?.trim().toUpperCase();
+    if (!userId || !code) throw new Error('A referral code is required');
 
-    const referral = await this.referralsRepo.create({
-      referrerId: referrer.id,
-      referredId: userId,
-      referralCode,
-    });
+    const { data: referrer } = await supabase
+      .from('users')
+      .select('id')
+      .eq('referral_code', code)
+      .maybeSingle();
+    if (!referrer) throw new Error('Invalid referral code');
+    if (referrer.id === userId) throw new Error('You cannot use your own referral code');
+
+    // Registration records referred_by before this endpoint is called. Only
+    // that signed-in account may redeem the code attached at registration.
+    const { data: referredUser } = await supabase
+      .from('users')
+      .select('id, referred_by')
+      .eq('id', userId)
+      .maybeSingle();
+    if (!referredUser || referredUser.referred_by !== referrer.id) {
+      throw new Error('This referral code was not used when the account was registered');
+    }
 
     const settings = await getSettingsMap();
     const reward = parseInt(settings.referral_bonus_points || settings.referral_reward || '0', 10) || 0;
-    if (reward <= 0) {
-      await this.referralsRepo.updateStatus(referral.id, 'completed', 0);
-      return { message: 'Referral applied', rewardPoints: 0 };
-    }
-
-    // Credit wallet directly via Supabase
-    const { data: wallet } = await supabase
-      .from('point_wallets')
-      .select('balance, total_earned')
-      .eq('user_id', referrer.id)
-      .maybeSingle();
-
-    const currentBalance = wallet?.balance ?? 0;
-    const currentEarned = wallet?.total_earned ?? 0;
-
-    if (wallet) {
-      await supabase
-        .from('point_wallets')
-        .update({ balance: currentBalance + reward, total_earned: currentEarned + reward, updated_at: new Date().toISOString() })
-        .eq('user_id', referrer.id);
-    } else {
-      await supabase
-        .from('point_wallets')
-        .insert({ user_id: referrer.id, balance: reward, total_earned: reward });
-    }
-
-    await supabase.from('point_transactions').insert({
-      user_id: referrer.id,
-      type: 'referral',
-      amount: reward,
-      description: `Referral bonus for referring ${referralCode}`,
-      balance_after: currentBalance + reward,
+    const { data, error } = await supabase.rpc('apply_referral_reward', {
+      p_referrer_id: referrer.id,
+      p_referred_user_id: userId,
+      p_referral_code: code,
+      p_reward_points: Math.max(0, reward),
     });
+    if (error) throw new Error(`Failed to apply referral: ${error.message}`);
 
-    await this.referralsRepo.updateStatus(referral.id, 'completed', reward);
+    const result = (Array.isArray(data) ? data[0] : data) as {
+      applied?: boolean;
+      rewardPoints?: number;
+    } | null;
 
-    return { message: 'Referral applied', rewardPoints: reward };
+    return {
+      message: result?.applied ? 'Referral applied' : 'Referral already applied',
+      rewardPoints: Number(result?.rewardPoints ?? reward),
+    };
   }
 }

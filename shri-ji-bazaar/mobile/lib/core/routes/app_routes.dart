@@ -28,6 +28,14 @@ import '../routes/route_names.dart';
 import '../widgets/main_shell.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>(debugLabel: 'shriJiNavigator');
+GoRouter? _appRouter;
+
+GoRouter routerFor(BuildContext context) => _appRouter ??= createRouter(context);
+
+void openReferralRegistration(String referralCode) {
+  final encodedCode = Uri.encodeQueryComponent(referralCode);
+  _appRouter?.go('${RouteNames.register}?ref=$encodedCode');
+}
 
 class AppRouter extends ChangeNotifier {
   final GoRouter _router;
@@ -57,7 +65,12 @@ GoRouter createRouter(BuildContext context) {
       GoRoute(path: RouteNames.splash, builder: (_, __) => const SplashPage()),
       GoRoute(path: RouteNames.maintenance, builder: (_, __) => const MaintenancePage()),
       GoRoute(path: RouteNames.login, builder: (_, __) => const LoginPage()),
-      GoRoute(path: RouteNames.register, builder: (_, __) => const RegisterPage()),
+      GoRoute(
+        path: RouteNames.register,
+        builder: (_, state) => RegisterPage(
+          initialReferralCode: state.uri.queryParameters['ref'],
+        ),
+      ),
       GoRoute(path: RouteNames.forgotPassword, builder: (_, __) => const ForgotPasswordPage()),
       ShellRoute(
         builder: (context, state, child) => MainShell(child: child),

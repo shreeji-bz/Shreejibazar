@@ -163,7 +163,7 @@ class ShriJiBazaarApp extends StatelessWidget {
             theme: AppTheme.current,
             darkTheme: AppTheme.current,
             themeMode: themeCtrl.isDark ? ThemeMode.dark : ThemeMode.light,
-            routerConfig: createRouter(context),
+            routerConfig: routerFor(context),
           );
         },
       ),

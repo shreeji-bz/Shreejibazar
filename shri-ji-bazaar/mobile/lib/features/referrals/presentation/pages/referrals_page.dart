@@ -34,7 +34,8 @@ class _ReferralsPageState extends State<ReferralsPage> {
       body: SafeArea(
         child: Consumer<ReferralController>(
           builder: (context, referralController, _) {
-            final referralCode = referralController.referralCode ?? 'SJB2026';
+            final referralCode = referralController.referralCode ??
+                (referralController.loading ? 'Loading…' : 'Unavailable');
 
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
@@ -87,7 +88,9 @@ class _ReferralsPageState extends State<ReferralsPage> {
                           builder: (context, constraints) {
                             final buttons = [
                               ElevatedButton.icon(
-                                onPressed: () {
+                                onPressed: referralController.referralCode == null
+                                    ? null
+                                    : () {
                                   final code = referralController.referralCode;
                                   if (code != null && code.isNotEmpty) {
                                     Clipboard.setData(ClipboardData(text: code));
@@ -111,7 +114,9 @@ class _ReferralsPageState extends State<ReferralsPage> {
                                 ),
                               ),
                               ElevatedButton.icon(
-                                onPressed: referralController.shareReferralLink,
+                                onPressed: referralController.referralCode == null
+                                    ? null
+                                    : referralController.shareReferralLink,
                                 icon: const Icon(Icons.share_rounded, size: 18),
                                 label: const Text('Share'),
                                 style: ElevatedButton.styleFrom(

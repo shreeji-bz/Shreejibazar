@@ -34,8 +34,9 @@ export class AuthService {
     const userReferralCode = this.generateReferralCode(data.name);
     let referredBy: string | undefined;
 
-    if (data.referralCode) {
-      const referrer = await this.authRepository.findByReferralCode(data.referralCode);
+    const normalizedReferralCode = data.referralCode?.trim().toUpperCase();
+    if (normalizedReferralCode) {
+      const referrer = await this.authRepository.findByReferralCode(normalizedReferralCode);
       if (!referrer) {
         throw new AppError(400, 'INVALID_REFERRAL', 'Invalid referral code');
       }

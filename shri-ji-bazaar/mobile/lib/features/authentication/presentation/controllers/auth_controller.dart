@@ -135,13 +135,15 @@ class AuthController extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
+    final normalizedReferralCode = referralCode?.trim().toUpperCase();
     try {
       final response = await ApiClient().dio.post('/auth/register', data: {
         'name': name,
         'mobile': mobile,
         'password': password,
         'confirmPassword': password,
-        if (referralCode != null && referralCode.isNotEmpty) 'referralCode': referralCode,
+        if (normalizedReferralCode != null && normalizedReferralCode.isNotEmpty)
+          'referralCode': normalizedReferralCode,
       });
 
       final data = response.data['data'];
@@ -149,11 +151,10 @@ class AuthController extends ChangeNotifier {
       await SecureStorage.writeRefreshToken(data['refreshToken']);
 
       // If a referral code was used, trigger referral bonus for the referrer
-      if (referralCode != null && referralCode.isNotEmpty) {
+      if (normalizedReferralCode != null && normalizedReferralCode.isNotEmpty) {
         try {
           await ApiClient().dio.post('/referrals/apply', data: {
-            'userId': data['user']['id'],
-            'referralCode': referralCode,
+            'referralCode': normalizedReferralCode,
           });
         } catch (_) {
           // Non-blocking: referral bonus failure should not fail registration

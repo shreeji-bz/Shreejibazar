@@ -323,9 +323,11 @@ class AppSidebar extends StatelessWidget {
   Future<void> _shareApp(BuildContext context) async {
     final auth = Provider.of<AuthController>(context, listen: false);
     final code = auth.user?.referralCode ?? '';
-    // Deep-link so the invite opens the app (install from the store when not
-    // installed) instead of the web register page.
-    final link = 'shrijibazaar://register?ref=$code';
+    final link = Uri(
+      scheme: 'shrijibazaar',
+      host: 'register',
+      queryParameters: {'ref': code.trim().toUpperCase()},
+    ).toString();
 
     await SharePlus.instance.share(
       ShareParams(
