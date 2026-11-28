@@ -151,72 +151,33 @@ class _WalletPageState extends State<WalletPage> {
                   // Operation buttons
                   Text('Operation', style: AppTextStyles.heading.copyWith(fontSize: 18)),
                   const SizedBox(height: 12),
-                  Row(
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 1.75,
                     children: [
-                      Expanded(
-                        child: InkWell(
-                          onTap: () => context.push(RouteNames.deposit),
-                          borderRadius: BorderRadius.circular(16),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 24),
-                            decoration: BoxDecoration(
-                              color: AppColors.cardSecondary,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(Icons.account_balance_wallet_rounded, size: 36, color: AppColors.goldText),
-                                const SizedBox(height: 10),
-                                Text('Add Money', style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-                              ],
-                            ),
-                          ),
-                        ),
+                      _WalletAction(
+                        label: 'Add Money',
+                        icon: Icons.account_balance_wallet_rounded,
+                        onTap: () => context.push(RouteNames.deposit),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: InkWell(
-                          onTap: () => context.push(RouteNames.withdraw),
-                          borderRadius: BorderRadius.circular(16),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 24),
-                            decoration: BoxDecoration(
-                              color: AppColors.cardSecondary,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(Icons.payments_rounded, size: 36, color: AppColors.goldText),
-                                const SizedBox(height: 10),
-                                Text('Withdraw', style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-                              ],
-                            ),
-                          ),
-                        ),
+                      _WalletAction(
+                        label: 'Withdraw',
+                        icon: Icons.payments_rounded,
+                        onTap: () => context.push(RouteNames.withdraw),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: InkWell(
-                          onTap: () => context.push(RouteNames.withdrawalHistory),
-                          borderRadius: BorderRadius.circular(16),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 24),
-                            decoration: BoxDecoration(
-                              color: AppColors.cardSecondary,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(Icons.history_rounded, size: 36, color: AppColors.goldText),
-                                const SizedBox(height: 10),
-                                Text('Withdrawals', style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-                              ],
-                            ),
-                          ),
-                        ),
+                      _WalletAction(
+                        label: 'Withdrawal History',
+                        icon: Icons.history_rounded,
+                        onTap: () => context.push(RouteNames.withdrawalHistory),
+                      ),
+                      _WalletAction(
+                        label: 'All Transactions',
+                        icon: Icons.receipt_long_rounded,
+                        onTap: () => context.push(RouteNames.paymentHistory),
                       ),
                     ],
                   ),
@@ -265,6 +226,37 @@ class _WalletPageState extends State<WalletPage> {
       ),
     );
   }
+}
+
+class _WalletAction extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  const _WalletAction({required this.label, required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+          decoration: BoxDecoration(
+            color: AppColors.cardSecondary,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 30, color: AppColors.goldText),
+              const SizedBox(height: 8),
+              Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+            ],
+          ),
+        ),
+      );
 }
 
 class _TransactionTile extends StatelessWidget {
@@ -332,7 +324,7 @@ class _TransactionTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  '+ ₹ ${amount.toStringAsFixed(2)}',
+                  '${isDeposit ? '+' : '−'} ₹ ${amount.toStringAsFixed(2)}',
                   style: AppTextStyles.bodySmall.copyWith(color: transactionColor, fontWeight: FontWeight.w600),
                 ),
               ),

@@ -14,7 +14,6 @@ class AppKeys {
   static const String gameDetails = '/game-details';
   static const String results = '/results';
   static const String myPlays = '/my-plays';
-  static const String points = '/points';
   static const String bonuses = '/bonuses';
   static const String referrals = '/referrals';
   static const String notifications = '/notifications';

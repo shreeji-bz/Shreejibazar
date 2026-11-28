@@ -4,6 +4,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:provider/provider.dart';
 import 'package:shri_ji_bazaar/core/routes/route_names.dart';
+import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
 import 'package:shri_ji_bazaar/core/widgets/sidebar_toggle.dart';
 import '../controllers/payment_controller.dart';
@@ -18,19 +19,22 @@ class DepositPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: const SidebarToggle(),
-        title: const Text('Recharge'),
+        title: const Text('Add Money'),
+        backgroundColor: AppColors.card,
+        foregroundColor: AppColors.textPrimary,
+        elevation: 0,
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 16),
-              const _RechargeForm(),
-            ],
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              child: const _RechargeForm(),
+            ),
           ),
         ),
       ),
@@ -81,7 +85,12 @@ class _RechargeFormState extends State<_RechargeForm> {
   Future<void> _payWithUpiApp(BuildContext context, double amount) async {
     final link = _upiLink(amount);
     try {
-      await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+      final opened = await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('No UPI app found. Scan the QR with your UPI app to pay.'),
+        ));
+      }
     } catch (_) {
       // No UPI app registered for upi:// — tell them to scan the QR instead.
       if (mounted) {
@@ -147,13 +156,13 @@ class _RechargeFormState extends State<_RechargeForm> {
                               padding: const EdgeInsets.symmetric(vertical: 12),
                               decoration: BoxDecoration(
                                 color: _selectedChip == value
-                                    ? const Color(0xFF25C85A)
-                                    : const Color(0xFF1A1005),
+                                    ? AppColors.goldDark
+                                    : AppColors.cardSecondary,
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
                                   color: _selectedChip == value
-                                      ? const Color(0xFF25C85A)
-                                      : const Color(0xFF2A1F10),
+                                      ? AppColors.gold
+                                      : AppColors.border,
                                 ),
                               ),
                               child: Text(
@@ -161,7 +170,7 @@ class _RechargeFormState extends State<_RechargeForm> {
                                 style: TextStyle(
                                   color: _selectedChip == value
                                       ? Colors.white
-                                      : Colors.white70,
+                                      : AppColors.textSecondary,
                                   fontWeight: FontWeight.w700,
                                   fontSize: 14,
                                 ),
@@ -180,9 +189,9 @@ class _RechargeFormState extends State<_RechargeForm> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFF120C05),
+              color: AppColors.card,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF2A1F10)),
+              border: Border.all(color: AppColors.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -200,22 +209,22 @@ class _RechargeFormState extends State<_RechargeForm> {
                               color: Colors.white, fontWeight: FontWeight.w800)),
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(_UPI_PAYER_NAME,
                               style: TextStyle(
-                                  color: Colors.white,
+                                  color: AppColors.textPrimary,
                                   fontWeight: FontWeight.w700)),
                           Text('Scan & pay instantly',
-                              style: TextStyle(color: Colors.white54, fontSize: 12)),
+                              style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                         ],
                       ),
                     ),
-                    const Text('SECURE',
+                    Text('SECURE',
                         style: TextStyle(
-                            color: Color(0xFF25C85A),
+                            color: AppColors.success,
                             fontSize: 11,
                             fontWeight: FontWeight.w700)),
                   ],
@@ -254,7 +263,7 @@ class _RechargeFormState extends State<_RechargeForm> {
                 const SizedBox(height: 8),
                 Center(
                   child: Text('UPI ID: $_UPI_VPA',
-                      style: TextStyle(color: Colors.white54, fontSize: 12)),
+                      style: TextStyle(color: AppColors.textMuted, fontSize: 12)),
                 ),
                 if (valid)
                   Padding(
@@ -263,8 +272,8 @@ class _RechargeFormState extends State<_RechargeForm> {
                       alignment: Alignment.centerRight,
                       child: Text(
                         'Amount: ₹${amount.toStringAsFixed(2)}',
-                        style: const TextStyle(
-                            color: Color(0xFF25C85A),
+                        style: TextStyle(
+                            color: AppColors.success,
                             fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -285,6 +294,13 @@ class _RechargeFormState extends State<_RechargeForm> {
               border: OutlineInputBorder(),
               counterText: '',
             ),
+            validator: (value) {
+              final utr = value?.trim() ?? '';
+              if (utr.isNotEmpty && !RegExp(r'^\d{12}$').hasMatch(utr)) {
+                return 'Enter a valid 12-digit UTR';
+              }
+              return null;
+            },
           ),
           const SizedBox(height: 20),
           // ---- Actions ----
@@ -299,15 +315,13 @@ class _RechargeFormState extends State<_RechargeForm> {
                       margin: const EdgeInsets.only(bottom: 16),
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color:
-                            const Color(0xFFE53935).withValues(alpha: 0.1),
+                        color: AppColors.error.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE53935)),
+                        border: Border.all(color: AppColors.error),
                       ),
                       child: Text(
                           errorMessage,
-                          style: AppTextStyles.body.copyWith(
-                              color: const Color(0xFFE53935))),
+                          style: AppTextStyles.body.copyWith(color: AppColors.error)),
                     ),
                   // Primary: Live Payment via the IMB gateway (in-app WebView,
                   // real charge through the live gateway key).
@@ -331,7 +345,7 @@ class _RechargeFormState extends State<_RechargeForm> {
                             }
                           : null,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF25C85A),
+                        backgroundColor: AppColors.goldDark,
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10)),
                       ),
@@ -347,7 +361,8 @@ class _RechargeFormState extends State<_RechargeForm> {
                     onPressed:
                         (valid && !isLoading) ? () => _payWithUpiApp(context, amount) : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE5A000),
+                      backgroundColor: AppColors.cardSecondary,
+                      foregroundColor: AppColors.textPrimary,
                       minimumSize: const Size.fromHeight(52),
                       shape:
                           RoundedRectangleBorder(
@@ -358,10 +373,16 @@ class _RechargeFormState extends State<_RechargeForm> {
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                   ),
                   const SizedBox(height: 10),
-                  // Confirm the paid amount -> credits the wallet.
+                  // Submit a manual deposit request for admin verification.
                   ElevatedButton(
                     onPressed: (valid && !isLoading)
                         ? () async {
+                            if (_utrController.text.trim().isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Enter the UTR from your completed UPI payment.')),
+                              );
+                              return;
+                            }
                             if (_formKey.currentState!.validate()) {
                               final success = await paymentController
                                   .requestDeposit(
@@ -373,10 +394,10 @@ class _RechargeFormState extends State<_RechargeForm> {
                               );
                               if (success && context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                      content: Text(
-                                          'Amount added to your wallet!'),
-                                      backgroundColor: Color(0xFF25C85A)),
+                                  SnackBar(
+                                    content: const Text('Deposit submitted for admin approval. Your wallet will be credited after verification.'),
+                                    backgroundColor: AppColors.success,
+                                  ),
                                 );
                                 _amountController.clear();
                                 _utrController.clear();
@@ -386,7 +407,7 @@ class _RechargeFormState extends State<_RechargeForm> {
                           }
                         : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE5A000),
+                      backgroundColor: AppColors.goldDark,
                       minimumSize: const Size.fromHeight(50),
                       shape:
                           RoundedRectangleBorder(

@@ -29,7 +29,7 @@ export class PaymentsController {
         res.status(401).json({ success: false, message: 'Unauthorized' });
         return;
       }
-      const { amount, method, referenceId, notes } = req.body;
+      const { amount, method, referenceId, notes, utrNumber, screenshotUrl } = req.body;
       const methodMap: Record<string, string> = {
         'upi': 'upi',
         'bank transfer': 'bank_transfer',
@@ -43,7 +43,14 @@ export class PaymentsController {
       };
       const methodKey = typeof method === 'string' ? method.toLowerCase().trim() : method;
       const normalizedMethod = methodMap[methodKey] || methodKey;
-      const data = await this.paymentsService.createDeposit(userId, amount, normalizedMethod, referenceId, notes);
+      const data = await this.paymentsService.createDeposit(
+        userId,
+        amount,
+        normalizedMethod,
+        referenceId,
+        notes,
+        { utrNumber, screenshotUrl },
+      );
       res.status(201).json({ success: true, data });
     } catch (error: any) {
       res.status(400).json({ success: false, message: error.message });
@@ -203,11 +210,11 @@ export class PaymentsController {
       });
 
       // Create a pending deposit record in our system
-      const deposit = await this.paymentsService.createDeposit(
+      const deposit = await this.paymentsService.createPendingGatewayDeposit(
         user.id,
         amount,
         'imps',
-        undefined,
+        result.orderId,
         `IMPS payment via IMB gateway - Order: ${result.orderId}`
       );
 

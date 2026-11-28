@@ -105,6 +105,25 @@ export const PaymentDetailPage = () => {
                 <p className="text-text-muted text-sm">Reference ID</p>
                 <p className="font-mono text-xs mt-1">{payment.referenceId || '-'}</p>
               </div>
+              {(payment.utrNumber || payment.txnId) && (
+                <div>
+                  <p className="text-text-muted text-sm">UPI transaction reference</p>
+                  <p className="font-mono text-sm mt-1 break-all">{payment.utrNumber || payment.txnId}</p>
+                </div>
+              )}
+              {payment.screenshotUrl && (
+                <div>
+                  <p className="text-text-muted text-sm">Payment proof</p>
+                  <a
+                    className="inline-block text-sm mt-1 text-gold-bright underline underline-offset-2"
+                    href={payment.screenshotUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    View uploaded screenshot
+                  </a>
+                </div>
+              )}
               <div>
                 <p className="text-text-muted text-sm">Points Before</p>
                 <p className="text-sm mt-1">{(payment.pointsBefore ?? 0).toLocaleString('en-IN')}</p>

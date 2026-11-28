@@ -123,14 +123,6 @@ class AppSidebar extends StatelessWidget {
                     context.go(RouteNames.myPlays);
                   },
                 ),
-                _SidebarTile(
-                  label: 'Points',
-                  icon: Icons.stars_rounded,
-                  onTap: () {
-                    Navigator.pop(context);
-                    context.go(RouteNames.points);
-                  },
-                ),
                 _SectionLabel('MONETARY'),
                 _SidebarTile(
                   label: 'Wallet',
@@ -384,7 +376,6 @@ class _SidebarTile extends StatelessWidget {
       'Home': RouteNames.home,
       'Results': RouteNames.results,
       'My Plays': RouteNames.myPlays,
-      'Points': RouteNames.points,
       'Wallet': RouteNames.wallet,
       'Add Money': RouteNames.deposit,
       'Withdraw': RouteNames.withdraw,

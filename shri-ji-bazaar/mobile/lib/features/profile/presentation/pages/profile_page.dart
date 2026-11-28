@@ -92,7 +92,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         const Divider(height: 1),
                         _ProfileTile(icon: Icons.card_membership_rounded, label: 'Referral Code', value: referralCode.isNotEmpty ? referralCode : '-'),
                         const Divider(height: 1),
-                        _ProfileTile(icon: Icons.stars_rounded, label: 'Points', value: '$points'),
+                        _ProfileTile(icon: Icons.account_balance_wallet_rounded, label: 'Wallet Balance', value: '₹$points'),
                       ],
                     ),
                   ),

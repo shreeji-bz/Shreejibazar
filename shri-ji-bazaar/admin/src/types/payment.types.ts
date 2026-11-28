@@ -12,6 +12,9 @@ export interface Payment {
   method: string;
   status: PaymentStatus;
   referenceId: string;
+  txnId?: string | null;
+  utrNumber?: string | null;
+  screenshotUrl?: string | null;
   pointsBefore: number;
   pointsAfter: number;
   pointsDeducted: number;

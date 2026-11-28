@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
 import 'package:shri_ji_bazaar/core/widgets/sidebar_toggle.dart';
 import '../controllers/payment_controller.dart';
@@ -40,6 +41,7 @@ class PaymentHistoryPage extends StatelessWidget {
               itemBuilder: (context, index) {
                 final tx = transactions[index];
                 final isDeposit = tx.type == 'deposit';
+                final isCompleted = tx.status == 'success' || tx.status == 'completed' || tx.status == 'approved';
                 return Card(
                   margin: const EdgeInsets.only(bottom: 10),
                   child: ListTile(
@@ -48,12 +50,12 @@ class PaymentHistoryPage extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: isDeposit ? const Color(0xFF25C85A).withValues(alpha: 0.15) : const Color(0xFFE53935).withValues(alpha: 0.15),
+                        color: (isDeposit ? AppColors.success : AppColors.error).withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
                         isDeposit ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
-                        color: isDeposit ? const Color(0xFF25C85A) : const Color(0xFFE53935),
+                        color: isDeposit ? AppColors.success : AppColors.error,
                       ),
                     ),
                     title: Text(isDeposit ? 'Deposit' : 'Withdrawal', style: AppTextStyles.cardTitle),
@@ -62,24 +64,22 @@ class PaymentHistoryPage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          '${isDeposit ? '+' : ''}\$${tx.amount.toStringAsFixed(2)}',
+                          '${isDeposit ? '+' : ''}₹${tx.amount.toStringAsFixed(2)}',
                           style: AppTextStyles.points.copyWith(
-                            color: isDeposit ? const Color(0xFF25C85A) : const Color(0xFFE53935),
+                            color: isDeposit ? AppColors.success : AppColors.error,
                             fontSize: 15,
                           ),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                            color: tx.status == 'success'
-                                ? const Color(0xFF25C85A).withValues(alpha: 0.1)
-                                : const Color(0xFFFFA726).withValues(alpha: 0.1),
+                            color: (isCompleted ? AppColors.success : AppColors.warning).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             tx.status.toUpperCase(),
                             style: AppTextStyles.caption.copyWith(
-                              color: tx.status == 'success' ? const Color(0xFF25C85A) : const Color(0xFFFFA726),
+                              color: isCompleted ? AppColors.success : AppColors.warning,
                               fontSize: 10,
                             ),
                           ),

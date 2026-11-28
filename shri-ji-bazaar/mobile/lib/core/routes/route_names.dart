@@ -7,7 +7,6 @@ class RouteNames {
   static const String playGame = '/play-game';
   static const String results = '/results';
   static const String myPlays = '/my-plays';
-  static const String points = '/points';
   static const String wallet = '/wallet';
   static const String deposit = '/deposit';
   static const String withdraw = '/withdraw';

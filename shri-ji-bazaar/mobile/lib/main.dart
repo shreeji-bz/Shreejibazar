@@ -17,9 +17,6 @@ import 'features/my_activity/presentation/controllers/activity_controller.dart';
 import 'features/my_activity/domain/usecases/get_user_activities.dart';
 import 'features/my_activity/data/repositories/activity_repository.dart';
 import 'features/my_activity/data/datasources/activity_datasource.dart';
-import 'features/points/presentation/controllers/points_controller.dart';
-import 'features/points/domain/usecases/get_points_balance.dart';
-import 'features/points/domain/usecases/get_points_history.dart';
 import 'features/bonuses/presentation/controllers/bonus_controller.dart';
 import 'features/bonuses/domain/usecases/get_bonuses.dart';
 import 'features/bonuses/data/repositories/bonus_repository.dart';
@@ -104,12 +101,6 @@ class ShriJiBazaarApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => ActivityController(
             GetUserActivities(ActivityRepository(ActivityDatasource())),
-          ),
-        ),
-        ChangeNotifierProvider(
-          create: (_) => PointsController(
-            GetPointsBalance(PointsRepository(PointsDatasource())),
-            GetPointsHistory(PointsRepository(PointsDatasource())),
           ),
         ),
         ChangeNotifierProvider(

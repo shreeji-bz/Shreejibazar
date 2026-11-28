@@ -12,33 +12,39 @@ function toIso(value: any): string | null {
 }
 
 function mapAdminPayment(row: any, user?: any): any {
-  const balanceBefore = row.balance_before ?? 0;
-  const balanceAfter = row.balance_after ?? 0;
+  // Accept raw database rows and already-mapped entities. Some admin flows
+  // enrich results after mapping, so remapping must preserve camelCase data.
+  const balanceBefore = row.balance_before ?? row.balanceBefore ?? 0;
+  const balanceAfter = row.balance_after ?? row.balanceAfter ?? 0;
   return {
     id: row.id,
-    userId: row.user_id,
-    userName: user?.name || null,
-    userMobile: user?.mobile || null,
+    userId: row.user_id ?? row.userId,
+    userName: user?.name || row.userName || null,
+    userMobile: user?.mobile || row.userMobile || null,
     type: row.type,
     amount: row.amount,
     method: row.method,
     status: row.status,
-    referenceId: row.reference_id,
+    referenceId: row.reference_id ?? row.referenceId,
     pointsBefore: balanceBefore,
     pointsAfter: balanceAfter,
     pointsDeducted: balanceAfter < balanceBefore ? balanceBefore - balanceAfter : 0,
     notes: row.notes,
-    adminNote: row.admin_notes,
-    processedBy: row.processed_by,
-    processedAt: toIso(row.approved_at || row.completed_at),
-    createdAt: toIso(row.created_at) || new Date().toISOString(),
+    adminNote: row.admin_notes ?? row.adminNote ?? row.adminNotes,
+    processedBy: row.processed_by ?? row.processedBy,
+    processedAt: toIso(row.approved_at || row.completed_at || row.processedAt),
+    createdAt: toIso(row.created_at ?? row.createdAt) || new Date().toISOString(),
+    updatedAt: toIso(row.updated_at ?? row.updatedAt),
     currency: row.currency,
     provider: row.provider,
-    rejectionReason: row.rejection_reason,
-    bankName: row.bank_name,
-    accountNumber: row.account_number,
-    ifscCode: row.ifsc_code,
-    accountHolderName: row.account_holder_name,
+    txnId: row.txn_id ?? row.txnId ?? null,
+    utrNumber: row.utr_number ?? row.utrNumber ?? null,
+    screenshotUrl: row.screenshot_url ?? row.screenshotUrl ?? null,
+    rejectionReason: row.rejection_reason ?? row.rejectionReason,
+    bankName: row.bank_name ?? row.bankName,
+    accountNumber: row.account_number ?? row.accountNumber,
+    ifscCode: row.ifsc_code ?? row.ifscCode,
+    accountHolderName: row.account_holder_name ?? row.accountHolderName,
     upiId: row.upi_id ?? null,
     qrImageUrl: row.qr_image_url ?? null,
   };
@@ -57,110 +63,54 @@ export class PaymentsService {
     return payments.map((row: any) => mapAdminPayment(row, userMap.get(row.userId)));
   }
 
-  async createDeposit(userId: string, amount: number, method: string, referenceId?: string, notes?: string, extra?: { txnId?: string; utrNumber?: string; screenshotUrl?: string; provider?: string }): Promise<PaymentEntity> {
-    if (amount <= 0) {
-      throw new Error('Deposit amount must be greater than 0');
-    }
+  async createDeposit(
+    userId: string,
+    amount: number,
+    method: string,
+    referenceId?: string,
+    notes?: string,
+    extra?: { txnId?: string; utrNumber?: string; screenshotUrl?: string; provider?: string },
+  ): Promise<PaymentEntity> {
+    if (amount <= 0) throw new Error('Deposit amount must be greater than 0');
 
-    if (referenceId) {
+    // Manual transfers are requests for verification. Do not credit a wallet
+    // from a client claim; only approveDeposit (admin or verified gateway
+    // callback) may credit funds.
+    const externalReference = extra?.utrNumber || referenceId || null;
+    if (externalReference) {
       const { data: existing } = await supabase
         .from('payments')
         .select('*')
-        .eq('user_id', userId)
-        .eq('reference_id', referenceId)
+        .eq('reference_id', externalReference)
         .eq('type', 'deposit')
-        .eq('status', 'pending')
-        .single();
-
+        .maybeSingle();
       if (existing) {
-        return {
-          id: existing.id,
-          userId: existing.user_id,
-          processedBy: existing.processed_by,
-          type: existing.type,
-          amount: existing.amount,
-          currency: existing.currency,
-          method: existing.method,
-          status: existing.status,
-          referenceId: existing.reference_id,
-          referenceType: existing.reference_type,
-          notes: existing.notes,
-          adminNotes: existing.admin_notes,
-          balanceBefore: existing.balance_before,
-          balanceAfter: existing.balance_after,
-          approvedAt: existing.approved_at,
-          completedAt: existing.completed_at,
-          createdAt: existing.created_at,
-          updatedAt: existing.updated_at,
-          txnId: existing.txn_id ?? null,
-          utrNumber: existing.utr_number ?? null,
-          screenshotUrl: existing.screenshot_url ?? null,
-          provider: existing.provider ?? 'manual',
-          rejectionReason: null,
-          bankName: null,
-          accountNumber: null,
-          ifscCode: null,
-          accountHolderName: null,
-          upiId: existing.upi_id ?? null,
-          qrImageUrl: existing.qr_image_url ?? null,
-        };
+        if (existing.user_id !== userId || Number(existing.amount) !== Number(amount) || existing.status !== 'pending') {
+          throw new Error('This UPI transaction reference has already been submitted.');
+        }
+        const existingPayment = await this.paymentsRepo.findById(existing.id);
+        if (existingPayment) return existingPayment;
       }
     }
 
-    const balanceBefore = await this.paymentsRepo.getWalletBalance(userId);
-
-    const newBalance = balanceBefore + amount;
-
-    // point_transactions.reference_id is a UUID column on the live DB, so a
-    // user-supplied UTR string would violate it. Only carry a UUID here; the
-    // raw UTR is preserved on the payments row (whose reference_id is TEXT).
-    const ledgerReferenceId = UUID_RE.test(referenceId || '') ? referenceId : undefined;
-    const { data: transaction, error: txnError } = await supabase
-      .from('point_transactions')
-      .insert({
-        user_id: userId,
-        type: 'credit',
-        amount,
-        description: `Deposit via ${method}${notes ? `: ${notes}` : ''}`,
-        reference_id: ledgerReferenceId,
-        reference_type: 'play',
-        balance_before: balanceBefore,
-        balance_after: newBalance,
-      })
-      .select()
-      .single();
-
-    if (txnError || !transaction) {
-      console.error('Deposit point_transactions insert error:', JSON.stringify(txnError));
-      throw new Error(`Failed to create deposit transaction: ${txnError?.message || 'Unknown error'}`);
-    }
-
-    const payment = await this.paymentsRepo.create({
+    const balance = await this.paymentsRepo.getWalletBalance(userId);
+    return this.paymentsRepo.create({
       userId,
       type: 'deposit',
       amount,
       currency: 'INR',
       method: method as PaymentEntity['method'],
-      status: 'completed',
-      referenceId: referenceId || transaction.id,
-      referenceType: 'play',
+      status: 'pending',
+      referenceId: externalReference,
+      referenceType: externalReference ? 'user_provided' : null,
       notes,
-      balanceBefore,
-      balanceAfter: newBalance,
+      balanceBefore: balance,
+      balanceAfter: balance,
       txnId: extra?.txnId,
       utrNumber: extra?.utrNumber,
       screenshotUrl: extra?.screenshotUrl,
       provider: extra?.provider || 'manual',
     });
-
-    await this.paymentsRepo.creditWallet(
-      userId,
-      amount,
-      payment.id,
-      `Deposit via ${method}${notes ? `: ${notes}` : ''}`,
-    );
-
-    return payment;
   }
 
   /**

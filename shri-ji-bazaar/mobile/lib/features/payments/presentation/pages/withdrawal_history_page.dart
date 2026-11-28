@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
 import 'package:shri_ji_bazaar/core/widgets/sidebar_toggle.dart';
 import '../../domain/entities/payment_entity.dart';
@@ -69,7 +70,7 @@ class _WithdrawalHistoryPageState extends State<WithdrawalHistoryPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.account_balance_wallet_outlined, size: 56, color: Colors.white.withValues(alpha: 0.15)),
+          Icon(Icons.account_balance_wallet_outlined, size: 56, color: AppColors.textMuted.withValues(alpha: 0.4)),
           const SizedBox(height: 14),
           Text('No withdrawals yet', style: AppTextStyles.heading.copyWith(fontSize: 20)),
           const SizedBox(height: 6),
@@ -91,13 +92,16 @@ class _Tile extends StatefulWidget {
 
 class _TileState extends State<_Tile> {
   // Status chip styles per lifecycle state.
-  static const Map<String, Color> _color = {
-    'pending': Color(0xFFFFA726),
-    'approved': Color(0xFF25C85A),
-    'completed': Color(0xFF25C85A),
-    'rejected': Color(0xFFE53935),
-    'expired': Color(0xFFE53935),
-  };
+  Color _statusColor(String status) {
+    switch (status) {
+      case 'pending': return AppColors.warning;
+      case 'approved':
+      case 'completed': return AppColors.success;
+      case 'rejected':
+      case 'expired': return AppColors.error;
+      default: return AppColors.textMuted;
+    }
+  }
 
   String _label(String status) =>
       status == 'completed' ? 'Approved' : status.toUpperCase();
@@ -117,7 +121,7 @@ class _TileState extends State<_Tile> {
   @override
   Widget build(BuildContext context) {
     final p = widget.payment;
-    final color = _color[p.status] ?? Colors.white54;
+    final color = _statusColor(p.status);
     final isPending = p.status == 'pending';
     // After 3-4s of pending, the user sees the "money is safe" note.
     final showPendingNotice = isPending && p.createdAt.difference(DateTime.now()) < const Duration(minutes: 30);
@@ -128,7 +132,7 @@ class _TileState extends State<_Tile> {
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
-      color: const Color(0xFF120C05),
+      color: AppColors.card,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -153,7 +157,7 @@ class _TileState extends State<_Tile> {
                     children: [
                       Text('Withdrawal', style: AppTextStyles.cardTitle),
                       const SizedBox(height: 2),
-                      Text(_subline(p), style: AppTextStyles.bodySmall.copyWith(color: Colors.white54)),
+                      Text(_subline(p), style: AppTextStyles.bodySmall.copyWith(color: AppColors.textMuted)),
                     ],
                   ),
                 ),
@@ -178,13 +182,13 @@ class _TileState extends State<_Tile> {
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text('Pending admin approval. Your money is safe in your wallet.',
-                    style: AppTextStyles.bodySmall.copyWith(color: const Color(0xFFFFA726))),
+                    style: AppTextStyles.bodySmall.copyWith(color: AppColors.warning)),
               ),
             if (showReason && reason != null && reason.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text('Reason: $reason',
-                    style: AppTextStyles.bodySmall.copyWith(color: const Color(0xFFE53935))),
+                    style: AppTextStyles.bodySmall.copyWith(color: AppColors.error)),
               ),
           ],
         ),
