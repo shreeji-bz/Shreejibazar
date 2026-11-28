@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../../core/network/api_client.dart';
 import '../../../../../core/storage/secure_storage.dart';
@@ -118,7 +119,11 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> _silentLogout() async {
-    await SecureStorage.deleteAll();
+    try {
+      await SecureStorage.deleteAll();
+    } catch (_) {
+      // Clear in-memory auth state even if platform storage is unavailable.
+    }
     _user = null;
     _status = AuthStatus.unauthenticated;
     _errorMessage = null;
@@ -340,15 +345,38 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    String? token;
     try {
-      final token = await SecureStorage.readToken();
-      if (token != null) {
-        await ApiClient().dio.post('/auth/logout', data: { 'userId': _user?.id });
-      }
+      token = await SecureStorage.readToken();
     } catch (_) {
-      // Ignore logout errors
-    } finally {
-      await _silentLogout();
+      // Continue with local logout even if secure storage cannot be read.
+    }
+    final userId = _user?.id;
+
+    // End the local session immediately; server revocation must not hold the
+    // user on a loading/logout screen when the network is slow or unavailable.
+    await _silentLogout();
+
+    if (token != null && userId != null) {
+      unawaited(_revokeServerSession(userId));
+    }
+  }
+
+  Future<void> _revokeServerSession(String userId) async {
+    try {
+      await ApiClient()
+          .dio
+          .post(
+            '/auth/logout',
+            data: {'userId': userId},
+            options: Options(
+              connectTimeout: const Duration(seconds: 4),
+              receiveTimeout: const Duration(seconds: 4),
+              sendTimeout: const Duration(seconds: 4),
+            ),
+          );
+    } catch (_) {
+      // Local logout has already completed; server revocation is best effort.
     }
   }
 

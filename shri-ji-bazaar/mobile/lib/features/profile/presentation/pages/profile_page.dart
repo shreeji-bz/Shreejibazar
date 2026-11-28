@@ -5,6 +5,7 @@ import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
 import 'package:shri_ji_bazaar/core/routes/route_names.dart';
 import 'package:shri_ji_bazaar/core/widgets/sidebar_toggle.dart';
+import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../controllers/profile_controller.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -122,7 +123,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         );
                         if (confirmed == true && context.mounted) {
-                          profileController.logout();
+                          await context.read<AuthController>().logout();
                           context.go(RouteNames.login);
                         }
                       },

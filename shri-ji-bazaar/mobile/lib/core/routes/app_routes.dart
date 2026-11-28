@@ -46,12 +46,14 @@ class AppRouter extends ChangeNotifier {
 }
 
 GoRouter createRouter(BuildContext context) {
+  final authController = Provider.of<AuthController>(context, listen: false);
   return GoRouter(
     initialLocation: RouteNames.splash,
     navigatorKey: navigatorKey,
+    // Re-run redirects immediately when login/logout changes auth state.
+    refreshListenable: authController,
     redirect: (context, state) {
-      final auth = Provider.of<AuthController>(context, listen: false);
-      final isLoggedIn = auth.isAuthenticated;
+      final isLoggedIn = authController.isAuthenticated;
       final isAuthRoute = state.matchedLocation == RouteNames.login ||
           state.matchedLocation == RouteNames.register ||
           state.matchedLocation == RouteNames.forgotPassword ||
