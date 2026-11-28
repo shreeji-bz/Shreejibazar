@@ -98,8 +98,11 @@ export class AuthService {
       throw new AppError(403, 'ACCOUNT_SUSPENDED', 'Your account has been suspended');
     }
 
-    await this.authRepository.updateLastLogin(user.id);
-    await this.authRepository.revokeAllRefreshTokens(user.id);
+    // These writes are independent; don't make login wait for them one at a time.
+    await Promise.all([
+      this.authRepository.updateLastLogin(user.id),
+      this.authRepository.revokeAllRefreshTokens(user.id),
+    ]);
 
     const tokens = this.generateTokens(user.id, user.referralCode);
     await this.authRepository.createRefreshToken(

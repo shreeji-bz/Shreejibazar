@@ -36,10 +36,8 @@ class _SplashPageState extends State<SplashPage> {
     final splashController = Provider.of<SplashController>(context, listen: false);
     final auth = Provider.of<AuthController>(context, listen: false);
 
-    // Wait for the auth check, but NEVER spin the loader forever: when the
-    // backend is unreachable the auth check can stall (30s x3 retries +
-    // refresh). Cap the wait at 3s and fall through to login/home with
-    // whatever state we have, so a slow/dead backend is not felt.
+    // Wait briefly for cached auth state, but never hold the splash screen
+    // open for a slow backend. The API retry policy is bounded separately.
     final authTimer = Stopwatch()..start();
     while (auth.status == AuthStatus.loading || auth.status == AuthStatus.initial) {
       if (authTimer.elapsed > const Duration(seconds: 3)) break;

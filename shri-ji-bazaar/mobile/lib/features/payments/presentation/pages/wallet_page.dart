@@ -30,7 +30,6 @@ class _WalletPageState extends State<WalletPage> {
     setState(() => _isLoading = true);
     try {
       final controller = context.read<PaymentController>();
-      await controller.loadBalance();
       await controller.loadHistory();
     } catch (e) {
       debugPrint('WalletPage load error: $e');
@@ -216,9 +215,7 @@ class _WalletPageState extends State<WalletPage> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          final controller = context.read<PaymentController>();
-          controller.loadBalance();
-          controller.loadHistory();
+          context.read<PaymentController>().loadHistory();
         },
         backgroundColor: AppColors.goldDark,
         shape: const CircleBorder(),

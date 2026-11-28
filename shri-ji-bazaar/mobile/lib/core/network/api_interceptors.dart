@@ -20,12 +20,17 @@ class AuthInterceptor extends Interceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) async {
-    if (err.response?.statusCode == 401) {
+    final path = err.requestOptions.path.toLowerCase();
+    final isAuthEndpoint = path.contains('/auth/');
+
+    if (err.response?.statusCode == 401 && !isAuthEndpoint) {
       final refreshToken = await SecureStorage.readRefreshToken();
       if (refreshToken != null && refreshToken.isNotEmpty) {
         try {
           final dio = Dio(BaseOptions(
             baseUrl: AppConstants.apiBaseUrl,
+            connectTimeout: const Duration(seconds: 8),
+            receiveTimeout: const Duration(seconds: 8),
             headers: {'Content-Type': 'application/json'},
           ));
           final response = await dio.post('/auth/refresh', data: { 'refreshToken': refreshToken });

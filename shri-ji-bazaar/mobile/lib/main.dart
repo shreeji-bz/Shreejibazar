@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
-import 'package:shri_ji_bazaar/features/home/data/datasources/home_datasource.dart';
-import 'package:shri_ji_bazaar/features/home/data/repositories/home_repository.dart';
-import 'package:shri_ji_bazaar/features/home/domain/usecases/get_home_data.dart';
 import 'package:shri_ji_bazaar/features/home/presentation/controllers/home_controller.dart';
 import 'package:shri_ji_bazaar/features/points/data/datasources/points_datasource.dart';
 import 'package:shri_ji_bazaar/features/points/data/repositories/points_repository.dart';
@@ -65,7 +62,12 @@ final navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SupabaseConfig.initialize();
+  // The mobile app uses its backend API for data. Only initialize Supabase
+  // when real build-time credentials are supplied; placeholder values should
+  // never hold up the first frame or prevent the app from opening.
+  if (SupabaseConfig.isConfigured) {
+    await SupabaseConfig.initialize();
+  }
   // Restore the persisted light/dark choice before the first frame so the
   // user isn't flashed with the wrong palette. Light is the default.
   final themeController = await ThemeController.init();
@@ -94,7 +96,6 @@ class ShriJiBazaarApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (_) => HomeController(
-            GetHomeData(HomeRepository(HomeDatasource())),
             GetWallet(PointsRepository(PointsDatasource())),
           ),
         ),

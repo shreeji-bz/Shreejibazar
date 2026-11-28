@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../../domain/entities/referral_entity.dart';
+import '../../../../features/profile/domain/entities/profile_entity.dart';
 import '../../domain/usecases/get_referral_stats.dart';
 import '../../domain/usecases/get_referral_list.dart';
 import '../../../../features/profile/domain/usecases/get_profile.dart';
@@ -27,15 +28,18 @@ class ReferralController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final profile = await getProfile.execute();
+      final results = await Future.wait<Object?>([
+        getProfile.execute(),
+        getReferralStats(),
+        getReferralList(),
+      ]);
+      final profile = results[0] as ProfileEntity;
       referralCode = profile.referralCode;
-
-      final stats = await getReferralStats();
+      final stats = results[1] as ReferralStatsEntity;
       totalReferrals = stats.totalReferrals;
       completedReferrals = stats.completedReferrals;
       totalPointsEarned = stats.totalPointsEarned;
-
-      referralList = await getReferralList();
+      referralList = results[2] as List<ReferralEntity>;
     } catch (e) {
       error = e.toString();
       if (kDebugMode) debugPrint('Failed to load referral data: $e');

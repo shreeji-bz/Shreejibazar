@@ -44,14 +44,17 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _loadData() async {
     final controller = Provider.of<HomeController>(context, listen: false);
-    await controller.loadHomeData();
-    await _loadAllData();
+    // Load wallet/header data alongside the games and banners instead of
+    // waiting for one network group before starting the next.
+    await Future.wait([
+      controller.loadWallet(),
+      _loadAllData(),
+    ]);
   }
 
   void _startTimer() {
     _refreshTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
-      _loadData();
     });
   }
 
@@ -209,7 +212,7 @@ class _HomePageState extends State<HomePage> {
                   const SizedBox(height: 12),
                   if (_loadFailed)
                     _UnreachableBanner(onRetry: _loadData),
-                  _buildBannerCarousel(_bannerEntities(homeController.banners)),
+                  _buildBannerCarousel(_bannerEntities()),
                   const SizedBox(height: 16),
                   _buildActionButtons(),
                   const SizedBox(height: 16),
@@ -304,10 +307,8 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Banners to show: the direct /banners fetch (raw map, snake_case)
-  /// mapped to BannerEntity, falling back to the controller's list. This
-  /// guarantees the hero shows whenever the endpoint works.
-  List<BannerEntity> _bannerEntities(List<BannerEntity> fromController) {
+  /// Map the direct /banners response to the display model.
+  List<BannerEntity> _bannerEntities() {
     final local = <BannerEntity>[
       for (final raw in _bannerRaw)
         if (raw is Map)
@@ -321,8 +322,7 @@ class _HomePageState extends State<HomePage> {
             sortOrder: (raw['sort_order'] ?? raw['sortOrder'] ?? 0) as int? ?? 0,
           ),
     ]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-    if (local.isNotEmpty) return local;
-    return fromController;
+    return local;
   }
 
   Widget _buildBannerCarousel(List<BannerEntity> banners) {

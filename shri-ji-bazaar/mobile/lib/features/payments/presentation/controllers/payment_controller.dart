@@ -9,6 +9,7 @@ import '../../domain/usecases/create_imb_order.dart';
 import '../../domain/usecases/get_payment_history.dart';
 import '../../domain/usecases/get_withdrawal_config.dart';
 import '../../../points/domain/usecases/get_wallet.dart';
+import '../../../points/domain/entities/points_entity.dart';
 
 enum PaymentFilter { all, deposits, withdrawals }
 
@@ -332,10 +333,16 @@ class PaymentController extends ChangeNotifier {
   Future<void> loadHistory({int page = 1, int limit = 20}) async {
     _setLoading(true);
     try {
-      final results = await getPaymentHistory(page: page, limit: limit);
-      _history = results;
+      final results = await Future.wait<Object?>([
+        getPaymentHistory(page: page, limit: limit),
+        getWallet(),
+      ]);
+      _history = results[0] as List<PaymentEntity>;
+      final points = results[1] as PointsEntity;
+      _availableBalance = (points.balance - points.pendingWithdrawal).toDouble();
+      _pendingWithdrawal = points.pendingWithdrawal.toDouble();
       _error = null;
-      await loadBalance();
+      notifyListeners();
     } catch (e) {
       _setError(e.toString());
     } finally {

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shri_ji_bazaar/core/constants/app_strings.dart';
@@ -16,23 +14,12 @@ class MyPlaysPage extends StatefulWidget {
 }
 
 class _MyPlaysPageState extends State<MyPlaysPage> {
-  Timer? _refreshTimer;
-
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<ActivityController>().loadActivities();
     });
-    _refreshTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (mounted) context.read<ActivityController>().loadActivities();
-    });
-  }
-
-  @override
-  void dispose() {
-    _refreshTimer?.cancel();
-    super.dispose();
   }
 
   @override
