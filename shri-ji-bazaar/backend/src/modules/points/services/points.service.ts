@@ -24,10 +24,18 @@ export class PointsService {
   }
 
   async listAllWallets() {
-    // Live point_wallets has only `balance` (no total_earned/total_spent).
-    const { data } = await supabase.from('point_wallets').select('user_id, balance').order('balance', { ascending: false });
+    // Point balances in this app are used for referral rewards. Return only
+    // real wallet values and enough user identity for admin reconciliation.
+    const { data, error } = await supabase
+      .from('point_wallets')
+      .select('user_id, balance, users(name, mobile, referral_code)')
+      .order('balance', { ascending: false });
+    if (error) throw new Error(`Failed to load referral point balances: ${error.message}`);
     return (data || []).map((row: any) => ({
       user_id: row.user_id,
+      userName: row.users?.name || 'User',
+      userMobile: row.users?.mobile || '',
+      referralCode: row.users?.referral_code || '',
       balance: row.balance ?? 0,
     }));
   }

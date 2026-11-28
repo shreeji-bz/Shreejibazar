@@ -4,13 +4,12 @@ import { fetchNotifications, sendNotification, markAllRead } from '../../service
 import { del } from '../../services/api';
 
 interface Notification {
-  _id: string;
+  id: string;
   title: string;
   message: string;
   type: 'info' | 'warning' | 'alert';
-  target: 'all' | 'users';
-  userIds?: string[];
-  createdAt: string;
+  user_id?: string | null;
+  created_at: string;
 }
 
 type NotificationType = 'info' | 'warning' | 'alert';
@@ -203,7 +202,7 @@ export const NotificationsPage = () => {
                 </thead>
                 <tbody className="divide-y divide-border">
                   {notifications.map((n) => (
-                    <tr key={n._id} className="hover:bg-card-secondary transition-colors">
+                    <tr key={n.id} className="hover:bg-card-secondary transition-colors">
                       <td className="px-4 py-4 text-sm font-medium text-text-primary whitespace-nowrap">
                         {n.title}
                       </td>
@@ -222,28 +221,28 @@ export const NotificationsPage = () => {
                       <td className="px-4 py-4 whitespace-nowrap">
                         <span
                           className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${
-                            targetStyles[n.target] || 'bg-card-tertiary text-text-muted'
+                            targetStyles[n.user_id ? 'users' : 'all'] || 'bg-card-tertiary text-text-muted'
                           }`}
                         >
-                          {n.target === 'all' ? 'All' : 'Users'}
+                          {n.user_id ? 'Specific user' : 'All users'}
                         </span>
-                        {n.target === 'users' && n.userIds && n.userIds.length > 0 && (
+                        {n.user_id && (
                           <span className="ml-2 text-xs text-text-muted">
-                            ({n.userIds.length})
+                            ({n.user_id.slice(0, 8)})
                           </span>
                         )}
                       </td>
                       <td className="px-4 py-4 text-sm text-text-muted whitespace-nowrap">
-                        {formatDate(n.createdAt)}
+                        {formatDate(n.created_at)}
                       </td>
                       <td className="px-4 py-4 whitespace-nowrap text-right">
                         <button
-                          onClick={() => handleDelete(n._id)}
-                          disabled={processing === n._id}
+                          onClick={() => handleDelete(n.id)}
+                          disabled={processing === n.id}
                           className="p-1.5 text-text-muted hover:text-error rounded-md hover:bg-error/10 transition-colors disabled:opacity-50"
                           title="Delete"
                         >
-                          {processing === n._id ? (
+                          {processing === n.id ? (
                             <Loader2 className="w-4 h-4 animate-spin" />
                           ) : (
                             <Trash2 className="w-4 h-4" />

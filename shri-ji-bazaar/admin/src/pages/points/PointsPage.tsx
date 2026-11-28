@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Search } from 'lucide-react';
+import { RefreshCw, Search } from 'lucide-react';
 import { get } from '../../services/api';
 import { AdjustPointsPage } from './AdjustPointsPage';
 
 interface PointEntry {
   user_id: string;
+  userName?: string;
+  userMobile?: string;
+  referralCode?: string;
   balance: number;
-  total_earned: number;
-  total_spent: number;
 }
 
 interface PointsResponse {
@@ -53,7 +54,8 @@ export const PointsPage = () => {
   };
 
   const filteredPoints = data.filter((entry) =>
-    entry.user_id.toLowerCase().includes(search.toLowerCase())
+    [entry.user_id, entry.userName, entry.userMobile, entry.referralCode]
+      .some((value) => value?.toLowerCase().includes(search.toLowerCase()))
   );
 
   return (
@@ -61,6 +63,14 @@ export const PointsPage = () => {
       <div className="p-6">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-text-primary">Points Management</h1>
+          <button
+            onClick={loadPoints}
+            disabled={loading}
+            className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-text-secondary hover:bg-card-secondary disabled:opacity-50"
+          >
+            <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+            Refresh
+          </button>
         </div>
 
         {error && (
@@ -77,7 +87,7 @@ export const PointsPage = () => {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by user ID..."
+                placeholder="Search name, mobile, referral code, or user ID..."
                 className="w-full pl-9 pr-4 py-2 border border-border bg-card-secondary rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-gold"
               />
             </div>
@@ -97,10 +107,9 @@ export const PointsPage = () => {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border">
-                    <th className="px-4 py-3 text-left text-text-muted font-medium">User ID</th>
-                    <th className="px-4 py-3 text-left text-text-muted font-medium">Balance</th>
-                    <th className="px-4 py-3 text-left text-text-muted font-medium">Total Earned</th>
-                    <th className="px-4 py-3 text-left text-text-muted font-medium">Total Spent</th>
+                    <th className="px-4 py-3 text-left text-text-muted font-medium">Referrer</th>
+                    <th className="px-4 py-3 text-left text-text-muted font-medium">Referral Code</th>
+                    <th className="px-4 py-3 text-left text-text-muted font-medium">Referral Points Balance</th>
                     <th className="px-4 py-3 text-left text-text-muted font-medium">Actions</th>
                   </tr>
                 </thead>
@@ -108,23 +117,19 @@ export const PointsPage = () => {
                   {filteredPoints.map((entry) => (
                     <tr key={entry.user_id} className="hover:bg-card-secondary">
                       <td className="px-4 py-3 font-medium text-text-primary">
-                        {entry.user_id}
+                        <div>{entry.userName || 'User'}</div>
+                        <div className="text-xs text-text-muted">{entry.userMobile || entry.user_id}</div>
                       </td>
+                      <td className="px-4 py-3 font-mono text-text-secondary">{entry.referralCode || '—'}</td>
                       <td className="px-4 py-3 text-text-primary">
-                        {entry.balance.toLocaleString()}
-                      </td>
-                      <td className="px-4 py-3 text-text-primary">
-                        {entry.total_earned.toLocaleString()}
-                      </td>
-                      <td className="px-4 py-3 text-text-primary">
-                        {entry.total_spent.toLocaleString()}
+                        {Number(entry.balance || 0).toLocaleString('en-IN')}
                       </td>
                       <td className="px-4 py-3">
                         <button
                           onClick={() => handleAdjust(entry.user_id)}
                           className="inline-flex items-center gap-1 px-3 py-1.5 bg-gold text-text-primary text-xs font-medium rounded-lg hover:bg-gold-bright transition-colors"
                         >
-                          Adjust Points
+                          Adjust Referral Points
                         </button>
                       </td>
                     </tr>

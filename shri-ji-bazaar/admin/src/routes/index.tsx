@@ -11,11 +11,11 @@ import { Rounds } from '../pages/rounds/Rounds';
 import { CreateRoundPage } from '../pages/rounds/CreateRoundPage';
 import { Results } from '../pages/results/Results';
 import { ActivitiesPage } from '../pages/activities/ActivitiesPage';
-import { Points } from '../pages/points/Points';
-import { Bonuses } from '../pages/bonuses/Bonuses';
+import { PointsPage } from '../pages/points/PointsPage';
+import { BonusesPage } from '../pages/bonuses/BonusesPage';
 import { Referrals } from '../pages/referrals/Referrals';
-import { Notifications } from '../pages/notifications/Notifications';
-import { Support } from '../pages/support/Support';
+import { NotificationsPage } from '../pages/notifications/NotificationsPage';
+import { TicketsPage } from '../pages/support/TicketsPage';
 import { Banners } from '../pages/banners/Banners';
 import { Settings } from '../pages/settings/Settings';
 import { AuditLogs } from '../pages/audit-logs/AuditLogs';
@@ -56,11 +56,11 @@ export const routes = [
       { path: 'rounds/create', element: <CreateRoundPage /> },
       { path: 'results', element: <Results /> },
       { path: 'activities', element: <ActivitiesPage /> },
-      { path: 'points', element: <Points /> },
-      { path: 'bonuses', element: <Bonuses /> },
+      { path: 'points', element: <PointsPage /> },
+      { path: 'bonuses', element: <BonusesPage /> },
       { path: 'referrals', element: <Referrals /> },
-      { path: 'notifications', element: <Notifications /> },
-      { path: 'support', element: <Support /> },
+      { path: 'notifications', element: <NotificationsPage /> },
+      { path: 'support', element: <TicketsPage /> },
       { path: 'banners', element: <Banners /> },
       { path: 'settings', element: <Settings /> },
       { path: 'audit-logs', element: <AuditLogs /> },

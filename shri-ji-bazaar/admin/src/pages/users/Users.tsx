@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import { getUsers, updateUserStatus } from '../../services/authService';
 import { Table, TableRow, TableCell } from '../../components/common/Table';
@@ -10,32 +10,54 @@ interface User { id: string; name: string; mobile: string; email: string; status
 export const Users = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [search, setSearch] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
 
-  const loadUsers = () => {
-    getUsers({ limit: 20, search }).then((data: any) => {
-      if (data.success) setUsers(data.data);
-    });
-  };
+  const loadUsers = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response: any = await getUsers({ page: 1, limit: 100, search: search.trim() || undefined });
+      if (!response?.success) throw new Error(response?.message || 'Failed to load users');
+      setUsers(Array.isArray(response.data) ? response.data : []);
+    } catch (e: any) {
+      setError(e?.message || 'Failed to load users');
+    } finally {
+      setLoading(false);
+    }
+  }, [search]);
 
-  useEffect(() => { loadUsers(); }, []);
+  useEffect(() => { void loadUsers(); }, [loadUsers]);
 
   const handleStatusChange = async (userId: string, status: string) => {
-    await updateUserStatus(userId, status);
-    loadUsers();
+    setUpdatingId(userId);
+    setError(null);
+    try {
+      await updateUserStatus(userId, status);
+      await loadUsers();
+    } catch (e: any) {
+      setError(e?.message || 'Failed to update user status');
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
   return (
     <div>
       <h1 className="text-2xl font-bold text-text-primary mb-6">Users</h1>
+      {error && <div className="mb-4 rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error">{error}</div>}
       <div className="bg-card border border-border rounded-xl p-5">
-        <div className="flex gap-3 mb-4">
+        <form onSubmit={(e) => { e.preventDefault(); void loadUsers(); }} className="flex gap-3 mb-4">
           <div className="relative flex-1">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search users..." className="pl-9" />
           </div>
-          <Button onClick={loadUsers}>Search</Button>
-        </div>
+          <Button type="submit" disabled={loading}>{loading ? 'Searching...' : 'Search'}</Button>
+        </form>
         <Table headers={['Name', 'Mobile', 'Email', 'Status', 'Joined', 'Actions']}>
+          {loading && users.length === 0 ? <TableRow><TableCell colSpan={6} className="py-8 text-center text-text-muted">Loading users...</TableCell></TableRow> : null}
+          {!loading && users.length === 0 ? <TableRow><TableCell colSpan={6} className="py-8 text-center text-text-muted">No users found</TableCell></TableRow> : null}
           {users.map((user) => (
             <TableRow key={user.id}>
               <TableCell>{user.name}</TableCell>
@@ -44,7 +66,7 @@ export const Users = () => {
               <TableCell><span className={`px-2 py-0.5 rounded text-xs ${user.status === 'active' ? 'bg-success/15 text-success' : 'bg-error/15 text-error'}`}>{user.status}</span></TableCell>
               <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>
               <TableCell>
-                <select value={user.status} onChange={(e) => handleStatusChange(user.id, e.target.value)} className="bg-card-secondary border border-border rounded px-2 py-1 text-xs text-text-secondary focus:outline-none focus:border-gold">
+                <select value={user.status} disabled={updatingId === user.id} onChange={(e) => handleStatusChange(user.id, e.target.value)} className="bg-card-secondary border border-border rounded px-2 py-1 text-xs text-text-secondary focus:outline-none focus:border-gold disabled:opacity-50">
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
                   <option value="suspended">Suspend</option>

@@ -13,20 +13,29 @@ interface Activity {
   createdAt: string;
 }
 
+interface ActivityResponse {
+  success: boolean;
+  data: Activity[];
+  meta?: { total?: number; page?: number; totalPages?: number };
+}
+
 export const ActivitiesPage = () => {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchUserId, setSearchUserId] = useState('');
   const [filterType, setFilterType] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
   const loadActivities = async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await get<{ success: boolean; data: Activity[] }>('/v1/admin/activities');
+      const response = await get<ActivityResponse>('/v1/admin/activities', { page, limit: 100 });
       if (response.success) {
         setActivities(response.data);
+        setTotalPages(response.meta?.totalPages || 1);
       }
     } catch (e: any) {
       setError(e.message || 'Failed to load activities');
@@ -36,8 +45,8 @@ export const ActivitiesPage = () => {
   };
 
   useEffect(() => {
-    loadActivities();
-  }, []);
+    void loadActivities();
+  }, [page]);
 
   const filteredActivities = activities.filter((activity) => {
     const matchesUserId = !searchUserId || activity.userId.toLowerCase().includes(searchUserId.toLowerCase());
@@ -104,7 +113,7 @@ export const ActivitiesPage = () => {
               className="min-w-[200px] px-4 py-2 bg-card-secondary border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-gold"
             />
             <button
-              onClick={loadActivities}
+              onClick={() => void loadActivities()}
               className="px-4 py-2 bg-gold text-text-primary text-sm font-medium rounded-lg hover:bg-gold-bright transition-colors"
             >
               Refresh
@@ -169,6 +178,13 @@ export const ActivitiesPage = () => {
                   Showing {filteredActivities.length} of {activities.length} activities
                 </span>
               </div>
+              {totalPages > 1 && (
+                <div className="mt-4 flex items-center justify-end gap-3 text-sm">
+                  <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded border border-border px-3 py-1.5 disabled:opacity-40">Previous</button>
+                  <span className="text-text-muted">Page {page} of {totalPages}</span>
+                  <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="rounded border border-border px-3 py-1.5 disabled:opacity-40">Next</button>
+                </div>
+              )}
             </>
           )}
         </div>

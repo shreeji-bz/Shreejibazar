@@ -116,11 +116,11 @@ export class AdminService {
 
   private async sumPoints(): Promise<number> {
     const { data, error } = await supabase
-      .from('point_transactions')
-      .select('amount')
-      .eq('type', 'credit');
+      .from('referrals')
+      .select('reward_points')
+      .eq('status', 'completed');
 
     if (error || !data) return 0;
-    return data.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
+    return data.reduce((sum, row) => sum + (Number(row.reward_points) || 0), 0);
   }
 }
