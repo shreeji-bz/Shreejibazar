@@ -9,7 +9,7 @@ import '../../features/authentication/presentation/pages/register_page.dart';
 import '../../features/authentication/presentation/pages/forgot_password_page.dart';
 import '../../features/home/presentation/pages/home_page.dart';
 import '../../features/results/presentation/pages/chart_page.dart';
-import '../../features/my_activity/presentation/pages/my_activity_page.dart';
+import '../../features/my_activity/presentation/pages/my_plays_page.dart';
 import '../../features/points/presentation/pages/points_page.dart';
 import '../../features/payments/presentation/pages/wallet_page.dart';
 import '../../features/payments/presentation/pages/deposit_page.dart';
@@ -73,7 +73,7 @@ GoRouter createRouter(BuildContext context) {
             },
           ),
           GoRoute(path: RouteNames.results, builder: (_, __) => const ChartPage()),
-          GoRoute(path: RouteNames.myPlays, builder: (_, __) => const MyActivityPage()),
+          GoRoute(path: RouteNames.myPlays, builder: (_, __) => const MyPlaysPage()),
           GoRoute(path: RouteNames.points, builder: (_, __) => const PointsPage()),
           GoRoute(path: RouteNames.wallet, builder: (_, __) => const WalletPage()),
           GoRoute(path: RouteNames.deposit, builder: (_, __) => const DepositPage()),

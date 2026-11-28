@@ -6,7 +6,9 @@ class ActivityDatasource {
   final ApiService _api = ApiService();
 
   Future<List<ActivityEntity>> getUserActivities({int page = 1, int limit = 20}) async {
-    final data = await _api.get('/activities', queryParameters: {'page': page, 'limit': limit});
+    // Submitted play entries are stored as wagers. The older /activities
+    // endpoint only contains general audit events, so it cannot populate Bids.
+    final data = await _api.get('/wagers', queryParameters: {'page': page, 'limit': limit});
     final list = data is List ? data : (data['data'] as List? ?? []);
     return list.map((e) => ActivityModel.fromJson(e)).toList();
   }

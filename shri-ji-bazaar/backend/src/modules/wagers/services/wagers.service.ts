@@ -197,7 +197,7 @@ export class WagersService {
   async getWagerHistory(userId: string, page: number = 1, limit: number = 20, filters: any = {}) {
     let query = supabase
       .from('wagers')
-      .select('*', { count: 'exact' })
+      .select('*, games(name), rounds(round_number)', { count: 'exact' })
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
 
@@ -218,8 +218,13 @@ export class WagersService {
 
     if (error) throw new Error(error.message);
 
+    const related = (value: any) => Array.isArray(value) ? value[0] : value;
     return {
-      data: (data || []).map((row: any) => this.wagersRepo['mapRow'](row)),
+      data: (data || []).map((row: any) => ({
+        ...this.wagersRepo['mapRow'](row),
+        gameName: related(row.games)?.name || 'Unknown game',
+        roundNumber: related(row.rounds)?.round_number || '',
+      })),
       total: count || 0,
     };
   }

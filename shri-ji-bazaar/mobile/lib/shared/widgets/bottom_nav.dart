@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shri_ji_bazaar/core/routes/route_names.dart';
+import 'package:shri_ji_bazaar/core/constants/app_strings.dart';
 import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 
 class BottomNav extends StatelessWidget {
@@ -54,7 +55,7 @@ class BottomNav extends StatelessWidget {
           BottomNavigationBarItem(
             icon: Icon(Icons.history_rounded, color: AppColors.textSecondary),
             activeIcon: Icon(Icons.history, color: AppColors.goldText),
-            label: 'Bids',
+            label: AppStrings.myPlays,
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.account_balance_wallet_outlined, color: AppColors.textSecondary),

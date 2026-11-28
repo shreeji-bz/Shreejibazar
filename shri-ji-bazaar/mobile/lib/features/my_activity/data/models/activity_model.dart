@@ -10,22 +10,35 @@ class ActivityModel extends ActivityEntity {
     super.metadata,
     super.gameName,
     super.roundNumber,
+    super.playType,
+    super.selection,
+    super.status,
+    super.stake,
+    super.potentialPayout,
     required super.createdAt,
   });
 
   factory ActivityModel.fromJson(Map<String, dynamic> json) {
     final game = json['games'] as Map<String, dynamic>?;
     final round = json['rounds'] as Map<String, dynamic>?;
+    final stake = ((json['pointsStaked'] ?? json['points_staked'] ?? json['stake']) as num?)?.toInt();
+    final playType = (json['playType'] ?? json['play_type'] ?? json['activityType'] ?? json['activity_type'])?.toString() ?? 'play';
+    final selection = (json['selection'] ?? json['description'])?.toString() ?? '';
     return ActivityModel(
-      id: json['id'] as String,
-      userId: json['user_id'] as String,
-      activityType: json['activity_type'] as String,
-      description: json['description'] as String,
-      pointsChange: (json['points_change'] as int?) ?? 0,
+      id: json['id']?.toString() ?? '',
+      userId: (json['userId'] ?? json['user_id'])?.toString() ?? '',
+      activityType: playType,
+      description: (json['description'] ?? '$playType · $selection').toString(),
+      pointsChange: ((json['pointsChange'] ?? json['points_change']) as num?)?.toInt() ?? -(stake ?? 0),
       metadata: json['metadata'] as Map<String, dynamic>? ?? {},
-      gameName: game?['name'],
-      roundNumber: round?['round_number']?.toString(),
-      createdAt: DateTime.parse(json['created_at'] as String),
+      gameName: (json['gameName'] ?? game?['name'])?.toString(),
+      roundNumber: (json['roundNumber'] ?? round?['round_number'])?.toString(),
+      playType: playType,
+      selection: selection,
+      status: json['status']?.toString(),
+      stake: stake,
+      potentialPayout: ((json['potentialPayout'] ?? json['potential_payout']) as num?)?.toInt(),
+      createdAt: DateTime.tryParse((json['createdAt'] ?? json['created_at'] ?? '').toString()) ?? DateTime.now(),
     );
   }
 }

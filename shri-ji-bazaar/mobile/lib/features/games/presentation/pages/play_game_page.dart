@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:shri_ji_bazaar/core/network/api_service.dart';
 import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
+import 'package:shri_ji_bazaar/core/routes/route_names.dart';
 import 'package:shri_ji_bazaar/features/payments/presentation/controllers/payment_controller.dart';
 import '../../domain/game_play_config.dart';
 import '../controllers/play_game_controller.dart';
@@ -194,7 +195,15 @@ class _PlayGamePageState extends State<PlayGamePage> {
     if (_controller.errorMessage == null) {
       unawaited(context.read<PaymentController>().loadBalance());
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Submitted. Check "My Plays" for status.'), backgroundColor: AppColors.goldDark),
+        SnackBar(
+          content: const Text('Your plays were submitted successfully.'),
+          backgroundColor: AppColors.goldDark,
+          action: SnackBarAction(
+            label: 'VIEW PLAYS',
+            textColor: Colors.white,
+            onPressed: () => context.go(RouteNames.myPlays),
+          ),
+        ),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
