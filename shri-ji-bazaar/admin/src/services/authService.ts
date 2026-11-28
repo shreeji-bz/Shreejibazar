@@ -68,7 +68,7 @@ export const closeRound = async (id: string) => {
 };
 
 export const saveResult = async (id: string, result: string) => {
-  return put('/v1/rounds/' + id + '/result', { result });
+  return put('/v1/admin/rounds/' + id + '/result', { result });
 };
 
 export const declareResult = async (id: string, result: string) => {
