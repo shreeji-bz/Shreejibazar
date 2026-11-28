@@ -37,15 +37,18 @@ class _ReferralsPageState extends State<ReferralsPage> {
             final referralCode = referralController.referralCode ?? 'SJB2026';
 
             return SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              child: Column(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 600),
+                  child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
+                      gradient: const LinearGradient(
                         colors: [Color(0xFF130D05), Color(0xFF382400), Color(0xFF130D05)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
@@ -80,10 +83,10 @@ class _ReferralsPageState extends State<ReferralsPage> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: ElevatedButton.icon(
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final buttons = [
+                              ElevatedButton.icon(
                                 onPressed: () {
                                   final code = referralController.referralCode;
                                   if (code != null && code.isNotEmpty) {
@@ -107,10 +110,7 @@ class _ReferralsPageState extends State<ReferralsPage> {
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: ElevatedButton.icon(
+                              ElevatedButton.icon(
                                 onPressed: referralController.shareReferralLink,
                                 icon: const Icon(Icons.share_rounded, size: 18),
                                 label: const Text('Share'),
@@ -124,19 +124,54 @@ class _ReferralsPageState extends State<ReferralsPage> {
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ];
+
+                            if (constraints.maxWidth < 320) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [buttons[0], const SizedBox(height: 10), buttons[1]],
+                              );
+                            }
+                            return Row(
+                              children: [
+                                Expanded(child: buttons[0]),
+                                const SizedBox(width: 10),
+                                Expanded(child: buttons[1]),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 24),
-                  Row(
-                    children: [
-                      Expanded(child: _StatCard(icon: Icons.people_rounded, label: 'Referrals', value: '${referralController.totalReferrals}')),
-                      const SizedBox(width: 12),
-                      Expanded(child: _StatCard(icon: Icons.stars_rounded, label: 'Points Earned', value: '${referralController.totalPointsEarned}')),
-                    ],
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final referralCard = _StatCard(
+                        icon: Icons.people_rounded,
+                        label: 'Referrals',
+                        value: '${referralController.totalReferrals}',
+                      );
+                      final pointsCard = _StatCard(
+                        icon: Icons.stars_rounded,
+                        label: 'Points Earned',
+                        value: '${referralController.totalPointsEarned}',
+                      );
+                      if (constraints.maxWidth < 300) {
+                        return Column(
+                          children: [referralCard, const SizedBox(height: 10), pointsCard],
+                        );
+                      }
+                      final cardWidth = (constraints.maxWidth - 12) / 2;
+                      return Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          SizedBox(width: cardWidth, child: referralCard),
+                          SizedBox(width: cardWidth, child: pointsCard),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 24),
                   Text('How It Works', style: AppTextStyles.sectionHeading),
@@ -145,6 +180,8 @@ class _ReferralsPageState extends State<ReferralsPage> {
                   _StepItem(step: 2, title: 'Friend registers', desc: 'Your friend signs up using your code.'),
                   _StepItem(step: 3, title: 'Earn bonus points', desc: 'Both of you get bonus points instantly.'),
                 ],
+                  ),
+                ),
               ),
             );
           },
@@ -165,13 +202,13 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         child: Column(
           children: [
             Icon(icon, size: 28, color: AppColors.goldText),
             const SizedBox(height: 8),
-            Text(value, style: AppTextStyles.points),
-            Text(label, style: AppTextStyles.caption),
+            Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTextStyles.points),
+            Text(label, textAlign: TextAlign.center, maxLines: 2, style: AppTextStyles.caption),
           ],
         ),
       ),
@@ -188,8 +225,14 @@ class _StepItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.cardSecondary,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

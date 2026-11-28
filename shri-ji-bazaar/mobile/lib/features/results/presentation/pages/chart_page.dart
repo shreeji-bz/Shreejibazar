@@ -16,7 +16,7 @@ class ChartPage extends StatefulWidget {
 class _ChartPageState extends State<ChartPage> {
   DateTime _selectedDate = DateTime.now();
 
-  static const _markets = ['DELH', 'SHRE', 'FARI', 'GHAZ', 'GALI', 'DESA', 'NEPA', 'NEPA'];
+  static const _markets = ['DELH', 'SHRE', 'FARI', 'GHAZ', 'GALI', 'DESA', 'NEPA'];
 
   String _gameNameToMarket(String gameName) {
     final upper = gameName.toUpperCase();
@@ -105,8 +105,11 @@ class _ChartPageState extends State<ChartPage> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: Column(
-        children: [
+      body: SafeArea(
+        top: true,
+        bottom: false,
+        child: Column(
+          children: [
           // Header
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -291,7 +294,8 @@ class _ChartPageState extends State<ChartPage> {
               },
             ),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }
