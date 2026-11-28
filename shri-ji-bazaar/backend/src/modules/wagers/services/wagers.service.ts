@@ -230,18 +230,29 @@ export class WagersService {
       throw new Error('Wager not found');
     }
 
-    // Fetch user info
-    const { data: user, error: userError } = await supabase
-      .from('users')
-      .select('id, name, email, mobile')
-      .eq('id', wager.userId)
-      .single();
-
-    if (userError) throw new Error(userError.message);
+    const [userResult, gameResult, roundResult] = await Promise.all([
+      supabase.from('users').select('id, name, email, mobile').eq('id', wager.userId).maybeSingle(),
+      supabase.from('games').select('id, name, slug').eq('id', wager.gameId).maybeSingle(),
+      supabase.from('rounds').select('round_number, start_time, end_time').eq('id', wager.roundId).maybeSingle(),
+    ]);
+    if (userResult.error) throw new Error(userResult.error.message);
+    if (gameResult.error) throw new Error(gameResult.error.message);
+    if (roundResult.error) throw new Error(roundResult.error.message);
 
     return {
       ...wager,
-      user: user || null,
+      user: userResult.data || null,
+      userName: userResult.data?.name || 'Unknown user',
+      userMobile: userResult.data?.mobile || '',
+      gameName: gameResult.data?.name || 'Unknown game',
+      gameType: gameResult.data?.slug || '',
+      roundNumber: Number(roundResult.data?.round_number) || 0,
+      roundStartTime: roundResult.data?.start_time || null,
+      roundEndTime: roundResult.data?.end_time || null,
+      stake: Number(wager.pointsStaked) || 0,
+      pointsDeducted: Number(wager.pointsStaked) || 0,
+      pointsPaidOut: Number(wager.pointsWon) || 0,
+      pointsRefunded: Number(wager.pointsRefunded) || 0,
     };
   }
 

@@ -11,17 +11,26 @@ export const wagerService = {
     if (filters.search) params.search = filters.search;
     if (filters.page) params.page = String(filters.page);
     if (filters.limit) params.limit = String(filters.limit);
-    const res = await get<PaginatedWagersResponse>('/v1/admin/wagers', params);
-    return res;
+    const response = await get<any>('/v1/admin/wagers', params);
+    const meta = response?.meta ?? {};
+    return {
+      data: Array.isArray(response?.data) ? response.data : [],
+      total: Number(meta.total ?? response?.total) || 0,
+      page: Number(meta.page ?? response?.page ?? filters.page) || 1,
+      limit: Number(meta.limit ?? response?.limit ?? filters.limit) || 20,
+      totalPages: Number(meta.totalPages ?? response?.totalPages) || 0,
+    };
   },
 
   async getWagerById(id: string): Promise<WagerDetail> {
-    const res = await get<WagerDetail>(`/v1/admin/wagers/${id}`);
-    return res;
+    const response = await get<any>(`/v1/admin/wagers/${id}`);
+    return response?.data ?? response;
   },
 
   async voidWager(id: string, reason: string): Promise<WagerDetail> {
-    const res = await post<WagerDetail>(`/v1/admin/wagers/${id}/void`, { reason });
-    return res;
+    await post(`/v1/admin/wagers/${id}/void`, { reason });
+    // Void returns the bare wager record; reload the joined admin detail so
+    // user, game, and round fields remain populated after the update.
+    return wagerService.getWagerById(id);
   },
 };

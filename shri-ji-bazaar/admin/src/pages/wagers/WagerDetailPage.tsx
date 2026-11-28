@@ -9,8 +9,12 @@ import { fetchWagerById } from '../../store/wager.slice';
 import type { AppDispatch } from '../../store';
 
 const PLAY_TYPE_COLORS: Record<string, { bg: string; text: string }> = {
-  open: { bg: 'bg-info/15', text: 'text-info' },
-  close: { bg: 'bg-warning/15', text: 'text-warning' },
+  single: { bg: 'bg-info/15', text: 'text-info' },
+  jodi: { bg: 'bg-gold/15', text: 'text-gold' },
+  panel: { bg: 'bg-warning/15', text: 'text-warning' },
+  double: { bg: 'bg-info/15', text: 'text-info' },
+  crossing: { bg: 'bg-success/15', text: 'text-success' },
+  palti: { bg: 'bg-warning/15', text: 'text-warning' },
 };
 
 const WAGER_STATUS_COLORS: Record<string, { bg: string; text: string }> = {
@@ -33,8 +37,8 @@ export const WagerDetailPage = () => {
     if (!id) return;
     setLoading(true);
     setError(null);
-    dispatch(fetchWagerById(id))
-      .then((action) => setWager(action.payload as WagerDetail))
+    dispatch(fetchWagerById(id)).unwrap()
+      .then((data) => setWager(data as WagerDetail))
       .catch(() => setError('Failed to load wager details'))
       .finally(() => setLoading(false));
   }, [id, dispatch]);
@@ -86,7 +90,9 @@ export const WagerDetailPage = () => {
               </div>
               <div>
                 <p className="text-text-muted text-sm">Round</p>
-                <p className="text-sm mt-1">#{String(wager.roundNumber).padStart(3, '0')}</p>
+                <p className="text-sm mt-1">#{wager.roundNumber || '-'}</p>
+                {wager.roundStartTime && <p className="text-xs mt-1 text-text-muted">Opens {new Date(wager.roundStartTime).toLocaleString('en-IN')}</p>}
+                {wager.roundEndTime && <p className="text-xs mt-1 text-text-muted">Closes {new Date(wager.roundEndTime).toLocaleString('en-IN')}</p>}
               </div>
               <div>
                 <p className="text-text-muted text-sm">Play Type</p>
@@ -96,20 +102,26 @@ export const WagerDetailPage = () => {
               </div>
               <div>
                 <p className="text-text-muted text-sm">Selection</p>
-                <p className="text-sm mt-1">{wager.selection}{wager.number ? ` - ${wager.number}` : ''}</p>
+                <p className="text-sm mt-1">{wager.selection}{wager.palti ? ' · Palti' : ''}</p>
               </div>
               <div>
                 <p className="text-text-muted text-sm">Stake</p>
-                <p className="text-sm mt-1 font-semibold">{wager.stake.toLocaleString('en-IN')}</p>
+                <p className="text-sm mt-1 font-semibold">₹{Number(wager.stake || 0).toLocaleString('en-IN')}</p>
               </div>
               <div>
                 <p className="text-text-muted text-sm">Potential Payout</p>
-                <p className="text-sm mt-1 font-semibold text-gold-bright">{wager.potentialPayout.toLocaleString('en-IN')}</p>
+                <p className="text-sm mt-1 font-semibold text-gold-bright">₹{Number(wager.potentialPayout || 0).toLocaleString('en-IN')}</p>
               </div>
               {wager.resultStatus && (
                 <div>
                   <p className="text-text-muted text-sm">Result Status</p>
                   <p className="text-sm mt-1">{wager.resultStatus}</p>
+                </div>
+              )}
+              {wager.resultText && (
+                <div>
+                  <p className="text-text-muted text-sm">Market Result</p>
+                  <p className="text-sm mt-1">{wager.resultText}</p>
                 </div>
               )}
               {wager.settledAt && (

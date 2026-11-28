@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import { get, post } from '../services/api';
-import type { Wager, WagerFilters, PaginatedWagersResponse, WagerDetail, VoidWagerRequest } from '../types/wager.types';
+import { wagerService } from '../services/wager.service';
+import type { Wager, WagerFilters, PaginatedWagersResponse, WagerDetail } from '../types/wager.types';
 
 interface WagerState {
   list: Wager[];
@@ -25,16 +25,7 @@ export const fetchWagers = createAsyncThunk<
   WagerFilters,
   { state: { wager: WagerState } }
 >('wager/fetchWagers', async (filters) => {
-  const params: Record<string, string> = {};
-  if (filters.gameId) params.gameId = filters.gameId;
-  if (filters.status) params.status = filters.status;
-  if (filters.dateFrom) params.dateFrom = filters.dateFrom;
-  if (filters.dateTo) params.dateTo = filters.dateTo;
-  if (filters.search) params.search = filters.search;
-  params.page = String(filters.page);
-  params.limit = String(filters.limit);
-  const data = await get<PaginatedWagersResponse>('/v1/admin/wagers', params);
-  return data;
+  return wagerService.getWagers(filters);
 });
 
 export const fetchWagerById = createAsyncThunk<
@@ -42,8 +33,7 @@ export const fetchWagerById = createAsyncThunk<
   string,
   { state: { wager: WagerState } }
 >('wager/fetchWagerById', async (id) => {
-  const data = await get<WagerDetail>(`/v1/admin/wagers/${id}`);
-  return data;
+  return wagerService.getWagerById(id);
 });
 
 export const voidWager = createAsyncThunk<
@@ -51,8 +41,7 @@ export const voidWager = createAsyncThunk<
   { id: string; reason: string },
   { state: { wager: WagerState } }
 >('wager/voidWager', async ({ id, reason }) => {
-  const data = await post<WagerDetail>(`/v1/admin/wagers/${id}/void`, { reason } as VoidWagerRequest);
-  return data;
+  return wagerService.voidWager(id, reason);
 });
 
 const wagerSlice = createSlice({

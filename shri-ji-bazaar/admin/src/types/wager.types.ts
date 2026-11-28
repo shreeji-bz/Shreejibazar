@@ -5,16 +5,21 @@ export interface Wager {
   userMobile: string;
   gameId: string;
   gameName: string;
-  gameType: string;
+  gameType?: string;
   roundId: string;
   roundNumber: number;
-  playType: 'open' | 'close';
+  roundStartTime?: string;
+  roundEndTime?: string;
+  playType: 'single' | 'jodi' | 'panel' | 'double' | 'crossing' | 'palti' | string;
   selection: string;
-  number?: string;
+  palti?: boolean;
   stake: number;
   potentialPayout: number;
   status: 'pending' | 'active' | 'won' | 'lost' | 'void';
   resultStatus?: string;
+  resultText?: string | null;
+  pointsWon?: number;
+  pointsRefunded?: number;
   settledAt?: string;
   createdAt: string;
 }

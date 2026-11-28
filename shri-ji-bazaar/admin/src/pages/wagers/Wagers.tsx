@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { DollarSign, TrendingUp, Clock } from 'lucide-react';
+import { DollarSign, TrendingUp, Clock, RefreshCw } from 'lucide-react';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState, AppDispatch } from '../../store';
 import { fetchWagers, setFilters, clearError } from '../../store/wager.slice';
@@ -10,11 +10,15 @@ import { Button } from '../../components/common/Button';
 import { Input, Select } from '../../components/common';
 import { Pagination } from '../../components/tables/Pagination';
 import { AdminStatsCard } from '../../components/common/StatsCard';
-import { wagerService } from '../../services/wager.service';
+import { fetchGames } from '../../services/game.service';
 
 const PLAY_TYPE_COLORS: Record<string, { bg: string; text: string }> = {
-  open: { bg: 'bg-info/15', text: 'text-info' },
-  close: { bg: 'bg-warning/15', text: 'text-warning' },
+  single: { bg: 'bg-info/15', text: 'text-info' },
+  jodi: { bg: 'bg-gold/15', text: 'text-gold' },
+  panel: { bg: 'bg-warning/15', text: 'text-warning' },
+  double: { bg: 'bg-info/15', text: 'text-info' },
+  crossing: { bg: 'bg-success/15', text: 'text-success' },
+  palti: { bg: 'bg-warning/15', text: 'text-warning' },
 };
 
 const WAGER_STATUS_COLORS: Record<string, { bg: string; text: string }> = {
@@ -33,22 +37,28 @@ export const Wagers = () => {
 
   const [games, setGames] = useState<{ id: string; name: string }[]>([]);
   const [localSearch, setLocalSearch] = useState(filters.search || '');
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
   useEffect(() => {
-    wagerService
-      .getWagers({ page: 1, limit: 100 })
-      .then((data) => {
-        const g = (data.data as any[]).map((w) => ({ id: w.gameId, name: w.gameName }));
-        const unique = Array.from(new Map(g.map((item) => [item.id, item])).values());
-        setGames(unique);
+    fetchGames({ page: 1, limit: 100 })
+      .then((response: any) => {
+        const rows = Array.isArray(response?.data) ? response.data : [];
+        setGames(rows.map((game: any) => ({ id: game.id, name: game.name })));
       })
       .catch(() => {});
   }, []);
 
   useEffect(() => {
     dispatch(clearError());
-    dispatch(fetchWagers(filters as WagerFilters));
+    dispatch(fetchWagers(filters as WagerFilters)).finally(() => setLastUpdated(new Date()));
   }, [filters]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      dispatch(fetchWagers(filters as WagerFilters)).finally(() => setLastUpdated(new Date()));
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [dispatch, filters]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -92,9 +102,9 @@ export const Wagers = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <AdminStatsCard title="Total Wagers" value={pagination.total} icon={DollarSign} />
-        <AdminStatsCard title="Total Staked" value={`${totalStaked.toLocaleString('en-IN')}`} icon={TrendingUp} />
-        <AdminStatsCard title="Total Payouts" value={`${totalPayouts.toLocaleString('en-IN')}`} icon={TrendingUp} />
-        <AdminStatsCard title="Pending Settlements" value={pendingSettlements} icon={Clock} />
+        <AdminStatsCard title="Stake on This Page" value={`₹${totalStaked.toLocaleString('en-IN')}`} icon={TrendingUp} />
+        <AdminStatsCard title="Potential Payout on This Page" value={`₹${totalPayouts.toLocaleString('en-IN')}`} icon={TrendingUp} />
+        <AdminStatsCard title="Pending on This Page" value={pendingSettlements} icon={Clock} />
       </div>
 
       <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -133,6 +143,10 @@ export const Wagers = () => {
             className="w-40 px-3 py-2 bg-card-secondary border border-border rounded-lg text-text-primary text-sm"
             placeholder="To"
           />
+          <Button variant="outline" onClick={() => dispatch(fetchWagers(filters as WagerFilters)).finally(() => setLastUpdated(new Date()))}>
+            <RefreshCw size={15} className="mr-2" /> Refresh
+          </Button>
+          {lastUpdated && <span className="text-xs text-text-muted">Updated {lastUpdated.toLocaleTimeString('en-IN')}</span>}
           {(filters.status || filters.gameId || filters.dateFrom || filters.dateTo || filters.search) && (
             <Button
               variant="outline"
@@ -146,7 +160,7 @@ export const Wagers = () => {
           )}
         </div>
 
-        <Table headers={['ID', 'User', 'Game', 'Round', 'Play Type', 'Selection', 'Stake', 'Potential Payout', 'Status', 'Result', 'Date', 'Actions']}>
+        <Table headers={['ID', 'User', 'Game', 'Round / Market', 'Play Type', 'Selection', 'Stake', 'Potential Payout', 'Status', 'Result', 'Date', 'Actions']}>
           {loading ? (
             <TableRow>
               <TableCell colSpan={12}>
@@ -170,21 +184,25 @@ export const Wagers = () => {
                   </div>
                 </TableCell>
                 <TableCell className="text-sm">{w.gameName}</TableCell>
-                <TableCell className="text-sm">#{String(w.roundNumber).padStart(3, '0')}</TableCell>
+                <TableCell className="text-xs">
+                  <div>#{String(w.roundNumber || '-')}</div>
+                  {w.roundStartTime && <div className="text-text-muted">{new Date(w.roundStartTime).toLocaleString('en-IN')}</div>}
+                  {w.roundEndTime && <div className="text-text-muted">Closes {new Date(w.roundEndTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</div>}
+                </TableCell>
                 <TableCell>
                   <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${PLAY_TYPE_COLORS[w.playType]?.bg ?? 'bg-text-muted/15'} ${PLAY_TYPE_COLORS[w.playType]?.text ?? 'text-text-muted'}`}>
                     {w.playType}
                   </span>
                 </TableCell>
-                <TableCell className="text-sm">{w.selection}{w.number ? ` - ${w.number}` : ''}</TableCell>
-                <TableCell className="text-sm">{w.stake.toLocaleString('en-IN')}</TableCell>
-                <TableCell className="text-sm">{w.potentialPayout.toLocaleString('en-IN')}</TableCell>
+                <TableCell className="text-sm">{w.selection}{w.palti ? ' · Palti' : ''}</TableCell>
+                <TableCell className="text-sm">₹{Number(w.stake || 0).toLocaleString('en-IN')}</TableCell>
+                <TableCell className="text-sm">₹{Number(w.potentialPayout || 0).toLocaleString('en-IN')}</TableCell>
                 <TableCell>
                   <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${WAGER_STATUS_COLORS[w.status]?.bg ?? 'bg-text-muted/15'} ${WAGER_STATUS_COLORS[w.status]?.text ?? 'text-text-muted'}`}>
                     {w.status}
                   </span>
                 </TableCell>
-                <TableCell className="text-sm">{w.resultStatus || '-'}</TableCell>
+                <TableCell className="text-sm">{w.resultText || w.resultStatus || '-'}</TableCell>
                 <TableCell className="text-xs text-text-muted">{new Date(w.createdAt).toLocaleDateString('en-IN')}</TableCell>
                 <TableCell>
                   <Link to={`/wagers/${w.id}`}>
