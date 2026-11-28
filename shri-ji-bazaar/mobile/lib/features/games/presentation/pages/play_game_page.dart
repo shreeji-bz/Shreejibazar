@@ -247,38 +247,73 @@ class _LastTimeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Only show a round's time when a bettable round exists for this view.
-    final hasDateRound = controller.dateRound != null;
-    final round = hasDateRound ? controller.dateRound : controller.activeRound;
+    final now = DateTime.now();
+    final today = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final isLive = controller.selectedDate == today;
+    final round = controller.effectiveRound;
     if (round == null) {
       return Container(
-        color: AppColors.cardSecondary,
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        alignment: Alignment.center,
-        child: Text(
-          'NO MARKET YET FOR THIS DATE',
-          style: TextStyle(color: AppColors.goldText, fontSize: 15, fontWeight: FontWeight.w700),
+        margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        decoration: BoxDecoration(
+          color: AppColors.cardSecondary,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.event_busy_rounded, color: AppColors.goldText),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'No market scheduled for this date',
+                style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
         ),
       );
     }
     final raw = round['end_time'] ?? round['endTime'];
     DateTime? end = raw is String ? DateTime.tryParse(raw) : raw is DateTime ? raw : null;
-    // A live round has a ticking countdown; a date-wise round just shows the
-    // market's closing clock.
-    final isLive = !hasDateRound;
+    // Today's active round has a ticking countdown; other dates show the
+    // selected market's scheduled closing clock.
     return Container(
-      color: AppColors.cardSecondary,
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      alignment: Alignment.center,
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.cardSecondary,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.gold.withValues(alpha: 0.35)),
+      ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text(
-            'मोटी जोड़ी लसट टाइम : ',
-            style: TextStyle(color: AppColors.goldText, fontSize: 15, fontWeight: FontWeight.w700),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.gold.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(Icons.timer_outlined, color: AppColors.goldText),
           ),
-          Text(
-            isLive ? _format(end) : _formatClock(end),
-            style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.w800, fontFamily: 'monospace'),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  isLive ? 'MARKET CLOSES IN' : 'MARKET CLOSES AT',
+                  style: TextStyle(color: AppColors.goldText, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.8),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  isLive ? _format(end) : _formatClock(end),
+                  style: TextStyle(color: AppColors.textPrimary, fontSize: 20, fontWeight: FontWeight.w800, fontFamily: 'monospace'),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -316,16 +351,22 @@ class _DateSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = controller.selectedDate;
+    final selectedDate = controller.selectedDate;
+    final now = DateTime.now();
+    final currentDate = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
     final opts = <String, String>{
-      'TODAY': today,
-      'TOMORROW': _tomorrowOf(today),
+      'TODAY': currentDate,
+      'TOMORROW': _tomorrowOf(currentDate),
     };
+    final selectedOption = opts.entries.where((e) => e.value == selectedDate).firstOrNull;
+    final selectedLabel = selectedOption == null
+        ? 'CUSTOM DATE · ${_fmt(selectedDate)}'
+        : '${selectedOption.key} · ${_fmt(selectedDate)}';
 
     Future<void> _pick() async {
       final picked = await showDatePicker(
         context: context,
-        initialDate: DateTime.parse(today),
+        initialDate: DateTime.parse(selectedDate),
         firstDate: DateTime.now().subtract(const Duration(days: 1)),
         lastDate: DateTime.now().add(const Duration(days: 30)),
       );
@@ -335,24 +376,33 @@ class _DateSelector extends StatelessWidget {
       }
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: AppColors.border),
+      ),
       child: Row(
         children: [
-          Text('MARKET DATE : ', style: TextStyle(color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1)),
+          Icon(Icons.calendar_month_rounded, color: AppColors.goldText, size: 20),
+          const SizedBox(width: 8),
           Expanded(
             child: DropdownButton<String>(
-              value: opts.entries.where((e) => e.value == today).firstOrNull?.key,
+              value: selectedOption?.key,
+              isExpanded: true,
+              icon: Icon(Icons.expand_more_rounded, color: AppColors.goldText),
               items: opts.entries
                   .map((e) => DropdownMenuItem(
                         value: e.key,
                         child: Text(
-                          e.key == 'TODAY' ? 'TODAY' : 'TOMORROW · ${_fmt(e.value)}',
-                          style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600),
+                          '${e.key} · ${_fmt(e.value)}',
+                          style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700),
                         ),
                       ))
                   .toList(),
-              hint: Text(_fmt(today), style: TextStyle(color: AppColors.textPrimary, fontSize: 13)),
+              hint: Text(selectedLabel, style: TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w700)),
               underline: const SizedBox.shrink(),
               onChanged: (v) {
                 if (v == null) return;
@@ -361,7 +411,7 @@ class _DateSelector extends StatelessWidget {
             ),
           ),
           IconButton(
-            icon: Icon(Icons.calendar_month_rounded, color: AppColors.gold, size: 20),
+            icon: Icon(Icons.edit_calendar_rounded, color: AppColors.goldText, size: 21),
             onPressed: _pick,
             tooltip: 'Pick a date',
           ),
