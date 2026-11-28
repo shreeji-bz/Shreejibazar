@@ -69,7 +69,10 @@ export class WagersService {
     }
     const enabledTabs = playConfig?.tabs ?? playConfig?.playTypes ?? playConfig?.play_types;
     const requiredTab = data.playType === 'single' ? 'jodi' : data.playType;
-    if (Array.isArray(enabledTabs) && enabledTabs.length > 0 && !enabledTabs.includes(requiredTab)) {
+    const normalizedTabs = Array.isArray(enabledTabs)
+      ? enabledTabs.map((tab: unknown) => String(tab).trim().toLowerCase())
+      : [];
+    if (normalizedTabs.length > 0 && !normalizedTabs.includes(requiredTab)) {
       throw new Error(`This game does not support ${data.playType} bets`);
     }
 
