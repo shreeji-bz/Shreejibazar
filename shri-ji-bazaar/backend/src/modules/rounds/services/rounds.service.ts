@@ -57,7 +57,75 @@ export class RoundsService {
   }
 
   async getActive(gameId?: string) {
+    const activeRound = await this.roundsRepo.findActive(gameId);
+    if (activeRound || !gameId) return activeRound;
+
+    // Game schedules are also the source of truth for today's playable
+    // window. If an admin has not pre-created a round, create the scheduled
+    // round on first access so the game screen and wager API agree.
+    await this.ensureScheduledRound(gameId);
     return this.roundsRepo.findActive(gameId);
+  }
+
+  private async ensureScheduledRound(gameId: string): Promise<void> {
+    const { data: game } = await supabase
+      .from('games')
+      .select('opening_time, closing_time, result_time, status')
+      .eq('id', gameId)
+      .single();
+    if (!game || game.status !== 'active') return;
+
+    const opening = this.parseScheduleMinutes(game.opening_time);
+    const closing = this.parseScheduleMinutes(game.closing_time);
+    if (opening == null || closing == null || opening === closing) return;
+
+    // Schedules use India local time (the same time zone used by the admin
+    // game form), while timestamps in rounds are stored as UTC.
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(now);
+    const part = (type: string) => parts.find((item) => item.type === type)?.value || '';
+    const today = `${part('year')}-${part('month')}-${part('day')}`;
+    const currentMinute = Number(part('hour')) * 60 + Number(part('minute'));
+    const overnight = opening > closing;
+    const isOpen = overnight
+      ? currentMinute >= opening || currentMinute < closing
+      : currentMinute >= opening && currentMinute < closing;
+    if (!isOpen) return;
+
+    const startDate = overnight && currentMinute < closing ? this.shiftDate(today, -1) : today;
+    const endDate = overnight ? this.shiftDate(startDate, 1) : startDate;
+    const startTime = this.scheduleTimestamp(startDate, opening);
+    const endTime = this.scheduleTimestamp(endDate, closing);
+    await this.roundsRepo.ensureRoundForDate(gameId, startTime, endTime);
+  }
+
+  private parseScheduleMinutes(value: unknown): number | null {
+    const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(value || '').trim());
+    if (!match) return null;
+    const hour = Number(match[1]);
+    const minute = Number(match[2]);
+    if (hour > 23 || minute > 59) return null;
+    return hour * 60 + minute;
+  }
+
+  private shiftDate(date: string, days: number): string {
+    const shifted = new Date(`${date}T00:00:00Z`);
+    shifted.setUTCDate(shifted.getUTCDate() + days);
+    return shifted.toISOString().slice(0, 10);
+  }
+
+  private scheduleTimestamp(date: string, minutes: number): string {
+    const hour = Math.floor(minutes / 60).toString().padStart(2, '0');
+    const minute = (minutes % 60).toString().padStart(2, '0');
+    return new Date(`${date}T${hour}:${minute}:00+05:30`).toISOString();
   }
 
   async saveResult(roundId: string, result: string) {

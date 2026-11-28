@@ -20,14 +20,16 @@ export class RoundsRepository {
   ): Promise<RoundEntity | null> {
     const { data: existing } = await supabase
       .from('rounds')
-      .select('id')
+      .select('*')
       .eq('game_id', gameId)
       .eq('start_time', startTime)
       .limit(1)
       .maybeSingle();
-    if (existing) return null; // already generated
+    if (existing) return this.mapRow(existing); // already generated
 
-    const roundNumber = Date.now() % 100000;
+    // A stable number makes concurrent first requests converge on the same
+    // round through the (game_id, round_number) unique constraint.
+    const roundNumber = String(new Date(startTime).getTime());
     const { data: record, error } = await supabase
       .from('rounds')
       .insert({
@@ -40,7 +42,18 @@ export class RoundsRepository {
       })
       .select()
       .single();
-    if (error) throw new Error(error.message);
+    if (error) {
+      // Another request may have created this schedule at the same time.
+      const { data: raced } = await supabase
+        .from('rounds')
+        .select('*')
+        .eq('game_id', gameId)
+        .eq('start_time', startTime)
+        .limit(1)
+        .maybeSingle();
+      if (raced) return this.mapRow(raced);
+      throw new Error(error.message);
+    }
     return record ? this.mapRow(record) : null;
   }
 
