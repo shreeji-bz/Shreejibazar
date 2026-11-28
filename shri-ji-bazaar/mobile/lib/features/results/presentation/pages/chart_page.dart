@@ -127,6 +127,14 @@ class _ChartPageState extends State<ChartPage> {
                     style: AppTextStyles.heading.copyWith(fontSize: 22),
                   ),
                 ),
+                Text(
+                  'MARKET RESULTS',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.goldText,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                  ),
+                ),
               ],
             ),
           ),
@@ -145,14 +153,21 @@ class _ChartPageState extends State<ChartPage> {
                     onTap: () => _selectMonth(context),
                     borderRadius: BorderRadius.circular(8),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                       decoration: BoxDecoration(
                         border: Border.all(color: AppColors.border),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
                         children: [
-                          Text(_getMonthName(_selectedDate), style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600)),
+                          Expanded(
+                            child: Text(
+                              _getMonthName(_selectedDate),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                          ),
                           Icon(Icons.arrow_drop_down_rounded, color: AppColors.textSecondary),
                         ],
                       ),
@@ -161,17 +176,28 @@ class _ChartPageState extends State<ChartPage> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: AppColors.border),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        Text('${_selectedDate.year}', style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600)),
-                        Icon(Icons.arrow_drop_down_rounded, color: AppColors.textSecondary),
-                      ],
+                  child: InkWell(
+                    onTap: () => _selectMonth(context),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: AppColors.border),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${_selectedDate.year}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          Icon(Icons.arrow_drop_down_rounded, color: AppColors.textSecondary),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -195,10 +221,22 @@ class _ChartPageState extends State<ChartPage> {
 
           // Chart title
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Text(
-              'Chart for ${_getMonthName(_selectedDate)} ${_selectedDate.year}',
-              style: AppTextStyles.sectionHeading,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+            child: Row(
+              children: [
+                Icon(Icons.calendar_month_rounded, color: AppColors.goldText, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    '${_getMonthName(_selectedDate)} ${_selectedDate.year}',
+                    style: AppTextStyles.sectionHeading,
+                  ),
+                ),
+                if (MediaQuery.of(context).size.width >= 380)
+                  Text('Swipe to view markets', style: AppTextStyles.caption.copyWith(color: AppColors.textMuted)),
+                if (MediaQuery.of(context).size.width < 380)
+                  Icon(Icons.swipe_rounded, size: 18, color: AppColors.textMuted),
+              ],
             ),
           ),
 
@@ -207,33 +245,54 @@ class _ChartPageState extends State<ChartPage> {
             child: Consumer<ResultController>(
               builder: (context, controller, _) {
                 final chartData = _buildChartData(controller.results);
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    const dateColumnWidth = 52.0;
+                    final availableTableWidth = constraints.maxWidth - 16;
+                    final tableWidth = availableTableWidth < 504
+                        ? 504.0
+                        : availableTableWidth;
+                    final marketColumnWidth =
+                        (tableWidth - dateColumnWidth) / _markets.length;
 
-                return SingleChildScrollView(
+                    return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Column(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SizedBox(
+                      width: tableWidth,
+                      child: SingleChildScrollView(
+                        child: Column(
                     children: [
                       // Header row
                       Container(
                         decoration: BoxDecoration(
-                          border: Border(bottom: BorderSide(color: AppColors.border, width: 1.5)),
+                          color: AppColors.cardSecondary,
+                          border: Border.all(color: AppColors.border),
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
                         ),
                         child: Row(
                           children: [
                             Container(
-                              width: 40,
-                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              width: dateColumnWidth,
+                              padding: const EdgeInsets.symmetric(vertical: 12),
                               alignment: Alignment.center,
-                              child: Text('Date', style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.w700, fontSize: 11), textAlign: TextAlign.center),
+                              decoration: BoxDecoration(
+                                border: Border(right: BorderSide(color: AppColors.border)),
+                              ),
+                              child: Text('DATE', style: AppTextStyles.caption.copyWith(color: AppColors.goldText, fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: 0.4), textAlign: TextAlign.center),
                             ),
                             ..._markets.map((market) {
-                              return Expanded(
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 10),
-                                  alignment: Alignment.center,
-                                  child: Text(market, style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.w700, fontSize: 10), textAlign: TextAlign.center),
+                              return Container(
+                                width: marketColumnWidth,
+                                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  border: Border(right: BorderSide(color: AppColors.border.withValues(alpha: 0.55))),
                                 ),
+                                child: Text(market, style: AppTextStyles.caption.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w800, fontSize: 10), textAlign: TextAlign.center),
                               );
-                            }).toList(),
+                            }),
                           ],
                         ),
                       ),
@@ -249,18 +308,24 @@ class _ChartPageState extends State<ChartPage> {
 
                           return Container(
                             decoration: BoxDecoration(
-                              border: Border(bottom: BorderSide(color: AppColors.border.withValues(alpha: 0.3), width: 0.5)),
+                              color: day.isEven ? AppColors.card.withValues(alpha: 0.45) : AppColors.background,
+                              border: Border(
+                                left: BorderSide(color: AppColors.border.withValues(alpha: 0.55)),
+                                right: BorderSide(color: AppColors.border.withValues(alpha: 0.55)),
+                                bottom: BorderSide(color: AppColors.border.withValues(alpha: 0.55), width: 0.5),
+                              ),
                             ),
                             child: Row(
                               children: [
                                 Container(
-                                  width: 40,
-                                  padding: const EdgeInsets.symmetric(vertical: 8),
+                                  width: dateColumnWidth,
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                    border: Border(right: BorderSide(color: AppColors.border, width: 1)),
+                                    color: AppColors.cardSecondary,
+                                    border: Border(right: BorderSide(color: AppColors.border.withValues(alpha: 0.65))),
                                   ),
-                                  child: Text('$day', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: AppColors.textPrimary), textAlign: TextAlign.center),
+                                  child: Text(day.toString().padLeft(2, '0'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AppColors.textPrimary), textAlign: TextAlign.center),
                                 ),
                                 ..._markets.map((market) {
                                   final value = dayData[market];
@@ -271,25 +336,29 @@ class _ChartPageState extends State<ChartPage> {
                                       ? AppColors.goldText
                                       : AppColors.textSecondary;
 
-                                  return Expanded(
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 8),
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        border: Border(right: BorderSide(color: AppColors.border.withValues(alpha: 0.3), width: 0.5)),
-                                        color: bgColor,
-                                      ),
-                                      child: Text(value ?? '--', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: textColor), textAlign: TextAlign.center),
+                                  return Container(
+                                    width: marketColumnWidth,
+                                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      border: Border(right: BorderSide(color: AppColors.border.withValues(alpha: 0.45), width: 0.5)),
+                                      color: bgColor,
                                     ),
+                                    child: Text(value ?? '--', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: value == null ? FontWeight.w500 : FontWeight.w800, fontSize: 13, color: textColor), textAlign: TextAlign.center),
                                   );
-                                }).toList(),
+                                }),
                               ],
                             ),
                           );
                         },
                       ),
                     ],
+                        ),
+                      ),
+                    ),
                   ),
+                );
+                  },
                 );
               },
             ),
