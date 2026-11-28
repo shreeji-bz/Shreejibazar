@@ -19,6 +19,13 @@ export interface ImbWebhookPayload {
   timestamp: string;
 }
 
+export interface ImbOrderStatus {
+  orderId: string;
+  status: 'success' | 'failed' | 'pending';
+  amount: number;
+  transactionId?: string;
+}
+
 export class ImbPaymentService {
   private readonly baseUrl: string;
   private readonly userToken: string;
@@ -160,6 +167,39 @@ export class ImbPaymentService {
       amount: isNaN(amount) ? 0 : amount,
       transactionId: raw.transaction_id || result.utr || result.txnId,
       timestamp: raw.date || raw.timestamp || result.date || new Date().toISOString(),
+    };
+  }
+
+  /** Verify callback data against IMB's authenticated order-status endpoint. */
+  async checkOrderStatus(orderId: string): Promise<ImbOrderStatus> {
+    if (!this.userToken) throw new Error('IMB payment gateway is not configured');
+
+    const body = new URLSearchParams({ user_token: this.userToken, order_id: orderId });
+    const response = await fetch(`${this.baseUrl}/v2/check-order-status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+      body: body.toString(),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error(`IMB status check failed (${response.status})`);
+
+    const raw: any = await response.json();
+    const result = raw.result && typeof raw.result === 'object' ? raw.result : {};
+    const statusText = String(result.txnStatus || raw.status || result.status || '').toUpperCase();
+    const status: ImbOrderStatus['status'] =
+      statusText === 'COMPLETED' || statusText === 'SUCCESS'
+        ? 'success'
+        : statusText === 'FAILED' || statusText === 'FAIL' || statusText === 'CANCELLED'
+          ? 'failed'
+          : 'pending';
+    const rawAmount = result.amount ?? raw.amount;
+    const amount = typeof rawAmount === 'number' ? rawAmount : Number.parseFloat(String(rawAmount ?? '0'));
+
+    return {
+      orderId: String(result.orderId || raw.order_id || raw.orderId || ''),
+      status,
+      amount: Number.isFinite(amount) ? amount : 0,
+      transactionId: String(result.utr || result.txnId || raw.transaction_id || '') || undefined,
     };
   }
 

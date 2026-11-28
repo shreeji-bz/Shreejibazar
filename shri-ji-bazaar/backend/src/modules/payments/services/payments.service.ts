@@ -214,22 +214,32 @@ export class PaymentsService {
     return request;
   }
 
-  async approveDeposit(id: string, adminId: string, adminNotes?: string): Promise<PaymentEntity> {
+  async approveDeposit(
+    id: string,
+    adminId: string,
+    adminNotes?: string,
+    gatewayData?: { txnId?: string },
+  ): Promise<PaymentEntity> {
     const payment = await this.paymentsRepo.findById(id);
     if (!payment) throw new Error('Payment not found');
     if (payment.type !== 'deposit') throw new Error(`Payment is not a deposit, it's ${payment.type}`);
+    // A duplicate gateway delivery after successful credit is an idempotent no-op.
+    if (payment.status === 'completed') return payment;
     if (payment.status !== 'pending') throw new Error(`Payment is not pending, it's ${payment.status}`);
 
-    console.log(`[approveDeposit] crediting wallet for user ${payment.userId}, amount ${payment.amount}`);
-    await this.paymentsRepo.creditWallet(
-      payment.userId,
-      payment.amount,
-      id,
-      `Deposit approved${adminNotes ? `: ${adminNotes}` : ''}`,
-    );
+    // One database transaction changes the wallet, writes its ledger entry,
+    // and completes the payment. The payment row lock makes webhook retries safe.
+    const { error } = await supabase.rpc('approve_deposit_and_credit_wallet', {
+      p_payment_id: id,
+      p_processed_by: UUID_RE.test(adminId) ? adminId : null,
+      p_admin_notes: adminNotes || null,
+      p_gateway_txn_id: gatewayData?.txnId || null,
+    });
+    if (error) throw new Error(`Failed to approve deposit: ${error.message}`);
 
-    console.log(`[approveDeposit] approving payment ${id}`);
-    return this.paymentsRepo.approve(id, adminId, adminNotes);
+    const approved = await this.paymentsRepo.findById(id);
+    if (!approved) throw new Error('Deposit was credited but its payment record could not be loaded');
+    return approved;
   }
 
   /**

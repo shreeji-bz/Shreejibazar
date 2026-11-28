@@ -316,30 +316,69 @@ export class PaymentsController {
       const payload = imbService.parseWebhookPayload(req.body);
       console.log(`IMB webhook: order=${payload.orderId}, status=${payload.status}, amount=${payload.amount}, txnId=${payload.transactionId}`);
 
-      // Look up payment by notes (which contains the IMB order ID)
+      if (!payload.orderId) {
+        res.status(400).json({ success: false, message: 'Missing gateway order ID' });
+        return;
+      }
+
+      // Match the immutable gateway order reference, never a substring in notes.
       const { supabase } = require('../../../config/database.config');
       const { data: payment } = await supabase
         .from('payments')
         .select('*')
-        .ilike('notes', `%${payload.orderId}%`)
+        .eq('reference_id', payload.orderId)
         .eq('type', 'deposit')
-        .eq('status', 'pending')
         .maybeSingle();
 
       if (!payment) {
-        console.log(`IMB webhook: no pending deposit found for order ${payload.orderId} - already processed or not found`);
-        res.status(200).json({ success: true });
+        console.log(`IMB webhook: no deposit found for order ${payload.orderId}`);
+        res.status(404).json({ success: false, message: 'Gateway order not found' });
         return;
       }
 
-      if (payload.status === 'success') {
-        // Approve the deposit and credit the wallet
-        await this.paymentsService.approveDeposit(payment.id, 'imb_gateway', `IMPS payment confirmed - Txn: ${payload.transactionId}`);
-        console.log(`IMB deposit approved: paymentId=${payment.id}, userId=${payment.user_id}, amount=${payment.amount}`);
-      } else if (payload.status === 'failed') {
-        await this.paymentsService.rejectPayment(payment.id, 'imb_gateway', 'IMPS payment failed');
-        console.log(`IMB deposit rejected: paymentId=${payment.id}`);
+      if (payment.provider !== 'imb' || payment.method !== 'imps') {
+        res.status(400).json({ success: false, message: 'Order is not an IMB gateway deposit' });
+        return;
       }
+
+      // Webhook payloads are notifications, not proof of payment. Confirm the
+      // order with IMB over an authenticated server-to-server request first.
+      const verified = await imbService.checkOrderStatus(payload.orderId);
+      if (verified.orderId !== payload.orderId) {
+        res.status(400).json({ success: false, message: 'Gateway order verification mismatch' });
+        return;
+      }
+
+      if (verified.status === 'pending') {
+        res.status(200).json({ success: true, message: 'Payment is still pending' });
+        return;
+      }
+      if (verified.status === 'failed') {
+        if (payment.status === 'pending') {
+          await this.paymentsService.rejectPayment(payment.id, 'imb_gateway', 'IMPS payment failed');
+        }
+        res.status(200).json({ success: true, message: 'Payment failed' });
+        return;
+      }
+
+      if (Number(verified.amount) !== Number(payment.amount) || Number(payload.amount) !== Number(payment.amount)) {
+        console.error(`IMB amount mismatch for payment ${payment.id}: order=${payment.amount}, callback=${payload.amount}, verified=${verified.amount}`);
+        res.status(400).json({ success: false, message: 'Gateway payment amount mismatch' });
+        return;
+      }
+
+      if (payment.status === 'pending') {
+        const transactionId = verified.transactionId || payload.transactionId;
+        await this.paymentsService.approveDeposit(
+          payment.id,
+          'imb_gateway',
+          `IMPS payment confirmed - Txn: ${transactionId || 'verified'}`,
+          { txnId: transactionId },
+        );
+      }
+      // Repeated webhooks for an already-completed order are acknowledged;
+      // the atomic approval RPC ensures the wallet can only be credited once.
+      console.log(`IMB deposit verified: paymentId=${payment.id}, userId=${payment.user_id}, amount=${payment.amount}`);
 
       res.status(200).json({ success: true });
     } catch (error: any) {
