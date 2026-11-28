@@ -9,7 +9,7 @@ class AuthDatasource {
       'name': name,
       'mobile': mobile,
       'password': password,
-      if (referralCode != null) 'referral_code': referralCode,
+      if (referralCode != null) 'referralCode': referralCode.trim().toUpperCase(),
     });
     return _userFromJson(data);
   }

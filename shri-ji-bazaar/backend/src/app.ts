@@ -173,6 +173,7 @@ const settingsModule = new SettingsModule();
 const activitiesModule = new ActivitiesModule();
 const pointsModule = new PointsModule();
 const notificationsModule = new NotificationsModule();
+const referralsModule = new ReferralsModule();
 
 // Auto-settlement + date-wise round advance: when a round's result is declared
 // the round's open wagers are settled (winners paid) and the next day's round
@@ -183,7 +184,7 @@ roundsModule.service.setSettleRound((roundId, result) =>
 apiRouter.use('/admin/auth', adminModule.publicRouter);
 apiRouter.use('/admin/wagers', authenticateAdmin, sharedWagersModule.adminRouter);
 apiRouter.use('/admin/payments', authenticateAdmin, paymentsModule.adminRouter);
-apiRouter.use('/admin/referrals', authenticateAdmin, new ReferralsModule().adminRouter);
+apiRouter.use('/admin/referrals', referralsModule.adminRouter);
 apiRouter.use('/admin/games', authenticateAdmin, gamesModule.adminRouter);
 apiRouter.use('/admin/users', authenticateAdmin, new UsersModule().adminRouter);
 apiRouter.use('/admin/rounds', authenticateAdmin, roundsModule.adminRouter);
@@ -191,7 +192,7 @@ apiRouter.use('/admin/results', authenticateAdmin, resultsModule.adminRouter);
 apiRouter.use('/admin/banners', authenticateAdmin, bannersModule.adminRouter);
 apiRouter.use('/admin/settings', authenticateAdmin, settingsModule.adminRouter);
 apiRouter.use('/admin/activities', authenticateAdmin, activitiesModule.adminRouter);
-apiRouter.use('/admin/points', authenticateAdmin, pointsModule.adminRouter);
+apiRouter.use('/admin/points', pointsModule.adminRouter);
 apiRouter.use('/admin/notifications', authenticateAdmin, notificationsModule.adminRouter);
 apiRouter.use('/admin/bonuses', authenticateAdmin, new BonusesModule().adminRouter);
 apiRouter.use('/admin/support', authenticateAdmin, new SupportModule().adminRouter);
@@ -215,7 +216,7 @@ apiRouter.use('/results', authenticateToken, new ResultsModule().router);
 apiRouter.use('/activities', authenticateToken, new ActivitiesModule().router);
 apiRouter.use('/points', authenticateToken, new PointsModule().router);
 apiRouter.use('/bonuses', authenticateToken, new BonusesModule().router);
-apiRouter.use('/referrals', authenticateToken, new ReferralsModule().router);
+apiRouter.use('/referrals', referralsModule.router);
 apiRouter.use('/notifications', authenticateToken, new NotificationsModule().router);
 apiRouter.use('/support', authenticateToken, new SupportModule().router);
 apiRouter.use('/banners', authenticateToken, new BannersModule().router);

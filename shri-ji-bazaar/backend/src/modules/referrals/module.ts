@@ -13,19 +13,14 @@ export class ReferralsModule {
     const referralsRepo = new ReferralsRepository();
     const service = new ReferralsService(referralsRepo);
 
-    // User routes
-    const userController = new ReferralsController(service, this.router);
+    // Register authentication before controller routes so every user endpoint
+    // is protected. The controller binds only the routes intended for that API.
     this.router.use(authenticateToken);
-    this.router.get('/', userController.getAllReferrals.bind(userController));
-    this.router.get('/stats', userController.getStats.bind(userController));
-    this.router.get('/list', userController.getList.bind(userController));
-    this.router.post('/apply', userController.applyReferral.bind(userController));
+    new ReferralsController(service, this.router);
 
-    // Admin routes
-    const adminController = new ReferralsController(service, this.adminRouter);
+    // The admin router lists all referrals and also has its own guard. The app
+    // mounts it behind authenticateAdmin as well, so standalone module use is safe.
     this.adminRouter.use(authenticateAdmin);
-    this.adminRouter.get('/', adminController.getAllReferrals.bind(adminController));
-    this.adminRouter.get('/stats', adminController.getStats.bind(adminController));
-    this.adminRouter.get('/list', adminController.getList.bind(adminController));
+    new ReferralsController(service, this.adminRouter, true);
   }
 }

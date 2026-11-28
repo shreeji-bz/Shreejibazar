@@ -163,10 +163,12 @@ export class AuthRepository {
     const currentBalance = existing?.balance ?? 0;
     const currentEarned = existing?.total_earned ?? 0;
     const currentSpent = existing?.total_spent ?? 0;
-    const isCredit = type === 'credit' || type === 'bonus' || type === 'referral' || type === 'signup_bonus';
+    const isDebit = type === 'debit' || amount < 0;
+    const transactionType = isDebit ? 'debit' : 'credit';
+    const referenceType = type === 'signup_bonus' ? 'signup_bonus' : type;
     const newBalance = currentBalance + amount;
-    const newEarned = isCredit ? currentEarned + amount : currentEarned;
-    const newSpent = type === 'debit' ? currentSpent + Math.abs(amount) : currentSpent;
+    const newEarned = !isDebit ? currentEarned + amount : currentEarned;
+    const newSpent = isDebit ? currentSpent + Math.abs(amount) : currentSpent;
 
     if (existing) {
       await supabase
@@ -179,15 +181,18 @@ export class AuthRepository {
         .insert({ user_id: userId, balance: newBalance, total_earned: newEarned, total_spent: newSpent });
     }
 
-    await supabase
+    const { error: transactionError } = await supabase
       .from('point_transactions')
       .insert({
         user_id: userId,
-        type,
+        type: transactionType,
         amount,
         description,
+        reference_type: referenceType,
+        balance_before: currentBalance,
         balance_after: newBalance,
       });
+    if (transactionError) throw new Error(`Failed to record points transaction: ${transactionError.message}`);
   }
 
   async getSetting(key: string): Promise<string | null> {

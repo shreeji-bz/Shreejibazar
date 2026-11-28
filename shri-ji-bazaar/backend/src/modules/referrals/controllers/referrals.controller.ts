@@ -2,12 +2,15 @@ import { Request, Response } from 'express';
 import { ReferralsService } from '../services/referrals.service';
 
 export class ReferralsController {
-  constructor(private referralsService: ReferralsService, private router: any) {
+  constructor(private referralsService: ReferralsService, private router: any, private isAdmin = false) {
     this.initializeRoutes();
   }
 
   initializeRoutes() {
-    this.router.get('/', this.getAllReferrals.bind(this));
+    if (this.isAdmin) {
+      this.router.get('/', this.getAllReferrals.bind(this));
+      return;
+    }
     this.router.get('/stats', this.getStats.bind(this));
     this.router.get('/list', this.getList.bind(this));
     this.router.post('/apply', this.applyReferral.bind(this));
