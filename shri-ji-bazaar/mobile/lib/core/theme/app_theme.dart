@@ -49,10 +49,11 @@ class AppTheme {
         backgroundColor: AppColors.background,
         elevation: 0,
         centerTitle: true,
+        iconTheme: IconThemeData(color: AppColors.goldText),
         titleTextStyle: TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.bold,
-          color: AppColors.goldBright,
+          color: AppColors.goldText,
           fontFamily: fontFamily,
         ),
         systemOverlayStyle: isLight
@@ -61,7 +62,7 @@ class AppTheme {
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: AppColors.card,
-        selectedItemColor: AppColors.goldBright,
+        selectedItemColor: AppColors.goldText,
         unselectedItemColor: AppColors.textMuted,
         type: BottomNavigationBarType.fixed,
         elevation: 8,

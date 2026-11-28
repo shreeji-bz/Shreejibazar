@@ -13,11 +13,23 @@ class BottomNav extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.card,
-        border: Border(top: BorderSide(color: AppColors.border)),
+        border: Border(top: BorderSide(color: AppColors.gold.withValues(alpha: 0.35))),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: AppColors.isDark ? 0.24 : 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, -3),
+          ),
+        ],
       ),
       child: BottomNavigationBar(
         backgroundColor: AppColors.card,
         type: BottomNavigationBarType.fixed,
+        elevation: 0,
+        selectedItemColor: AppColors.goldText,
+        unselectedItemColor: AppColors.textMuted,
+        selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11),
+        unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 10),
         currentIndex: currentIndex,
         onTap: (index) {
           switch (index) {
@@ -41,12 +53,12 @@ class BottomNav extends StatelessWidget {
         items: [
           BottomNavigationBarItem(
             icon: Icon(Icons.history_rounded, color: AppColors.textSecondary),
-            activeIcon: Icon(Icons.history, color: AppColors.success),
+            activeIcon: Icon(Icons.history, color: AppColors.goldText),
             label: 'Bids',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.account_balance_wallet_outlined, color: AppColors.textSecondary),
-            activeIcon: Icon(Icons.account_balance_wallet, color: AppColors.success),
+            activeIcon: Icon(Icons.account_balance_wallet, color: AppColors.goldText),
             label: 'Wallet',
           ),
           BottomNavigationBarItem(
@@ -56,12 +68,12 @@ class BottomNav extends StatelessWidget {
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.show_chart_rounded, color: AppColors.textSecondary),
-            activeIcon: Icon(Icons.show_chart, color: AppColors.success),
+            activeIcon: Icon(Icons.show_chart, color: AppColors.goldText),
             label: 'Chart',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.share_rounded, color: AppColors.textSecondary),
-            activeIcon: Icon(Icons.share, color: AppColors.success),
+            activeIcon: Icon(Icons.share, color: AppColors.goldText),
             label: 'Refer & Earn',
           ),
         ],
@@ -77,29 +89,28 @@ class _PlayIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final size = isActive ? 48.0 : 42.0;
     return Container(
-      width: 52,
-      height: 52,
+      width: size,
+      height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: AppColors.success,
-        boxShadow: isActive
-            ? [
-                BoxShadow(
-                  color: AppColors.success.withValues(alpha: 0.5),
-                  blurRadius: 14,
-                  spreadRadius: 3,
-                ),
-              ]
-            : [
-                BoxShadow(
-                  color: AppColors.success.withValues(alpha: 0.3),
-                  blurRadius: 12,
-                  spreadRadius: 2,
-                ),
-              ],
+        gradient: isActive ? AppColors.goldGradient : null,
+        color: isActive ? null : AppColors.cardSecondary,
+        border: isActive ? null : Border.all(color: AppColors.goldText.withValues(alpha: 0.65)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.gold.withValues(alpha: isActive ? 0.32 : 0.14),
+            blurRadius: isActive ? 14 : 8,
+            spreadRadius: isActive ? 2 : 0,
+          ),
+        ],
       ),
-      child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 36),
+      child: Icon(
+        Icons.play_arrow_rounded,
+        color: isActive ? Colors.white : AppColors.goldText,
+        size: isActive ? 34 : 28,
+      ),
     );
   }
 }

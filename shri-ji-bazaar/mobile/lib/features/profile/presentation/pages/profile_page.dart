@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
 import 'package:shri_ji_bazaar/core/routes/route_names.dart';
 import 'package:shri_ji_bazaar/core/widgets/sidebar_toggle.dart';
@@ -57,18 +58,28 @@ class _ProfilePageState extends State<ProfilePage> {
                   Container(
                     width: 96,
                     height: 96,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Color(0xFF8A5A00), Color(0xFFD89B18)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardSecondary,
                       shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.gold, width: 2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.gold.withValues(alpha: 0.16),
+                          blurRadius: 16,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
                     ),
-                    child: Icon(Icons.person_rounded, size: 48, color: Colors.white),
+                    child: Icon(Icons.person_rounded, size: 48, color: AppColors.goldText),
                   ),
                   const SizedBox(height: 16),
-                  Text(name, style: Theme.of(context).textTheme.headlineMedium),
+                  Text(
+                    name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: AppColors.textPrimary),
+                  ),
                   const SizedBox(height: 4),
                   Text(mobile.isNotEmpty ? mobile : 'Player', style: Theme.of(context).textTheme.bodyMedium),
                   const SizedBox(height: 24),
@@ -115,6 +126,10 @@ class _ProfilePageState extends State<ProfilePage> {
                           context.go(RouteNames.login);
                         }
                       },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.error,
+                        side: BorderSide(color: AppColors.error.withValues(alpha: 0.6)),
+                      ),
                       icon: const Icon(Icons.logout_rounded),
                       label: const Text('Logout'),
                     ),
@@ -139,9 +154,17 @@ class _ProfileTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon, size: 22, color: Theme.of(context).colorScheme.primary),
+      leading: Icon(icon, size: 22, color: AppColors.goldText),
       title: Text(label, style: AppTextStyles.caption),
-      subtitle: Text(value, style: AppTextStyles.body),
+      subtitle: Text(
+        value,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: AppTextStyles.body.copyWith(
+          color: label == 'Points' ? AppColors.goldText : AppColors.textPrimary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 import 'main_shell.dart';
 
 class SidebarToggle extends StatelessWidget {
@@ -11,7 +12,7 @@ class SidebarToggle extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.all(8),
-        child: const Icon(Icons.menu_rounded, color: Colors.white, size: 26),
+        child: Icon(Icons.menu_rounded, color: AppColors.goldText, size: 26),
       ),
     );
   }

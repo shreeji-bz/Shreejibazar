@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
 import 'package:shri_ji_bazaar/core/theme/theme_controller.dart';
 import 'package:shri_ji_bazaar/core/widgets/sidebar_toggle.dart';
@@ -25,44 +26,44 @@ class SettingsPage extends StatelessWidget {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                const _SettingsGroupLabel('PREFERENCES'),
                 _SettingsTile(
                   icon: Icons.language_rounded,
                   title: 'Language',
                   subtitle: language,
                   onTap: () => _showLanguageDialog(context),
                 ),
-                const Divider(height: 1),
                 _SettingsTile(
                   icon: Icons.notifications_rounded,
                   title: 'Notifications',
                   trailing: Switch(
                     value: notificationsEnabled,
+                    activeColor: AppColors.goldText,
                     onChanged: (value) {},
                   ),
                 ),
-                const Divider(height: 1),
                 _SettingsTile(
                   icon: Icons.dark_mode_rounded,
                   title: 'Dark Theme',
                   subtitle: themeController.isDark ? 'On' : 'Off (light mode)',
                   trailing: Switch(
                     value: themeController.isDark,
+                    activeColor: AppColors.goldText,
                     onChanged: themeController.setDark,
                   ),
                 ),
-                const Divider(height: 1),
+                const SizedBox(height: 16),
+                const _SettingsGroupLabel('INFORMATION'),
                 _SettingsTile(
                   icon: Icons.info_outline_rounded,
                   title: 'About',
                   onTap: () => context.push(RouteNames.about),
                 ),
-                const Divider(height: 1),
                 _SettingsTile(
                   icon: Icons.description_rounded,
                   title: 'Terms & Conditions',
                   onTap: () => _showPrivacyDialog(context),
                 ),
-                const Divider(height: 1),
                 _SettingsTile(
                   icon: Icons.privacy_tip_rounded,
                   title: 'Privacy Policy',
@@ -105,7 +106,7 @@ class SettingsPage extends StatelessWidget {
       context: context,
       applicationName: 'Shri Ji Bazaar',
       applicationVersion: '1.0.0',
-      applicationIcon: Icon(Icons.casino_rounded, color: Theme.of(context).colorScheme.primary, size: 48),
+      applicationIcon: Icon(Icons.casino_rounded, color: AppColors.goldText, size: 48),
     );
   }
 }
@@ -121,12 +122,60 @@ class _SettingsTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
-      title: Text(title, style: AppTextStyles.cardTitle),
-      subtitle: subtitle != null ? Text(subtitle!, style: AppTextStyles.bodySmall) : null,
-      trailing: trailing ?? (onTap != null ? const Icon(Icons.chevron_right_rounded) : null),
-      onTap: onTap,
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: AppColors.isDark ? 0.16 : 0.035),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        leading: Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.gold.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: AppColors.gold.withValues(alpha: 0.25)),
+          ),
+          child: Icon(icon, color: AppColors.goldText, size: 21),
+        ),
+        title: Text(title, style: AppTextStyles.cardTitle),
+        subtitle: subtitle != null ? Text(subtitle!, style: AppTextStyles.bodySmall) : null,
+        trailing: trailing ?? (onTap != null ? Icon(Icons.chevron_right_rounded, color: AppColors.goldText) : null),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+class _SettingsGroupLabel extends StatelessWidget {
+  final String label;
+
+  const _SettingsGroupLabel(this.label);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 10),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: AppColors.goldText,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 1.2,
+        ),
+      ),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
 import 'package:shri_ji_bazaar/core/widgets/sidebar_toggle.dart';
 import '../controllers/activity_controller.dart';
@@ -58,6 +59,7 @@ class _MyActivityPageState extends State<MyActivityPage> {
               itemBuilder: (context, index) {
                 final activity = activities[index];
                 final isPositive = activity.pointsChange >= 0;
+                final changeColor = isPositive ? AppColors.goldText : AppColors.error;
                 return Card(
                   margin: const EdgeInsets.only(bottom: 12),
                   child: Padding(
@@ -68,14 +70,12 @@ class _MyActivityPageState extends State<MyActivityPage> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: isPositive
-                                ? const Color(0xFF25C85A).withValues(alpha: 0.15)
-                                : const Color(0xFFE53935).withValues(alpha: 0.15),
+                            color: changeColor.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
                             isPositive ? Icons.trending_up_rounded : Icons.trending_down_rounded,
-                            color: isPositive ? const Color(0xFF25C85A) : const Color(0xFFE53935),
+                            color: changeColor,
                           ),
                         ),
                         const SizedBox(width: 16),
@@ -102,7 +102,7 @@ class _MyActivityPageState extends State<MyActivityPage> {
                         Text(
                           '${isPositive ? '+' : ''}${activity.pointsChange}',
                           style: AppTextStyles.points.copyWith(
-                            color: isPositive ? const Color(0xFF25C85A) : const Color(0xFFE53935),
+                            color: changeColor,
                             fontSize: 15,
                           ),
                         ),

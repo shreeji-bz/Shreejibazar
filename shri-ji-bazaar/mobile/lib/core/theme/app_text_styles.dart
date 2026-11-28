@@ -8,7 +8,7 @@ class AppTextStyles {
   static TextStyle get display => TextStyle(
     fontSize: 32,
     fontWeight: FontWeight.bold,
-    color: AppColors.goldBright,
+    color: AppColors.goldText,
     height: 1.2,
     letterSpacing: 0.5,
   );
@@ -25,7 +25,7 @@ class AppTextStyles {
   static TextStyle get sectionHeading => TextStyle(
     fontSize: 18,
     fontWeight: FontWeight.w600,
-    color: AppColors.goldBright,
+    color: AppColors.goldText,
     height: 1.4,
   );
 
@@ -74,7 +74,7 @@ class AppTextStyles {
   static TextStyle get goldHeading => TextStyle(
     fontSize: 22,
     fontWeight: FontWeight.bold,
-    color: AppColors.goldBright,
+    color: AppColors.goldText,
     height: 1.3,
   );
 
@@ -82,7 +82,7 @@ class AppTextStyles {
   static TextStyle get appName => TextStyle(
     fontSize: 20,
     fontWeight: FontWeight.w800,
-    color: AppColors.gold,
+    color: AppColors.goldText,
     height: 1.2,
     letterSpacing: 2,
   );
@@ -99,7 +99,7 @@ class AppTextStyles {
   static TextStyle get marketTitle => TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w700,
-    color: AppColors.goldBright,
+    color: AppColors.goldText,
     height: 1.3,
   );
 
@@ -107,7 +107,7 @@ class AppTextStyles {
   static TextStyle get points => TextStyle(
     fontSize: 20,
     fontWeight: FontWeight.bold,
-    color: AppColors.goldBright,
+    color: AppColors.goldText,
     height: 1.2,
   );
 
@@ -115,7 +115,7 @@ class AppTextStyles {
   static TextStyle get resultNumber => TextStyle(
     fontSize: 28,
     fontWeight: FontWeight.bold,
-    color: AppColors.goldBright,
+    color: AppColors.goldText,
     height: 1.2,
     letterSpacing: 4,
   );

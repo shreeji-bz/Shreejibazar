@@ -70,7 +70,7 @@ class _WalletPageState extends State<WalletPage> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: AppColors.goldText,
                           letterSpacing: 1.2,
                         ),
                       ),
@@ -80,7 +80,7 @@ class _WalletPageState extends State<WalletPage> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: AppColors.goldText,
                         ),
                       ),
                     ],
@@ -94,7 +94,7 @@ class _WalletPageState extends State<WalletPage> {
                       children: [
                         Text('Total Balance', style: AppTextStyles.body.copyWith(color: AppColors.textSecondary)),
                         const SizedBox(height: 8),
-                        Text('₹ ${total.toStringAsFixed(0)}', style: AppTextStyles.heading.copyWith(fontSize: 32, color: AppColors.textPrimary)),
+                        Text('₹ ${total.toStringAsFixed(0)}', style: AppTextStyles.heading.copyWith(fontSize: 32, color: AppColors.goldText)),
                       ],
                     ),
                   ),
@@ -110,16 +110,16 @@ class _WalletPageState extends State<WalletPage> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
                           decoration: BoxDecoration(
-                            color: AppColors.success.withValues(alpha: 0.12),
+                            color: AppColors.gold.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: AppColors.success.withValues(alpha: 0.25)),
+                            border: Border.all(color: AppColors.gold.withValues(alpha: 0.35)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Available', style: AppTextStyles.bodySmall.copyWith(color: AppColors.success, fontWeight: FontWeight.w600)),
+                              Text('Available', style: AppTextStyles.bodySmall.copyWith(color: AppColors.goldText, fontWeight: FontWeight.w600)),
                               const SizedBox(height: 8),
-                              Text('₹ ${available.toStringAsFixed(0)}', style: AppTextStyles.cardTitle.copyWith(color: AppColors.success)),
+                              Text('₹ ${available.toStringAsFixed(0)}', style: AppTextStyles.cardTitle.copyWith(color: AppColors.goldText)),
                             ],
                           ),
                         ),
@@ -129,16 +129,16 @@ class _WalletPageState extends State<WalletPage> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
                           decoration: BoxDecoration(
-                            color: (pending > 0 ? const Color(0xFFFFA726) : AppColors.error).withValues(alpha: 0.12),
+                            color: (pending > 0 ? AppColors.gold : AppColors.textMuted).withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: (pending > 0 ? const Color(0xFFFFA726) : AppColors.error).withValues(alpha: 0.25)),
+                            border: Border.all(color: (pending > 0 ? AppColors.gold : AppColors.border).withValues(alpha: 0.4)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Pending Withdrawal', style: AppTextStyles.bodySmall.copyWith(color: pending > 0 ? const Color(0xFFFFA726) : AppColors.error, fontWeight: FontWeight.w600)),
+                              Text('Pending Withdrawal', style: AppTextStyles.bodySmall.copyWith(color: pending > 0 ? AppColors.goldText : AppColors.textMuted, fontWeight: FontWeight.w600)),
                               const SizedBox(height: 8),
-                              Text('₹ ${pending.toStringAsFixed(0)}', style: AppTextStyles.cardTitle.copyWith(color: pending > 0 ? const Color(0xFFFFA726) : AppColors.error)),
+                              Text('₹ ${pending.toStringAsFixed(0)}', style: AppTextStyles.cardTitle.copyWith(color: pending > 0 ? AppColors.goldText : AppColors.textMuted)),
                             ],
                           ),
                         ),
@@ -166,7 +166,7 @@ class _WalletPageState extends State<WalletPage> {
                             ),
                             child: Column(
                               children: [
-                                Icon(Icons.account_balance_wallet_rounded, size: 36, color: AppColors.success),
+                                Icon(Icons.account_balance_wallet_rounded, size: 36, color: AppColors.goldText),
                                 const SizedBox(height: 10),
                                 Text('Add Money', style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                               ],
@@ -188,7 +188,7 @@ class _WalletPageState extends State<WalletPage> {
                             ),
                             child: Column(
                               children: [
-                                Icon(Icons.payments_rounded, size: 36, color: AppColors.error),
+                                Icon(Icons.payments_rounded, size: 36, color: AppColors.goldText),
                                 const SizedBox(height: 10),
                                 Text('Withdraw', style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                               ],
@@ -210,7 +210,7 @@ class _WalletPageState extends State<WalletPage> {
                             ),
                             child: Column(
                               children: [
-                                Icon(Icons.history_rounded, size: 36, color: AppColors.gold),
+                                Icon(Icons.history_rounded, size: 36, color: AppColors.goldText),
                                 const SizedBox(height: 10),
                                 Text('Withdrawals', style: AppTextStyles.body.copyWith(fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
                               ],
@@ -228,7 +228,7 @@ class _WalletPageState extends State<WalletPage> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('Transaction History', style: AppTextStyles.heading.copyWith(fontSize: 18)),
-                      TextButton(onPressed: () => context.push(RouteNames.paymentHistory), child: Text('See All', style: AppTextStyles.bodySmall.copyWith(color: AppColors.goldBright))),
+                      TextButton(onPressed: () => context.push(RouteNames.paymentHistory), child: Text('See All', style: AppTextStyles.bodySmall.copyWith(color: AppColors.goldText))),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -275,6 +275,7 @@ class _TransactionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDeposit = tx.type == 'deposit';
     final amount = (tx.amount as num?)?.toDouble() ?? 0.0;
+    final transactionColor = isDeposit ? AppColors.goldText : AppColors.error;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -290,12 +291,12 @@ class _TransactionTile extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: isDeposit ? AppColors.success.withValues(alpha: 0.15) : AppColors.error.withValues(alpha: 0.15),
+              color: transactionColor.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               isDeposit ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
-              color: isDeposit ? AppColors.success : AppColors.error,
+              color: transactionColor,
               size: 22,
             ),
           ),
@@ -319,7 +320,7 @@ class _TransactionTile extends StatelessWidget {
               Text(
                 '₹ ${amount.toStringAsFixed(2)}',
                 style: AppTextStyles.points.copyWith(
-                  color: isDeposit ? AppColors.success : AppColors.error,
+                  color: transactionColor,
                   fontSize: 15,
                 ),
               ),
@@ -327,12 +328,12 @@ class _TransactionTile extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.success.withValues(alpha: 0.12),
+                  color: transactionColor.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   '+ ₹ ${amount.toStringAsFixed(2)}',
-                  style: AppTextStyles.bodySmall.copyWith(color: AppColors.success, fontWeight: FontWeight.w600),
+                  style: AppTextStyles.bodySmall.copyWith(color: transactionColor, fontWeight: FontWeight.w600),
                 ),
               ),
             ],

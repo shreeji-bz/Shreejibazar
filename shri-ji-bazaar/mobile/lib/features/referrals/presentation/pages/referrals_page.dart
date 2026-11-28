@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
 import 'package:shri_ji_bazaar/core/widgets/sidebar_toggle.dart';
 import '../controllers/referral_controller.dart';
@@ -43,27 +44,39 @@ class _ReferralsPageState extends State<ReferralsPage> {
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(24),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [Color(0xFF8A5A00), Color(0xFFD89B18), Color(0xFF8A5A00)],
+                        colors: [Color(0xFF130D05), Color(0xFF382400), Color(0xFF130D05)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
-                      borderRadius: BorderRadius.all(Radius.circular(20)),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.gold, width: 1.2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.gold.withValues(alpha: 0.16),
+                          blurRadius: 18,
+                          offset: const Offset(0, 7),
+                        ),
+                      ],
                     ),
                     child: Column(
                       children: [
-                        Text('Your Referral Code', style: AppTextStyles.body.copyWith(color: Colors.white70)),
+                        Text('Your Referral Code', style: AppTextStyles.body.copyWith(color: AppColors.goldLight, fontWeight: FontWeight.w600)),
                         const SizedBox(height: 12),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                           decoration: BoxDecoration(
                             color: Colors.black.withValues(alpha: 0.3),
                             borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.gold.withValues(alpha: 0.5)),
                           ),
-                          child: Text(
-                            referralCode,
-                            style: AppTextStyles.display.copyWith(color: Colors.white, letterSpacing: 4),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              referralCode,
+                              style: AppTextStyles.display.copyWith(color: AppColors.goldLight, letterSpacing: 4),
+                            ),
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -77,14 +90,22 @@ class _ReferralsPageState extends State<ReferralsPage> {
                                     Clipboard.setData(ClipboardData(text: code));
                                     if (mounted) {
                                       ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(content: Text('Referral code copied!'), backgroundColor: Color(0xFF25C85A)),
+                                        SnackBar(content: const Text('Referral code copied!'), backgroundColor: AppColors.goldDark),
                                       );
                                     }
                                   }
                                 },
                                 icon: const Icon(Icons.copy_rounded, size: 18),
                                 label: const Text('Copy Code'),
-                                style: ElevatedButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.2)),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.card,
+                                  foregroundColor: AppColors.goldText,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    side: BorderSide(color: AppColors.gold.withValues(alpha: 0.4)),
+                                  ),
+                                ),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -93,7 +114,15 @@ class _ReferralsPageState extends State<ReferralsPage> {
                                 onPressed: referralController.shareReferralLink,
                                 icon: const Icon(Icons.share_rounded, size: 18),
                                 label: const Text('Share'),
-                                style: ElevatedButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: 0.2)),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.card,
+                                  foregroundColor: AppColors.goldText,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    side: BorderSide(color: AppColors.gold.withValues(alpha: 0.4)),
+                                  ),
+                                ),
                               ),
                             ),
                           ],
@@ -139,7 +168,7 @@ class _StatCard extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Icon(icon, size: 28, color: Theme.of(context).colorScheme.primary),
+            Icon(icon, size: 28, color: AppColors.goldText),
             const SizedBox(height: 8),
             Text(value, style: AppTextStyles.points),
             Text(label, style: AppTextStyles.caption),
@@ -168,7 +197,8 @@ class _StepItem extends StatelessWidget {
             width: 32,
             height: 32,
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
+              color: AppColors.gold.withValues(alpha: 0.14),
+              border: Border.all(color: AppColors.gold.withValues(alpha: 0.35)),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Center(child: Text('$step', style: AppTextStyles.sectionHeading.copyWith(fontSize: 14))),

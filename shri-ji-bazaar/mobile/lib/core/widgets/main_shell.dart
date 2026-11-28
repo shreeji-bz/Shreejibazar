@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../theme/app_colors.dart';
 import '../../core/routes/route_names.dart';
 import '../../shared/widgets/bottom_nav.dart';
 import 'app_sidebar.dart';
@@ -37,6 +38,7 @@ class MainShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       key: mainShellKey,
+      backgroundColor: AppColors.background,
       drawer: const AppSidebar(),
       body: child,
       bottomNavigationBar: BottomNav(

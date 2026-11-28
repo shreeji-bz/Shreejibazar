@@ -18,26 +18,6 @@ class _ChartPageState extends State<ChartPage> {
 
   static const _markets = ['DELH', 'SHRE', 'FARI', 'GHAZ', 'GALI', 'DESA', 'NEPA', 'NEPA'];
 
-  static const _marketColors = {
-    'DELH': Color(0xFFE8D5F5),
-    'SHRE': Color(0xFFD4E8D0),
-    'FARI': Color(0xFFF5E6D3),
-    'GHAZ': Color(0xFFD4E8E8),
-    'GALI': Color(0xFFE8F5D4),
-    'DESA': Color(0xFFF5D4D4),
-    'NEPA': Color(0xFFF5F0D4),
-  };
-
-  static const _textColors = {
-    'DELH': Color(0xFF8B5A9E),
-    'SHRE': Color(0xFF4A7C4F),
-    'FARI': Color(0xFFB87A3D),
-    'GHAZ': Color(0xFF4A7C8C),
-    'GALI': Color(0xFF6B8E3A),
-    'DESA': Color(0xFF8C4A4A),
-    'NEPA': Color(0xFF8C7A3D),
-  };
-
   String _gameNameToMarket(String gameName) {
     final upper = gameName.toUpperCase();
     if (upper.contains('DELHI') || upper.contains('DELH')) return 'DELH';
@@ -78,8 +58,8 @@ class _ChartPageState extends State<ChartPage> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: AppColors.gold,
+            colorScheme: Theme.of(context).colorScheme.copyWith(
+              primary: AppColors.goldDark,
               surface: AppColors.card,
               onSurface: AppColors.textPrimary,
             ),
@@ -281,8 +261,12 @@ class _ChartPageState extends State<ChartPage> {
                                 ),
                                 ..._markets.map((market) {
                                   final value = dayData[market];
-                                  final bgColor = value != null ? _marketColors[market] : Colors.transparent;
-                                  final textColor = value != null ? _textColors[market] : AppColors.textSecondary;
+                                  final bgColor = value != null
+                                      ? AppColors.gold.withValues(alpha: AppColors.isDark ? 0.22 : 0.14)
+                                      : Colors.transparent;
+                                  final textColor = value != null
+                                      ? AppColors.goldText
+                                      : AppColors.textSecondary;
 
                                   return Expanded(
                                     child: Container(

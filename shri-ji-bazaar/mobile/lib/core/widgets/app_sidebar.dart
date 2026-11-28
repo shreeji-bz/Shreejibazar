@@ -17,56 +17,79 @@ class AppSidebar extends StatelessWidget {
     final user = auth.user;
 
     return Drawer(
-      backgroundColor: AppColors.cardSecondary,
+      backgroundColor: AppColors.background,
       child: Column(
         children: [
           // Header — logo + user identity + close
-          Container(
-            padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
-            decoration: const BoxDecoration(
-              color: Color(0xFF0A8A4F),
-            ),
-            child: Column(
-              children: [
-                // Logo, centered, with the close button overlaid at the top-right
-                Stack(
-                  alignment: Alignment.topCenter,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: Image.asset(
-                        'assets/logos/logo.webp',
-                        width: 96,
-                        height: 96,
-                        fit: BoxFit.cover,
+          SafeArea(
+            bottom: false,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF130D05), Color(0xFF382400), Color(0xFF130D05)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                border: Border(bottom: BorderSide(color: AppColors.gold, width: 1.2)),
+              ),
+              child: Column(
+                children: [
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      tooltip: 'Close menu',
+                      icon: Icon(Icons.close_rounded, color: AppColors.goldLight, size: 24),
+                    ),
+                  ),
+                  Container(
+                    width: 112,
+                    height: 112,
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF100B04),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.gold, width: 1.2),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.gold.withValues(alpha: 0.2),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Image.asset(
+                      'assets/logos/logo.webp',
+                      fit: BoxFit.contain,
+                      errorBuilder: (context, error, stackTrace) => Icon(
+                        Icons.auto_awesome_rounded,
+                        color: AppColors.goldLight,
+                        size: 48,
                       ),
                     ),
-                    Positioned(
-                      top: 0,
-                      right: 0,
-                      child: IconButton(
-                        onPressed: () => Navigator.pop(context),
-                        icon: const Icon(Icons.close_rounded, color: Colors.white, size: 26),
+                  ),
+                  const SizedBox(height: 12),
+                  // User identity, centered under the logo
+                  Column(
+                    children: [
+                      Text(
+                        user?.name ?? 'USER',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                // User identity, centered under the logo
-                Column(
-                  children: [
-                    Text(
-                      user?.name ?? 'USER',
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Colors.white),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      user?.mobile ?? '',
-                      style: const TextStyle(fontSize: 13, color: Colors.white70),
-                    ),
-                  ],
-                ),
-              ],
+                      const SizedBox(height: 4),
+                      Text(
+                        user?.mobile ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, color: Colors.white70),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
 
@@ -109,6 +132,14 @@ class AppSidebar extends StatelessWidget {
                   },
                 ),
                 _SectionLabel('MONETARY'),
+                _SidebarTile(
+                  label: 'Wallet',
+                  icon: Icons.account_balance_wallet_rounded,
+                  onTap: () {
+                    Navigator.pop(context);
+                    context.go(RouteNames.wallet);
+                  },
+                ),
                 _SidebarTile(
                   label: 'Add Money',
                   icon: Icons.account_balance_wallet_rounded,
@@ -167,6 +198,14 @@ class AppSidebar extends StatelessWidget {
                   },
                 ),
                 _SidebarTile(
+                  label: 'Bonuses',
+                  icon: Icons.card_giftcard_rounded,
+                  onTap: () {
+                    Navigator.pop(context);
+                    context.go(RouteNames.bonuses);
+                  },
+                ),
+                _SidebarTile(
                   label: 'Settings',
                   icon: Icons.settings_rounded,
                   onTap: () {
@@ -206,38 +245,51 @@ class AppSidebar extends StatelessWidget {
           // Referral Code section
           Container(
             margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.cardSecondary,
-              border: Border.all(color: const Color(0xFF0A8A4F), width: 2, style: BorderStyle.solid),
-              borderRadius: BorderRadius.circular(10),
+              color: AppColors.card,
+              border: Border.all(color: AppColors.gold.withValues(alpha: 0.55), width: 1.2),
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: Column(
+            child: Row(
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('Referral Code ', style: TextStyle(fontSize: 14, color: AppColors.textSecondary)),
-                    IconButton(
-                      onPressed: () {
-                        final code = user?.referralCode ?? '';
-                        if (code.isNotEmpty) {
-                          Clipboard.setData(ClipboardData(text: code));
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Referral code copied'), backgroundColor: AppColors.success),
-                          );
-                        }
-                      },
-                      icon: Icon(Icons.copy_rounded, size: 18, color: AppColors.textSecondary),
-                      tooltip: 'Copy',
-                    ),
-                  ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'YOUR REFERRAL CODE',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1,
+                          color: AppColors.goldText,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          user?.referralCode ?? '------',
+                          style: AppTextStyles.cardTitle.copyWith(color: AppColors.textPrimary),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Referral Code: ${user?.referralCode ?? '------'}',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
-                  textAlign: TextAlign.center,
+                IconButton(
+                  onPressed: () {
+                    final code = user?.referralCode ?? '';
+                    if (code.isNotEmpty) {
+                      Clipboard.setData(ClipboardData(text: code));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: const Text('Referral code copied'), backgroundColor: AppColors.goldDark),
+                      );
+                    }
+                  },
+                  icon: Icon(Icons.copy_rounded, size: 18, color: AppColors.goldText),
+                  tooltip: 'Copy referral code',
                 ),
               ],
             ),
@@ -255,6 +307,11 @@ class AppSidebar extends StatelessWidget {
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 8),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              decoration: BoxDecoration(
+                color: AppColors.error.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.error.withValues(alpha: 0.2)),
+              ),
               child: Row(
                 children: [
                   const Icon(Icons.logout_rounded, color: Colors.redAccent, size: 22),
@@ -295,9 +352,19 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 16, 14, 6),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.textSecondary, letterSpacing: 1.2),
+      child: Row(
+        children: [
+          Container(
+            width: 3,
+            height: 12,
+            decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(2)),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            text,
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.goldText, letterSpacing: 1.2),
+          ),
+        ],
       ),
     );
   }
@@ -312,26 +379,60 @@ class _SidebarTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final location = GoRouterState.of(context).matchedLocation;
+    const routeByLabel = {
+      'Home': RouteNames.home,
+      'Results': RouteNames.results,
+      'My Plays': RouteNames.myPlays,
+      'Points': RouteNames.points,
+      'Wallet': RouteNames.wallet,
+      'Add Money': RouteNames.deposit,
+      'Withdraw': RouteNames.withdraw,
+      'Transactions': RouteNames.paymentHistory,
+      'Withdrawal History': RouteNames.withdrawalHistory,
+      'Profile': RouteNames.profile,
+      'Notifications': RouteNames.notifications,
+      'Referrals': RouteNames.referrals,
+      'Bonuses': RouteNames.bonuses,
+      'Settings': RouteNames.settings,
+      'Support': RouteNames.support,
+      'About': RouteNames.about,
+    };
+    final selected = location == routeByLabel[label] ||
+        (label == 'Home' && location == RouteNames.playGame);
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 2),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.gold.withValues(alpha: 0.12) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+          border: selected ? Border.all(color: AppColors.gold.withValues(alpha: 0.32)) : null,
+        ),
         child: Row(
           children: [
-            Icon(icon, size: 22, color: AppColors.textPrimary),
+            Icon(icon, size: 22, color: selected ? AppColors.goldText : AppColors.textSecondary),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
                 label,
-                style: AppTextStyles.body.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600),
+                style: AppTextStyles.body.copyWith(
+                  color: selected ? AppColors.goldText : AppColors.textPrimary,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             const SizedBox(width: 4),
-            Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary, size: 20),
+            Icon(
+              selected ? Icons.circle : Icons.chevron_right_rounded,
+              color: selected ? AppColors.goldText : AppColors.textMuted,
+              size: selected ? 8 : 20,
+            ),
           ],
         ),
       ),

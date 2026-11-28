@@ -23,6 +23,8 @@ class AppColors {
   static Color get gold => _cur.gold;
   static Color get goldBright => _cur.goldBright;
   static Color get goldLight => _cur.goldLight;
+  /// High-contrast gold for text and active navigation labels.
+  static Color get goldText => isDark ? _dark.goldLight : _light.goldDark;
   static Color get goldMuted => _cur.goldMuted;
   static Color get textPrimary => _cur.textPrimary;
   static Color get textSecondary => _cur.textSecondary;

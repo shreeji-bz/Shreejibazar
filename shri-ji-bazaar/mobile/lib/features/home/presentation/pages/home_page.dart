@@ -265,8 +265,9 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildHeader(BuildContext context, HomeController controller) {
     final points = controller.points?.balance ?? 0;
+    final compact = MediaQuery.sizeOf(context).width < 380;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.card,
         border: Border(bottom: BorderSide(color: AppColors.border)),
@@ -294,17 +295,21 @@ class _HomePageState extends State<HomePage> {
             ),
           ),
           const SizedBox(width: 10),
-          Text(
-            'SHREE JI BAZAR',
-            style: AppTextStyles.appName.copyWith(
-              color: AppColors.gold,
-              fontSize: 18,
-              letterSpacing: 2,
+          Expanded(
+            child: Text(
+              'SHREE JI BAZAR',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.appName.copyWith(
+                color: AppColors.goldText,
+                fontSize: compact ? 14 : 17,
+                letterSpacing: compact ? 1 : 1.6,
+              ),
             ),
           ),
-          const Spacer(),
+          const SizedBox(width: 8),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
             decoration: BoxDecoration(
               color: AppColors.gold.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(20),
@@ -314,7 +319,16 @@ class _HomePageState extends State<HomePage> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text('₹ ', style: TextStyle(color: AppColors.gold, fontSize: 16, fontWeight: FontWeight.bold)),
-                Text('${points}', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 72),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '$points',
+                      style: TextStyle(color: AppColors.textPrimary, fontSize: 15, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -345,10 +359,13 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildBannerCarousel(List<BannerEntity> banners) {
+    final bannerHeight = ((MediaQuery.sizeOf(context).width - 24) / 2.2)
+        .clamp(132.0, 180.0)
+        .toDouble();
     if (banners.isEmpty) {
       return Container(
         margin: const EdgeInsets.symmetric(horizontal: 12),
-        height: 120,
+        height: bannerHeight,
         decoration: BoxDecoration(
           color: AppColors.card,
           borderRadius: BorderRadius.circular(16),
@@ -370,7 +387,7 @@ class _HomePageState extends State<HomePage> {
     return Column(
       children: [
         SizedBox(
-          height: 120,
+          height: bannerHeight,
           child: PageView.builder(
             itemCount: banners.length,
             onPageChanged: (index) {
@@ -391,9 +408,9 @@ class _HomePageState extends State<HomePage> {
                   child: hasImage
                       ? Image.network(
                           banner.image,
-                          height: 120,
+                          height: bannerHeight,
                           width: double.infinity,
-                          fit: BoxFit.cover,
+                          fit: BoxFit.contain,
                           errorBuilder: (context, error, stack) => _buildBannerFallback(banner),
                         )
                       : _buildBannerFallback(banner),
@@ -433,7 +450,7 @@ class _HomePageState extends State<HomePage> {
             Expanded(
               child: _ActionButton(
                 label: 'Customer support',
-                backgroundColor: const Color(0xFF25D366),
+                backgroundColor: AppColors.goldDark,
                 textColor: Colors.white,
                 icon: Icons.message_rounded,
                 onTap: _openWhatsApp,
@@ -443,8 +460,8 @@ class _HomePageState extends State<HomePage> {
             Expanded(
               child: _ActionButton(
                 label: 'Telegram',
-                backgroundColor: const Color(0xFF0088CC),
-                textColor: Colors.white,
+                backgroundColor: AppColors.cardTertiary,
+                textColor: AppColors.goldText,
                 icon: Icons.telegram_rounded,
                 onTap: _openTelegram,
               ),
@@ -457,8 +474,8 @@ class _HomePageState extends State<HomePage> {
             Expanded(
               child: _ActionButton(
                 label: 'Withdraw',
-                backgroundColor: AppColors.error,
-                textColor: Colors.white,
+                backgroundColor: AppColors.cardTertiary,
+                textColor: AppColors.goldText,
                 icon: Icons.arrow_upward_rounded,
                 onTap: () => context.push(RouteNames.withdraw),
               ),
@@ -467,7 +484,7 @@ class _HomePageState extends State<HomePage> {
             Expanded(
               child: _ActionButton(
                 label: 'Add Money',
-                backgroundColor: AppColors.success,
+                backgroundColor: AppColors.goldDark,
                 textColor: Colors.white,
                 icon: Icons.account_balance_wallet_rounded,
                 onTap: () => context.push(RouteNames.deposit),
@@ -481,7 +498,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildLiveMarketSection() {
     if (_loading)
-      return Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: AppColors.success)));
+      return Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator(color: AppColors.gold)));
     if (_liveRounds.isEmpty)
       return _buildEmptyMarketCard('No Live Market', 'WAITING', AppColors.warning);
     return Column(
@@ -550,14 +567,14 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Last Result : $lastResult', style: TextStyle(color: AppColors.goldBright, fontSize: 13, fontWeight: FontWeight.w600)),
+                    Text('Last Result : $lastResult', style: TextStyle(color: AppColors.goldText, fontSize: 13, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
                     Text('Result Time : $resultTime', style: TextStyle(color: AppColors.textMuted, fontSize: 11)),
                   ],
                 ),
               ),
               Container(
-                decoration: BoxDecoration(color: AppColors.success, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: AppColors.goldDark, borderRadius: BorderRadius.circular(10)),
                 child: TextButton.icon(
                   onPressed: () {
                     if (gameId != null) _onPlayGame(gameId.toString(), name);
@@ -630,14 +647,14 @@ class _HomePageState extends State<HomePage> {
     final isClosed = end != null && !now.isBefore(end);
     final openClock = openTime.isNotEmpty ? openTime : (start != null ? _formatClock(start.toLocal().toIso8601String().split('T').last) : '');
 
-    final Color accent = isLive ? AppColors.success : (isClosed ? AppColors.warning : AppColors.warning);
+    final Color accent = AppColors.goldDark;
     final String statusLabel = isLive ? 'LIVE' : (isClosed ? 'CLOSED' : 'WAITING');
 
     final Widget button;
     if (isLive) {
       button = ElevatedButton(
         onPressed: onPlay,
-        style: ElevatedButton.styleFrom(backgroundColor: AppColors.success, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8)),
+        style: ElevatedButton.styleFrom(backgroundColor: AppColors.goldDark, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: const [
@@ -651,9 +668,9 @@ class _HomePageState extends State<HomePage> {
       button = ElevatedButton(
         onPressed: () {
           if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Market closed — waiting for the result to be declared.'),
-            backgroundColor: AppColors.warning,
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: const Text('Market closed — waiting for the result to be declared.'),
+            backgroundColor: AppColors.goldDark,
           ));
         },
         style: ElevatedButton.styleFrom(backgroundColor: AppColors.cardTertiary, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8)),
@@ -673,7 +690,7 @@ class _HomePageState extends State<HomePage> {
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text('$name opens at ${openClock.isNotEmpty ? openClock : (start?.toLocal().toString().split(' ').last) ?? 'the scheduled time'} ($opensIn). You can place bets once it goes live.'),
-            backgroundColor: AppColors.warning,
+            backgroundColor: AppColors.goldDark,
           ));
         },
         style: ElevatedButton.styleFrom(backgroundColor: AppColors.cardTertiary, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8)),
@@ -707,7 +724,7 @@ class _HomePageState extends State<HomePage> {
                     children: [
                       Text(name, style: AppTextStyles.marketTitle),
                       const SizedBox(height: 3),
-                      Text(statusLabel, style: TextStyle(color: isLive ? AppColors.success : AppColors.warning, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1)),
+                      Text(statusLabel, style: TextStyle(color: AppColors.goldText, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: 1)),
                     ],
                   ),
                 ),
@@ -721,8 +738,24 @@ class _HomePageState extends State<HomePage> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Open Time : $openClock', style: const TextStyle(color: Colors.white, fontSize: 11)),
-                Text('Close Time : $closeTime', style: const TextStyle(color: Colors.white, fontSize: 11)),
+                Expanded(
+                  child: Text(
+                    'Open Time : $openClock',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 11),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Close Time : $closeTime',
+                    maxLines: 1,
+                    textAlign: TextAlign.end,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 11),
+                  ),
+                ),
               ],
             ),
           ),
@@ -731,8 +764,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Reference's LAST RESULTS section: each declared result as a row with the
-  /// game name, a big green result badge, and Open/Close time footer.
+  /// Latest declared results, styled as a compact row with a gold result badge.
   Widget _buildLastResultsSection() {
     if (_recentResults.isEmpty) {
       return _buildEmptyMarketCard('No Results Yet', 'WAITING', AppColors.warning);
@@ -766,31 +798,58 @@ class _HomePageState extends State<HomePage> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(name, style: AppTextStyles.marketTitle.copyWith(fontSize: 15)),
+                      Expanded(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.marketTitle.copyWith(fontSize: 15),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Container(
                         width: 44,
                         height: 44,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: AppColors.success,
+                          color: AppColors.goldDark,
                           shape: BoxShape.circle,
                         ),
-                        child: Text(
-                          value.length > 3 ? value : value,
-                          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            value,
+                            style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
                 Container(
-                  color: AppColors.success,
+                  color: AppColors.goldDark,
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Open Time : $openTime', style: const TextStyle(color: Colors.white, fontSize: 11)),
-                      Text('Close Time : $closeTime', style: const TextStyle(color: Colors.white, fontSize: 11)),
+                      Expanded(
+                        child: Text(
+                          'Open Time : $openTime',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontSize: 11),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Close Time : $closeTime',
+                          maxLines: 1,
+                          textAlign: TextAlign.end,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontSize: 11),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -841,13 +900,16 @@ class _HomePageState extends State<HomePage> {
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
               child: Row(
                 children: [
-                  Text(
-                    'Last Result : ${lastResult ?? '--'}',
-                    style: AppTextStyles.bodySmall.copyWith(color: AppColors.goldBright, fontWeight: FontWeight.w600),
+                  Expanded(
+                    child: Text(
+                      'Last Result : ${lastResult ?? '--'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.bodySmall.copyWith(color: AppColors.goldText, fontWeight: FontWeight.w600),
+                    ),
                   ),
-                  const Spacer(),
                   if (drawTime.isNotEmpty)
-                    Text('Drawn : $drawTime', style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+                    Text('Drawn : $drawTime', maxLines: 1, overflow: TextOverflow.ellipsis, style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
                 ],
               ),
             ),
@@ -872,7 +934,7 @@ class _HomePageState extends State<HomePage> {
                   width: 8,
                   height: 8,
                   decoration: BoxDecoration(
-                    color: isActive ? const Color(0xFF25C85A) : const Color(0xFFFFA726),
+                    color: AppColors.goldText,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -880,7 +942,7 @@ class _HomePageState extends State<HomePage> {
                 Text(
                   game.status.toUpperCase(),
                   style: AppTextStyles.bodySmall.copyWith(
-                    color: isActive ? const Color(0xFF25C85A) : const Color(0xFFFFA726),
+                    color: AppColors.goldText,
                   ),
                 ),
               ],
@@ -889,7 +951,7 @@ class _HomePageState extends State<HomePage> {
                 ? ElevatedButton(
                     onPressed: () => _onPlayGame(game.id, game.name),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.success,
+                      backgroundColor: AppColors.goldDark,
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                     ),
                     child: Text(isSelected ? 'Hide' : 'Play', style: const TextStyle(fontSize: 13)),
@@ -903,7 +965,13 @@ class _HomePageState extends State<HomePage> {
 
   Widget _buildBannerFallback(BannerEntity banner) {
     return Container(
-      color: AppColors.cardSecondary,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [Color(0xFF130D05), Color(0xFF382400), Color(0xFF130D05)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
       padding: const EdgeInsets.all(14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -911,7 +979,7 @@ class _HomePageState extends State<HomePage> {
         children: [
           Text(
             banner.title,
-            style: AppTextStyles.bannerTitle,
+            style: AppTextStyles.bannerTitle.copyWith(color: AppColors.goldLight),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -1049,7 +1117,7 @@ class _ActionButton extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
         decoration: BoxDecoration(
           color: backgroundColor,
           borderRadius: BorderRadius.circular(12),
@@ -1058,8 +1126,17 @@ class _ActionButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, color: textColor, size: 18),
-            const SizedBox(width: 8),
-            Text(label, style: TextStyle(color: textColor, fontWeight: FontWeight.w700, fontSize: 14)),
+            const SizedBox(width: 6),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(color: textColor, fontWeight: FontWeight.w700, fontSize: 14),
+                ),
+              ),
+            ),
           ],
         ),
       ),
