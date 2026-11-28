@@ -28,7 +28,7 @@ export class SettingsController {
       const all = await this.settingsService.getAll();
       const publicKeys = [
         'contact.whatsapp', 'contact.telegram', 'contact.email', 'contact.support_url',
-        'app.name', 'app.description', 'app.version', 'app.website',
+        'app.name', 'app.description', 'app.version', 'app.website', 'terms_url', 'privacy_url',
       ];
       const out: Record<string, string> = {};
       const entries = Array.isArray(all) ? all : Object.entries(all).map(([key, val]: [string, any]) => ({ key, value: val }));

@@ -1,6 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:shri_ji_bazaar/features/notifications/data/notification_preferences.dart';
+import 'package:shri_ji_bazaar/features/settings/presentation/controllers/settings_controller.dart';
+import 'package:shri_ji_bazaar/features/settings/data/datasources/settings_datasource.dart';
+import 'package:shri_ji_bazaar/features/settings/data/repositories/settings_repository.dart';
+import 'package:shri_ji_bazaar/features/settings/domain/usecases/get_settings.dart';
 import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
 import 'package:shri_ji_bazaar/core/theme/theme_controller.dart';
@@ -12,17 +20,60 @@ class SettingsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (_) => SettingsController(
+        GetSettings(SettingsRepository(SettingsDatasource())),
+        SettingsDatasource(),
+      )..loadContact(),
+      child: const _SettingsContent(),
+    );
+  }
+}
+
+class _SettingsContent extends StatefulWidget {
+  const _SettingsContent();
+
+  @override
+  State<_SettingsContent> createState() => _SettingsContentState();
+}
+
+class _SettingsContentState extends State<_SettingsContent> {
+  @override
+  void initState() {
+    super.initState();
+    unawaited(NotificationPreferences.getEnabled());
+  }
+
+  Future<void> _setNotificationsEnabled(bool enabled) async {
+    await NotificationPreferences.setEnabled(enabled);
+  }
+
+  Future<void> _openLegalLink(BuildContext context, String url, String title) async {
+    final normalized = url.trim();
+    final uri = Uri.tryParse(normalized);
+    if (uri == null || !uri.hasScheme || (uri.scheme != 'https' && uri.scheme != 'http')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$title link is not configured. Contact support.'), backgroundColor: AppColors.error),
+      );
+      return;
+    }
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication) && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not open $title.'), backgroundColor: AppColors.error),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         leading: const SidebarToggle(),
         title: const Text('Settings'),
       ),
       body: SafeArea(
-        child: Consumer<ThemeController>(
-          builder: (context, themeController, _) {
-            final language = 'English';
-            final notificationsEnabled = true;
-
+        child: Consumer2<ThemeController, SettingsController>(
+          builder: (context, themeController, settings, _) {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -30,16 +81,18 @@ class SettingsPage extends StatelessWidget {
                 _SettingsTile(
                   icon: Icons.language_rounded,
                   title: 'Language',
-                  subtitle: language,
-                  onTap: () => _showLanguageDialog(context),
+                  subtitle: 'English (currently supported)',
                 ),
                 _SettingsTile(
                   icon: Icons.notifications_rounded,
-                  title: 'Notifications',
-                  trailing: Switch(
-                    value: notificationsEnabled,
-                    activeColor: AppColors.goldText,
-                    onChanged: (value) {},
+                  title: 'In-app notifications',
+                  trailing: ValueListenableBuilder<bool>(
+                    valueListenable: NotificationPreferences.enabled,
+                    builder: (context, enabled, _) => Switch(
+                      value: enabled,
+                      activeColor: AppColors.goldText,
+                      onChanged: _setNotificationsEnabled,
+                    ),
                   ),
                 ),
                 _SettingsTile(
@@ -62,51 +115,18 @@ class SettingsPage extends StatelessWidget {
                 _SettingsTile(
                   icon: Icons.description_rounded,
                   title: 'Terms & Conditions',
-                  onTap: () => _showPrivacyDialog(context),
+                  onTap: () => _openLegalLink(context, settings.termsUrl, 'Terms & Conditions'),
                 ),
                 _SettingsTile(
                   icon: Icons.privacy_tip_rounded,
                   title: 'Privacy Policy',
-                  onTap: () => _showPrivacyDialog(context),
+                  onTap: () => _openLegalLink(context, settings.privacyUrl, 'Privacy Policy'),
                 ),
               ],
             );
           },
         ),
       ),
-    );
-  }
-
-  void _showLanguageDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Select Language'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: ['English', 'Hindi', 'Gujarati'].map((lang) {
-              return RadioListTile<String>(
-                title: Text(lang),
-                value: lang,
-                groupValue: lang == 'English' ? lang : null,
-                onChanged: (value) {
-                  if (value != null) context.pop();
-                },
-              );
-            }).toList(),
-          ),
-        );
-      },
-    );
-  }
-
-  void _showPrivacyDialog(BuildContext context) {
-    showAboutDialog(
-      context: context,
-      applicationName: 'Shri Ji Bazaar',
-      applicationVersion: '1.0.0',
-      applicationIcon: Icon(Icons.casino_rounded, color: AppColors.goldText, size: 48),
     );
   }
 }

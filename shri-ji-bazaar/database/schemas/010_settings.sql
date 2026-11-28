@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS public.settings (
 INSERT INTO public.settings (key, value, type, description) VALUES
   ('app_name', 'Shri Ji Bazaar', 'string', 'Application name'),
   ('app_version', '1.0.0', 'string', 'Application version'),
+  ('terms_url', '', 'string', 'Public Terms & Conditions URL opened by the mobile app'),
+  ('privacy_url', '', 'string', 'Public Privacy Policy URL opened by the mobile app'),
   ('points_per_activity', '10', 'number', 'Points awarded per activity'),
   ('referral_reward', '50', 'number', 'Points for successful referral'),
   ('min_withdrawal_points', '1000', 'number', 'Minimum points for withdrawal'),

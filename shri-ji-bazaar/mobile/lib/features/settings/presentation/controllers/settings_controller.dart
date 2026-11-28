@@ -12,6 +12,8 @@ class SettingsController extends ChangeNotifier {
   String _telegram = '';
   String _email = '';
   String _supportUrl = '';
+  String _termsUrl = '';
+  String _privacyUrl = '';
 
   SettingsController(this.getSettings, SettingsDatasource? datasource)
       : _datasource = datasource ?? SettingsDatasource();
@@ -22,6 +24,8 @@ class SettingsController extends ChangeNotifier {
   String get telegram => _telegram;
   String get email => _email;
   String get supportUrl => _supportUrl;
+  String get termsUrl => _termsUrl;
+  String get privacyUrl => _privacyUrl;
 
   Future<void> loadContact() async {
     try {
@@ -33,6 +37,8 @@ class SettingsController extends ChangeNotifier {
         _telegram = data['contact.telegram'] as String? ?? '';
         _email = data['contact.email'] as String? ?? '';
         _supportUrl = data['contact.support_url'] as String? ?? '';
+        _termsUrl = data['terms_url'] as String? ?? '';
+        _privacyUrl = data['privacy_url'] as String? ?? '';
         notifyListeners();
       }
     } catch (_) {

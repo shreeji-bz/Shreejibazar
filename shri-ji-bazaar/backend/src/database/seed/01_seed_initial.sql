@@ -19,6 +19,8 @@ ON CONFLICT (email) DO NOTHING;
 INSERT INTO settings (key, value, type) VALUES
   ('app_name', 'Shri Ji Bazaar', 'string'),
   ('app_version', '1.0.0', 'string'),
+  ('terms_url', '', 'string'),
+  ('privacy_url', '', 'string'),
   ('min_play_points', '10', 'number'),
   ('referral_bonus_points', '100', 'number'),
   ('signup_bonus_points', '50', 'number'),
