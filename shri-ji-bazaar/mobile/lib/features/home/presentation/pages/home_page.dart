@@ -80,9 +80,12 @@ class _HomePageState extends State<HomePage> {
               slug: m['slug'] as String,
               description: m['description'] as String? ?? '',
               image: m['image'] as String? ?? '',
-              openingTime: m['opening_time'] as String? ?? '',
-              closingTime: m['closing_time'] as String? ?? '',
-              resultTime: m['result_time'] as String? ?? '',
+              // The games API maps database snake_case columns to the
+              // GameEntity camelCase fields (openingTime/closingTime).
+              // Accept both shapes so schedule values reach the cards.
+              openingTime: (m['opening_time'] ?? m['openingTime'] ?? '').toString(),
+              closingTime: (m['closing_time'] ?? m['closingTime'] ?? '').toString(),
+              resultTime: (m['result_time'] ?? m['resultTime'] ?? '').toString(),
               status: m['status'] as String? ?? 'active',
               isPopular: m['is_popular'] as bool? ?? false,
               sortOrder: m['sort_order'] as int? ?? 0,
