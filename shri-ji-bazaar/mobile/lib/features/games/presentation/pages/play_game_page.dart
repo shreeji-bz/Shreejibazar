@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:shri_ji_bazaar/core/network/api_service.dart';
 import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
+import 'package:shri_ji_bazaar/features/payments/presentation/controllers/payment_controller.dart';
 import '../../domain/game_play_config.dart';
 import '../controllers/play_game_controller.dart';
 
@@ -25,13 +26,15 @@ class PlayGamePage extends StatefulWidget {
 }
 
 class _PlayGamePageState extends State<PlayGamePage> {
-  late final PlayGameController _controller;
+  late PlayGameController _controller;
   late final TextEditingController _digitController;
   late final TextEditingController _amountController;
   late final TextEditingController _paltiController;
+  late final TextEditingController _jodiStakeController;
 
   final int _defaultStake = 50;
   Timer? _tick;
+  Timer? _marketRefresh;
 
   @override
   void initState() {
@@ -39,10 +42,15 @@ class _PlayGamePageState extends State<PlayGamePage> {
     _digitController = TextEditingController();
     _amountController = TextEditingController();
     _paltiController = TextEditingController();
+    _amountController.text = _defaultStake.toString();
+    _jodiStakeController = TextEditingController(text: _defaultStake.toString());
     _controller = PlayGameController(gameId: widget.gameId, api: ApiService());
     _controller.load();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {}); // drives the last-time countdown
+    });
+    _marketRefresh = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted) _controller.refreshRound();
     });
   }
 
@@ -53,8 +61,9 @@ class _PlayGamePageState extends State<PlayGamePage> {
       _controller.dispose();
       _controller = PlayGameController(gameId: widget.gameId, api: ApiService());
       _digitController.clear();
-      _amountController.clear();
+      _amountController.text = _defaultStake.toString();
       _paltiController.clear();
+      _jodiStakeController.text = _defaultStake.toString();
       _controller.load();
     }
   }
@@ -62,9 +71,11 @@ class _PlayGamePageState extends State<PlayGamePage> {
   @override
   void dispose() {
     _tick?.cancel();
+    _marketRefresh?.cancel();
     _digitController.dispose();
     _amountController.dispose();
     _paltiController.dispose();
+    _jodiStakeController.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -115,56 +126,22 @@ class _PlayGamePageState extends State<PlayGamePage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        if (c.canBet && !c.notStartedYet && !c.marketClosed) ...[
+                        if (c.gameUnavailable)
+                          const _MarketMessage(icon: Icons.pause_circle_outline_rounded, message: 'This game is currently unavailable.')
+                        else if (c.loadingDate)
+                          const _MarketMessage(icon: Icons.sync_rounded, message: 'Loading the selected market…')
+                        else if (c.effectiveRound == null)
+                          const _MarketMessage(icon: Icons.event_busy_rounded, message: 'No open market is available for this date.')
+                        else if (c.notStartedYet)
+                          _MarketMessage(icon: Icons.timer_outlined, message: c.notStartedYetMessage())
+                        else if (c.marketClosed)
+                          _MarketMessage(icon: Icons.lock_clock_rounded, message: c.marketClosedMessage())
+                        else if (c.canBet) ...[
                           _buildTabContent(c),
                           const SizedBox(height: 12),
-                        ] else if (!c.canBet && c.marketClosed)
-                          Padding(
-                            padding: const EdgeInsets.all(40),
-                            child: Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.lock_clock, size: 40, color: AppColors.warning),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    c.marketClosedMessage(),
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          )
-                        else if (c.canBet && c.notStartedYet)
-                          Padding(
-                            padding: const EdgeInsets.all(40),
-                            child: Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.timer_outlined, size: 40, color: AppColors.warning),
-                                  const SizedBox(height: 12),
-                                  Text(
-                                    c.notStartedYetMessage(),
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          )
+                        ]
                         else
-                          Padding(
-                            padding: const EdgeInsets.all(40),
-                            child: Center(
-                              child: Text(
-                                'No open market yet for this date.\nTry today or another date.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: AppColors.textMuted, fontSize: 13),
-                              ),
-                            ),
-                          ),
+                          const _MarketMessage(icon: Icons.sync_rounded, message: 'Checking market availability…'),
                         _SavedEntriesTable(controller: c),
                         const SizedBox(height: 80),
                       ],
@@ -178,7 +155,6 @@ class _PlayGamePageState extends State<PlayGamePage> {
       ),
         bottomNavigationBar: _SubmitBar(
           controller: _controller,
-          defaultStake: _defaultStake,
           onSubmitted: _onSubmitted,
         ),
       ),
@@ -204,7 +180,7 @@ class _PlayGamePageState extends State<PlayGamePage> {
         );
       case 'jodi':
       default:
-        return _JodiPanel(controller: c, defaultStake: _defaultStake);
+        return _JodiPanel(controller: c, stakeController: _jodiStakeController);
     }
   }
 
@@ -216,6 +192,7 @@ class _PlayGamePageState extends State<PlayGamePage> {
   void _onSubmitted() {
     if (!mounted) return;
     if (_controller.errorMessage == null) {
+      unawaited(context.read<PaymentController>().loadBalance());
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Submitted. Check "My Plays" for status.'), backgroundColor: AppColors.goldDark),
       );
@@ -224,6 +201,34 @@ class _PlayGamePageState extends State<PlayGamePage> {
         SnackBar(content: Text(_controller.errorMessage!), backgroundColor: AppColors.error),
       );
     }
+  }
+}
+
+class _MarketMessage extends StatelessWidget {
+  final IconData icon;
+  final String message;
+
+  const _MarketMessage({required this.icon, required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 18),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: AppColors.goldText, size: 42),
+            const SizedBox(height: 12),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -471,21 +476,31 @@ class _TabBar extends StatelessWidget {
 // ---------------------------------------------------------------------------
 class _JodiPanel extends StatelessWidget {
   final PlayGameController controller;
-  final int defaultStake;
-  const _JodiPanel({required this.controller, required this.defaultStake});
+  final TextEditingController stakeController;
+  const _JodiPanel({required this.controller, required this.stakeController});
 
   Set<String> get _selectedJodi =>
       controller.currentEntries.where((e) => e.playType == 'jodi').map((e) => e.selection).toSet();
   Set<String> get _selectedSingle =>
       controller.currentEntries.where((e) => e.playType == 'single').map((e) => e.selection).toSet();
 
-  void _toggle(String selection, String playType, Set<String> selected) {
+  void _toggle(BuildContext context, String selection, String playType, Set<String> selected) {
     if (selected.contains(selection)) {
       controller.removeSelection(playType, selection);
     } else {
+      final stake = int.tryParse(stakeController.text.trim());
+      if (stake == null || stake < controller.config.minStake || stake > controller.config.maxStake) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Stake must be between ₹${controller.config.minStake} and ₹${controller.config.maxStake}.'),
+            backgroundColor: AppColors.error,
+          ),
+        );
+        return;
+      }
       // Pass the explicit play type so the Andar Haruf row creates a `single`
       // bet even though it lives inside the Jodi tab.
-      controller.addEntry(selection: selection, pointsStaked: defaultStake, palti: false, playType: playType);
+      controller.addEntry(selection: selection, pointsStaked: stake, palti: false, playType: playType);
     }
   }
 
@@ -496,6 +511,19 @@ class _JodiPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        TextField(
+          controller: stakeController,
+          keyboardType: TextInputType.number,
+          style: AppTextStyles.cardTitle.copyWith(color: AppColors.textPrimary),
+          decoration: InputDecoration(
+            labelText: 'Stake per number (₹${controller.config.minStake}–₹${controller.config.maxStake})',
+            prefixIcon: const Icon(Icons.currency_rupee_rounded),
+            labelStyle: TextStyle(color: AppColors.textSecondary),
+            enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.border)),
+            focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.goldDark)),
+          ),
+        ),
+        const SizedBox(height: 14),
         Text('Jodi Numbers (00 - 99)', style: AppTextStyles.sectionHeading),
         const SizedBox(height: 10),
         GridView.builder(
@@ -513,7 +541,7 @@ class _JodiPanel extends StatelessWidget {
             return _NumberChip(
               label: label,
               selected: jodiSelected.contains(label),
-              onTap: () => _toggle(label, 'jodi', jodiSelected),
+              onTap: () => _toggle(context, label, 'jodi', jodiSelected),
             );
           },
         ),
@@ -529,7 +557,7 @@ class _JodiPanel extends StatelessWidget {
                 child: _NumberChip(
                   label: label,
                   selected: singleSelected.contains(label),
-                  onTap: () => _toggle(label, 'single', singleSelected),
+                  onTap: () => _toggle(context, label, 'single', singleSelected),
                 ),
               ),
             );
@@ -585,13 +613,19 @@ class _CrossingPanel extends StatelessWidget {
     required this.defaultStake,
   });
 
-  void _save() {
+  void _save(BuildContext context) {
     final digit = digitController.text.trim();
-    final amt = int.tryParse(amountController.text.trim()) ?? defaultStake;
-    if (digit.isEmpty) return;
+    final amt = int.tryParse(amountController.text.trim());
+    if (!RegExp(r'^\d{1,3}$').hasMatch(digit) || amt == null) return;
+    if (amt < controller.config.minStake || amt > controller.config.maxStake) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Stake must be between ₹${controller.config.minStake} and ₹${controller.config.maxStake}.'), backgroundColor: AppColors.error),
+      );
+      return;
+    }
     controller.addEntry(selection: digit, pointsStaked: amt);
     digitController.clear();
-    amountController.clear();
+    amountController.text = defaultStake.toString();
   }
 
   @override
@@ -599,17 +633,27 @@ class _CrossingPanel extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([digitController, amountController]),
       builder: (context, _) {
-        final canSave = digitController.text.trim().isNotEmpty;
+        final canSave = RegExp(r'^\d{1,3}$').hasMatch(digitController.text.trim());
+        final amount = int.tryParse(amountController.text.trim());
+        final validStake = amount != null && amount >= controller.config.minStake && amount <= controller.config.maxStake;
         return Column(
           children: [
             _field(digitController, 'Enter Digit', digits: true),
             const SizedBox(height: 10),
             _field(amountController, 'Amount', digits: true),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Stake range: ₹${controller.config.minStake}–₹${controller.config.maxStake}',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+              ),
+            ),
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: canSave ? _save : null,
+                onPressed: canSave && validStake ? () => _save(context) : null,
                 style: ElevatedButton.styleFrom(backgroundColor: AppColors.goldDark, padding: EdgeInsets.symmetric(vertical: 12)),
                 child: const Text('SAVE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
               ),
@@ -660,68 +704,82 @@ class _CopyPastePanel extends StatefulWidget {
 class _CopyPastePanelState extends State<_CopyPastePanel> {
   bool _withPalti = true;
 
-  void _save() {
+  void _save(BuildContext context) {
     final num = widget.numberController.text.trim();
-    final amt = int.tryParse(widget.amountController.text.trim()) ?? widget.defaultStake;
-    if (num.isEmpty) return;
+    final amt = int.tryParse(widget.amountController.text.trim());
+    if (!RegExp(r'^\d{2,3}$').hasMatch(num) || amt == null) return;
+    if (amt < widget.controller.config.minStake || amt > widget.controller.config.maxStake) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Stake must be between ₹${widget.controller.config.minStake} and ₹${widget.controller.config.maxStake}.'), backgroundColor: AppColors.error),
+      );
+      return;
+    }
     widget.controller.addEntry(selection: num, pointsStaked: amt, palti: _withPalti);
     widget.numberController.clear();
-    widget.amountController.clear();
+    widget.amountController.text = widget.defaultStake.toString();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        TextField(
-          controller: widget.numberController,
-          keyboardType: TextInputType.number,
-          style: AppTextStyles.cardTitle.copyWith(color: AppColors.textPrimary),
-          decoration: InputDecoration(
-            labelText: 'Enter Number',
-            labelStyle: TextStyle(color: AppColors.textSecondary),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            border: const OutlineInputBorder(),
-            enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.border)),
-            focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.goldDark)),
-          ),
-        ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: widget.amountController,
-          keyboardType: TextInputType.number,
-          style: AppTextStyles.cardTitle.copyWith(color: AppColors.textPrimary),
-          decoration: InputDecoration(
-            labelText: 'Amount',
-            labelStyle: TextStyle(color: AppColors.textSecondary),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            border: const OutlineInputBorder(),
-            enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.border)),
-            focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.goldDark)),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
+    return ListenableBuilder(
+      listenable: Listenable.merge([widget.numberController, widget.amountController]),
+      builder: (context, _) {
+        final amount = int.tryParse(widget.amountController.text.trim());
+        final validStake = amount != null && amount >= widget.controller.config.minStake && amount <= widget.controller.config.maxStake;
+        final canSave = RegExp(r'^\d{2,3}$').hasMatch(widget.numberController.text.trim()) && validStake;
+        return Column(
           children: [
-            Expanded(
-              child: _PaltiToggle(label: 'With Palti', selected: _withPalti, onTap: () => setState(() => _withPalti = true)),
+            TextField(
+              controller: widget.numberController,
+              keyboardType: TextInputType.number,
+              style: AppTextStyles.cardTitle.copyWith(color: AppColors.textPrimary),
+              decoration: InputDecoration(
+                labelText: 'Enter Number (2–3 digits)',
+                labelStyle: TextStyle(color: AppColors.textSecondary),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                border: const OutlineInputBorder(),
+                enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.border)),
+                focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.goldDark)),
+              ),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _PaltiToggle(label: 'Without Palti', selected: !_withPalti, onTap: () => setState(() => _withPalti = false)),
+            const SizedBox(height: 10),
+            TextField(
+              controller: widget.amountController,
+              keyboardType: TextInputType.number,
+              style: AppTextStyles.cardTitle.copyWith(color: AppColors.textPrimary),
+              decoration: InputDecoration(
+                labelText: 'Amount (₹${widget.controller.config.minStake}–₹${widget.controller.config.maxStake})',
+                labelStyle: TextStyle(color: AppColors.textSecondary),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                border: const OutlineInputBorder(),
+                enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.border)),
+                focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.goldDark)),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _PaltiToggle(label: 'With Palti', selected: _withPalti, onTap: () => setState(() => _withPalti = true)),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _PaltiToggle(label: 'Without Palti', selected: !_withPalti, onTap: () => setState(() => _withPalti = false)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: canSave ? () => _save(context) : null,
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.goldDark, padding: const EdgeInsets.symmetric(vertical: 12)),
+                child: const Text('SAVE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+              ),
             ),
           ],
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: widget.numberController.text.trim().isNotEmpty ? _save : null,
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.goldDark, padding: EdgeInsets.symmetric(vertical: 12)),
-            child: const Text('SAVE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 }
@@ -791,7 +849,7 @@ class _SavedEntriesTable extends StatelessWidget {
               children: [
                 Text('NUMBER  ·  AMOUNT  ·  ACTION', style: TextStyle(color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1)),
                 if (visible.isNotEmpty)
-                  Text('${visible.length} · ${controller.totalStake} pts', style: TextStyle(color: AppColors.gold, fontSize: 12, fontWeight: FontWeight.w700)),
+                  Text('${visible.length} bets · ₹${controller.totalStake}', style: TextStyle(color: AppColors.gold, fontSize: 12, fontWeight: FontWeight.w700)),
               ],
             ),
           ),
@@ -821,7 +879,7 @@ class _SavedEntriesTable extends StatelessWidget {
                               style: TextStyle(color: AppColors.goldBright, fontSize: 15, fontWeight: FontWeight.w700, fontFamily: 'monospace'),
                             ),
                           ),
-                          Text('${e.pointsStaked} pts', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                          Text('₹${e.pointsStaked}', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
                           const SizedBox(width: 8),
                           IconButton(icon: Icon(Icons.delete_outline_rounded, color: AppColors.textMuted, size: 18), onPressed: () => controller.removeEntry(e)),
                         ],
@@ -841,9 +899,8 @@ class _SavedEntriesTable extends StatelessWidget {
 // ---------------------------------------------------------------------------
 class _SubmitBar extends StatelessWidget {
   final PlayGameController controller;
-  final int defaultStake;
   final VoidCallback onSubmitted;
-  const _SubmitBar({required this.controller, required this.defaultStake, required this.onSubmitted});
+  const _SubmitBar({required this.controller, required this.onSubmitted});
 
   Future<void> _confirm(BuildContext context) async {
     final c = context.read<PlayGameController>();
@@ -880,7 +937,7 @@ class _SubmitBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       child: Consumer<PlayGameController>(
         builder: (context, c, _) {
-          final canSubmit = c.currentEntries.isNotEmpty && !c.submitting;
+          final canSubmit = c.currentEntries.isNotEmpty && c.canBet && !c.submitting;
           return Row(
             children: [
               Text('₹${c.totalStake}', style: TextStyle(color: AppColors.textPrimary, fontSize: 22, fontWeight: FontWeight.w800)),
@@ -893,6 +950,7 @@ class _SubmitBar extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.goldDark,
                     disabledBackgroundColor: AppColors.goldDark.withValues(alpha: 0.4),
+                    foregroundColor: Colors.white,
                   ),
                   child: c.submitting
                       ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))

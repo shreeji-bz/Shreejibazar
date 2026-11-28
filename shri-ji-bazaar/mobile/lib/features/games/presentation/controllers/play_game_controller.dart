@@ -22,6 +22,7 @@ class PlayGameController extends ChangeNotifier {
 
   bool submitting = false;
   bool loading = true;
+  bool loadingDate = false;
   String? errorMessage;
 
   PlayGameController({required this.gameId, required ApiService api})
@@ -75,6 +76,8 @@ class PlayGameController extends ChangeNotifier {
       notifyListeners();
     } on ApiException catch (e) {
       errorMessage = e.message;
+    } catch (_) {
+      errorMessage = 'Unable to load this game. Please try again.';
     } finally {
       loading = false;
       notifyListeners();
@@ -89,13 +92,16 @@ class PlayGameController extends ChangeNotifier {
     if (raw is! Map || raw.isEmpty) return GamePlayConfig.standard;
 
     final m = Map<String, dynamic>.from(raw);
-    final tabs = ((m['tabs'] ?? m['playTypes'] ?? m['play_types']) as List<dynamic>? ?? const [])
-        .map((t) => t.toString())
+    final configuredTabs = ((m['tabs'] ?? m['playTypes'] ?? m['play_types']) as List<dynamic>? ?? const [])
+        .map((t) => t.toString().trim().toLowerCase())
+        .where(GamePlayConfig.allTabs.contains)
         .toList();
+    final minStake = ((m['minStake'] ?? m['min_stake']) as num?)?.toInt() ?? GamePlayConfig.standard.minStake;
+    final maxStake = ((m['maxStake'] ?? m['max_stake']) as num?)?.toInt() ?? GamePlayConfig.standard.maxStake;
     return GamePlayConfig(
-      tabs: tabs.isEmpty ? GamePlayConfig.standard.tabs : tabs,
-      minStake: ((m['minStake'] ?? m['min_stake']) as num?)?.toInt() ?? 10,
-      maxStake: ((m['maxStake'] ?? m['max_stake']) as num?)?.toInt() ?? 1000,
+      tabs: configuredTabs.isEmpty ? GamePlayConfig.standard.tabs : configuredTabs,
+      minStake: minStake,
+      maxStake: maxStake < minStake ? minStake : maxStake,
     );
   }
 
@@ -115,22 +121,38 @@ class PlayGameController extends ChangeNotifier {
 
   /// Switch the date-wise market the user is betting on. Re-fetches that day's
   /// round and clears the current tab's entries so a stale bet never carries
-  /// over to a different date.
+  /// over to a different date or tab.
   Future<void> selectDate(String date) async {
     if (date == selectedDate) return;
     selectedDate = date;
-    dateRound = await _loadDateRound(date);
-    _entries.remove(activeTabIndex);
+    loadingDate = true;
+    _entries.clear();
     notifyListeners();
+    try {
+      dateRound = await _loadDateRound(date);
+    } finally {
+      loadingDate = false;
+      errorMessage = null;
+      notifyListeners();
+    }
   }
 
   /// Whether a round is available to bet on for the current view. A picked
   /// date with no generated round yet does NOT silently fall back to the
   /// live round — the user must see "no market for this date".
   bool get canBet {
-    if (selectedDate == _today()) return (activeRound != null || dateRound != null) && !marketClosed;
-    return dateRound != null && !marketClosed;
+    if (gameUnavailable || loadingDate) return false;
+    final round = effectiveRound;
+    if (round == null || (round['status'] ?? 'open').toString().toLowerCase() != 'open') return false;
+    final startMs = _parseMillis(round['start_time'] ?? round['startTime']);
+    final endMs = _parseMillis(round['end_time'] ?? round['endTime']);
+    if (startMs == null || endMs == null) return false;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return now >= startMs && now <= endMs;
   }
+
+  bool get gameUnavailable =>
+      (game?['status'] ?? 'active').toString().toLowerCase() != 'active';
 
   /// The market exists but has NOT reached its start time yet. Bets on a
   /// not-yet-open market must be blocked (the backend also rejects them).
@@ -146,6 +168,7 @@ class PlayGameController extends ChangeNotifier {
   bool get marketClosed {
     final round = effectiveRound;
     if (round == null) return false;
+    if ((round['status'] ?? 'open').toString().toLowerCase() != 'open') return true;
     final endMs = _parseMillis(round['end_time'] ?? round['endTime']);
     return endMs != null && DateTime.now().millisecondsSinceEpoch > endMs;
   }
@@ -250,9 +273,23 @@ class PlayGameController extends ChangeNotifier {
   /// Posts every entry in the current tab as its own wager. Idempotency key
   /// per entry prevents duplicate submissions on repeated clicks.
   Future<bool> submitAll() async {
-    final list = currentEntries;
+    final list = List<WagerEntry>.from(currentEntries);
     if (list.isEmpty) return false;
     if (submitting) return false; // guard against repeated taps
+    if (gameUnavailable) {
+      errorMessage = 'This game is not currently available.';
+      notifyListeners();
+      return false;
+    }
+    if (!canBet) {
+      errorMessage = effectiveRound == null
+          ? 'No market is open for this game right now.'
+          : marketClosed
+              ? marketClosedMessage()
+              : notStartedYetMessage();
+      notifyListeners();
+      return false;
+    }
     // A market that hasn't reached its start time takes no bets yet.
     if (notStartedYet) {
       errorMessage = notStartedYetMessage();
@@ -280,12 +317,18 @@ class PlayGameController extends ChangeNotifier {
           'pointsStaked': e.pointsStaked,
           'idempotencyKey': e.uid,
         });
+        _entries[activeTabIndex]?.removeWhere((entry) => entry.uid == e.uid);
+        notifyListeners();
       }
-      _entries.remove(activeTabIndex); // clear after successful submit
+      if (_entries[activeTabIndex]?.isEmpty == true) _entries.remove(activeTabIndex);
       notifyListeners();
       return true;
     } on ApiException catch (err) {
       errorMessage = err.message;
+      notifyListeners();
+      return false;
+    } catch (_) {
+      errorMessage = 'Unable to submit your bets. Please try again.';
       notifyListeners();
       return false;
     } finally {

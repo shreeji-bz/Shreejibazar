@@ -5,7 +5,6 @@ import {
   PLAY_TYPE_MULTIPLIERS,
   assertSelectionValid,
   isWinner,
-  payoutFor,
   PlayType,
 } from './wager-settlement';
 
@@ -41,7 +40,7 @@ export class WagersService {
     // Validate game exists and is active
     const { data: game, error: gameError } = await supabase
       .from('games')
-      .select('id, status, name')
+      .select('id, status, name, slug')
       .eq('id', data.gameId)
       .single();
 
@@ -51,6 +50,27 @@ export class WagersService {
 
     if (game.status !== 'active') {
       throw new Error('Game is not currently active');
+    }
+
+    // Enforce the same per-game stake range configured in Admin on the
+    // server, so clients cannot bypass the limits by editing the request.
+    const rawPlayConfig = settings[`play_config.${game.slug}`];
+    let playConfig: any = rawPlayConfig;
+    if (typeof rawPlayConfig === 'string') {
+      try { playConfig = JSON.parse(rawPlayConfig); } catch { playConfig = null; }
+    }
+    const configuredMin = Number(playConfig?.minStake ?? playConfig?.min_stake);
+    const configuredMax = Number(playConfig?.maxStake ?? playConfig?.max_stake);
+    if (Number.isFinite(configuredMin) && configuredMin > 0 && data.pointsStaked < configuredMin) {
+      throw new Error(`Minimum stake for this game is ${configuredMin} points`);
+    }
+    if (Number.isFinite(configuredMax) && configuredMax > 0 && data.pointsStaked > configuredMax) {
+      throw new Error(`Maximum stake for this game is ${configuredMax} points`);
+    }
+    const enabledTabs = playConfig?.tabs ?? playConfig?.playTypes ?? playConfig?.play_types;
+    const requiredTab = data.playType === 'single' ? 'jodi' : data.playType;
+    if (Array.isArray(enabledTabs) && enabledTabs.length > 0 && !enabledTabs.includes(requiredTab)) {
+      throw new Error(`This game does not support ${data.playType} bets`);
     }
 
     // Resolve + gate the round by its real start->end window. Business rule
@@ -108,6 +128,15 @@ export class WagersService {
     // Potential payout: data-driven (wager_types table) when a wager type is
     // supplied, otherwise fall back to the per-play-type multiplier table.
     let potentialPayout = Math.floor(data.pointsStaked * (PLAY_TYPE_MULTIPLIERS[data.playType as PlayType] ?? 1.8));
+    const configuredMultipliers = playConfig?.multipliers ?? playConfig?.payoutMultipliers ?? playConfig?.rates;
+    const configuredMultiplier = Number(
+      configuredMultipliers?.[data.playType] ??
+      playConfig?.[`${data.playType}Multiplier`] ??
+      playConfig?.[data.playType]
+    );
+    if (Number.isFinite(configuredMultiplier) && configuredMultiplier > 0) {
+      potentialPayout = Math.floor(data.pointsStaked * configuredMultiplier);
+    }
     if (data.wagerTypeId) {
       const { data: wagerType, error: wagerTypeError } = await supabase
         .from('wager_types')
@@ -334,7 +363,10 @@ export class WagersService {
 
     for (const wager of activeWagers) {
       const isWin = isWinner(wager.playType as PlayType, wager.selection, resultText, wager.palti ?? false);
-      const pointsWon = isWin ? payoutFor(wager.playType as PlayType, wager.selection, wager.pointsStaked, resultText, wager.palti ?? false) : 0;
+      // The accepted wager stores the exact payout calculated from the
+      // game's configured rate. Recompute only whether it won; using the
+      // global multiplier here would discard the admin rate at settlement.
+      const pointsWon = isWin ? wager.potentialPayout : 0;
       try {
         const settled = await this.settleWager(wager.id, { resultText, isWinner: isWin, pointsWon });
         wagers.push(settled);
