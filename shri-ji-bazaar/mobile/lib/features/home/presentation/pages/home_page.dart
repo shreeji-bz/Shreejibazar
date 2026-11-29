@@ -150,7 +150,7 @@ class _HomePageState extends State<HomePage> {
       if (game == null) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This game is unavailable.')));
       } else {
-        _openGame(game.id, game.name);
+        _onPlayGame(game.id, game.name);
       }
       return;
     }
