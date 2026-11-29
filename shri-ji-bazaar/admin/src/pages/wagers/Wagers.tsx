@@ -194,7 +194,7 @@ export const Wagers = () => {
                     {w.playType}
                   </span>
                 </TableCell>
-                <TableCell className="text-sm">{w.selection}{w.palti ? ' · Palti' : ''}</TableCell>
+                <TableCell className="text-sm">{w.selection}{w.playType === 'palti' ? (w.palti ? ' · With Palti' : ' · Without Palti') : ''}</TableCell>
                 <TableCell className="text-sm">₹{Number(w.stake || 0).toLocaleString('en-IN')}</TableCell>
                 <TableCell className="text-sm">₹{Number(w.potentialPayout || 0).toLocaleString('en-IN')}</TableCell>
                 <TableCell>

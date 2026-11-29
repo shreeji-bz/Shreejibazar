@@ -11,6 +11,7 @@ class ActivityEntity {
   final String? status;
   final int? stake;
   final int? potentialPayout;
+  final bool palti;
   final Map<String, dynamic> metadata;
   final DateTime createdAt;
 
@@ -27,6 +28,7 @@ class ActivityEntity {
     this.status,
     this.stake,
     this.potentialPayout,
+    this.palti = false,
     this.metadata = const {},
     required this.createdAt,
   });

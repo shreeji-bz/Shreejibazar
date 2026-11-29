@@ -15,6 +15,7 @@ class ActivityModel extends ActivityEntity {
     super.status,
     super.stake,
     super.potentialPayout,
+    super.palti,
     required super.createdAt,
   });
 
@@ -38,6 +39,7 @@ class ActivityModel extends ActivityEntity {
       status: json['status']?.toString(),
       stake: stake,
       potentialPayout: ((json['potentialPayout'] ?? json['potential_payout']) as num?)?.toInt(),
+      palti: json['palti'] == true,
       createdAt: DateTime.tryParse((json['createdAt'] ?? json['created_at'] ?? '').toString()) ?? DateTime.now(),
     );
   }

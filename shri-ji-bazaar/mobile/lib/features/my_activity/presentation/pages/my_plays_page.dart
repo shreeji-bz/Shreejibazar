@@ -122,7 +122,8 @@ class _MyPlaysPageState extends State<MyPlaysPage> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${(activity.playType ?? activity.activityType).toUpperCase()}  ·  ${activity.selection ?? ''}',
+                                '${(activity.playType ?? activity.activityType).toUpperCase()}  ·  ${activity.selection ?? ''}'
+                                '${activity.playType == 'palti' ? (activity.palti ? '  ·  WITH PALTI' : '  ·  WITHOUT PALTI') : ''}',
                                 style: AppTextStyles.bodySmall,
                               ),
                               if (activity.roundNumber?.isNotEmpty == true) ...[

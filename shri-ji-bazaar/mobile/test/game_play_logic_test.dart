@@ -5,8 +5,8 @@ import 'package:shri_ji_bazaar/features/games/presentation/controllers/play_game
 
 void main() {
   group('GamePlayConfig', () {
-    test('standard config exposes only the Jodi tab (Crossing + Palti removed per client)', () {
-      expect(GamePlayConfig.standard.tabs, ['jodi']);
+    test('standard config exposes all three game modes', () {
+      expect(GamePlayConfig.standard.tabs, ['jodi', 'crossing', 'palti']);
     });
 
     test('tab labels match the reference UI', () {
@@ -72,12 +72,23 @@ void main() {
       expect(c.currentEntries.single.playType, 'single');
     });
 
-    test('single standard tab keeps entries; out-of-range tab is a no-op', () {
-      // The standard config now exposes only the Jodi tab, so all entries
-      // live on tab 0 and there is no second tab to leak into.
+    test('crossing expands digits into ordered pairs at the per-pair stake', () {
+      c.selectTab(1);
+      expect(c.addCrossingDigits('12', 50), isTrue);
+      expect(c.currentEntries.map((e) => e.selection), ['11', '12', '21', '22']);
+      expect(c.currentEntries.every((e) => e.playType == 'crossing'), isTrue);
+      expect(c.totalStake, 200);
+    });
+
+    test('all three modes have separate entry lists', () {
       c.addEntry(selection: '42', pointsStaked: 50, playType: 'jodi');
-      c.selectTab(1); // out of range (only one tab) -> no-op
-      expect(c.activeTabIndex, 0);
+      c.selectTab(1);
+      c.addCrossingDigits('12', 10);
+      expect(c.activePlayTypes, ['jodi', 'crossing', 'palti']);
+      expect(c.currentEntries, hasLength(4));
+      c.selectTab(2);
+      expect(c.currentEntries, isEmpty);
+      c.selectTab(0);
       expect(c.currentEntries, hasLength(1));
     });
 

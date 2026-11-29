@@ -102,7 +102,7 @@ export const WagerDetailPage = () => {
               </div>
               <div>
                 <p className="text-text-muted text-sm">Selection</p>
-                <p className="text-sm mt-1">{wager.selection}{wager.palti ? ' · Palti' : ''}</p>
+                <p className="text-sm mt-1">{wager.selection}{wager.playType === 'palti' ? (wager.palti ? ' · With Palti' : ' · Without Palti') : ''}</p>
               </div>
               <div>
                 <p className="text-text-muted text-sm">Stake</p>

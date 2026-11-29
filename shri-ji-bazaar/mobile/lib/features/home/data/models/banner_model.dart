@@ -14,16 +14,19 @@ class BannerModel extends BannerEntity {
   });
 
   factory BannerModel.fromJson(Map<String, dynamic> json) {
+    final sortOrder = json['sort_order'] ?? json['sortOrder'];
+    final startDate = json['start_date'] ?? json['startDate'];
+    final endDate = json['end_date'] ?? json['endDate'];
     return BannerModel(
-      id: json['id'] as String,
-      title: json['title'] as String,
-      image: json['image'] as String,
-      description: json['description'] as String? ?? '',
-      action: json['action'] as String,
-      actionValue: json['action_value'] as String? ?? '',
-      sortOrder: json['sort_order'] as int? ?? 0,
-      startDate: json['start_date'] != null ? DateTime.parse(json['start_date'] as String) : null,
-      endDate: json['end_date'] != null ? DateTime.parse(json['end_date'] as String) : null,
+      id: (json['id'] ?? '').toString(),
+      title: (json['title'] ?? '').toString(),
+      image: (json['image'] ?? '').toString(),
+      description: (json['description'] ?? '').toString(),
+      action: (json['action'] ?? '').toString(),
+      actionValue: (json['action_value'] ?? json['actionValue'] ?? '').toString(),
+      sortOrder: sortOrder is num ? sortOrder.toInt() : int.tryParse(sortOrder?.toString() ?? '') ?? 0,
+      startDate: startDate == null ? null : DateTime.tryParse(startDate.toString()),
+      endDate: endDate == null ? null : DateTime.tryParse(endDate.toString()),
     );
   }
 }

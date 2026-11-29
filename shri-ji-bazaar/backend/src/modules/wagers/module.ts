@@ -14,7 +14,6 @@ export class WagersModule {
     const repository = new WagersRepository();
     this.service = new WagersService(repository);
     const adminController = new AdminWagersController(this.service, repository);
-    const userController = new WagersController(this.service, repository, this.router);
 
     // Admin routes
     this.adminRouter.get('/', adminController.getAllWagers.bind(adminController));
@@ -26,8 +25,7 @@ export class WagersModule {
 
     // User routes
     this.router.use(authenticateToken);
-    // initializeRoutes() registers all user routes including POST / (placeWager),
-    // which the manual bindings above did not wire up.
-    userController.initializeRoutes();
+    // The controller registers routes in its constructor, after auth middleware.
+    new WagersController(this.service, repository, this.router);
   }
 }

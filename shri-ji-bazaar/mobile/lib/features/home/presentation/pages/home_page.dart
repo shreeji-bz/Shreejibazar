@@ -63,7 +63,7 @@ class _HomePageState extends State<HomePage> {
     try {
       final results = await Future.wait([
         _api.get('/games'),
-        _api.get('/banners').catchError((_) => <dynamic>[]),
+        _api.get('/banners', queryParameters: {'status': 'active'}).catchError((_) => <dynamic>[]),
       ]);
 
       final gamesData = results[0] as List<dynamic>? ?? <dynamic>[];
@@ -137,6 +137,51 @@ class _HomePageState extends State<HomePage> {
     final telegramUrl = Uri.parse('https://t.me/YOUR_USERNAME');
     if (await canLaunchUrl(telegramUrl)) {
       await launchUrl(telegramUrl, mode: LaunchMode.externalApplication);
+    }
+  }
+
+  Future<void> _openBanner(BannerEntity banner) async {
+    final action = banner.action.trim().toLowerCase();
+    final value = banner.actionValue.trim();
+    if (action.isEmpty || value.isEmpty) return;
+
+    if (action == 'game' || action == 'play_game') {
+      final game = _allGames.where((item) => item.id == value || item.slug == value).firstOrNull;
+      if (game == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This game is unavailable.')));
+      } else {
+        _openGame(game.id, game.name);
+      }
+      return;
+    }
+
+    if (action == 'web' || action == 'url' || action == 'external_url' || action == 'link') {
+      final candidate = Uri.tryParse(value.contains('://') ? value : 'https://$value');
+      if (candidate == null || !{'http', 'https'}.contains(candidate.scheme)) return;
+      if (await canLaunchUrl(candidate)) {
+        await launchUrl(candidate, mode: LaunchMode.externalApplication);
+      }
+      return;
+    }
+
+    if (action == 'deep_link' || action == 'deeplink' || action == 'internal') {
+      final target = Uri.tryParse(value.startsWith('/') ? value : '/$value');
+      if (target == null) return;
+      const allowedPaths = {
+        RouteNames.home, RouteNames.playGame, RouteNames.results, RouteNames.myPlays,
+        RouteNames.wallet, RouteNames.deposit, RouteNames.withdraw, RouteNames.paymentHistory,
+        RouteNames.withdrawalHistory, RouteNames.bonuses, RouteNames.referrals,
+        RouteNames.notifications, RouteNames.profile, RouteNames.support, RouteNames.settings,
+        RouteNames.about,
+      };
+      if (!allowedPaths.contains(target.path)) return;
+      if (target.path == RouteNames.playGame) {
+        final gameId = target.queryParameters['gameId'];
+        if (gameId == null || gameId.isEmpty) return;
+        context.push(RouteNames.playGame, extra: {'gameId': gameId});
+      } else {
+        context.push(target.toString());
+      }
     }
   }
 
@@ -372,15 +417,19 @@ class _HomePageState extends State<HomePage> {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),
-                  child: hasImage
-                      ? Image.network(
-                          banner.image,
-                          height: bannerHeight,
-                          width: double.infinity,
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stack) => _buildBannerFallback(banner),
-                        )
-                      : _buildBannerFallback(banner),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _openBanner(banner),
+                    child: hasImage
+                        ? Image.network(
+                            banner.image,
+                            height: bannerHeight,
+                            width: double.infinity,
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stack) => _buildBannerFallback(banner),
+                          )
+                        : _buildBannerFallback(banner),
+                  ),
                 ),
               );
             },

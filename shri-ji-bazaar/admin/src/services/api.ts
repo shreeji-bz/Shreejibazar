@@ -85,6 +85,23 @@ export async function post<T = any>(path: string, body: any): Promise<T> {
   return (await res.json()) as T;
 }
 
+export async function uploadFile<T = any>(path: string, file: File, fieldName = 'image'): Promise<T> {
+  const body = new FormData();
+  body.append(fieldName, file);
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: 'POST',
+    headers: getAuthHeaders(),
+    body,
+  });
+  if (!res.ok) {
+    const response = await res.json().catch(() => ({}));
+    onUnauthorized(res.status);
+    throw new Error(response?.message || `Upload failed: ${res.status}`);
+  }
+  onAuthenticated();
+  return (await res.json()) as T;
+}
+
 export async function put<T = any>(path: string, body: any): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...getAuthHeaders() }, body: JSON.stringify(body) });
   if (!res.ok) {

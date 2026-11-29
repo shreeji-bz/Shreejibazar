@@ -7,7 +7,7 @@ class HomeDatasource {
   final ApiService _api = ApiService();
 
   Future<List<BannerEntity>> getBanners() async {
-    final data = await _api.get('/banners');
+    final data = await _api.get('/banners', queryParameters: {'status': 'active'});
     return (data as List).map((e) => BannerModel.fromJson(e)).toList();
   }
 

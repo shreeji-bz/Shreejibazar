@@ -18,6 +18,7 @@ class PlayGameController extends ChangeNotifier {
   GamePlayConfig config = GamePlayConfig.standard;
 
   int activeTabIndex = 0;
+  int _entrySequence = 0;
   final Map<int, List<WagerEntry>> _entries = {};
 
   bool submitting = false;
@@ -98,8 +99,14 @@ class PlayGameController extends ChangeNotifier {
         .toList();
     final minStake = ((m['minStake'] ?? m['min_stake']) as num?)?.toInt() ?? GamePlayConfig.standard.minStake;
     final maxStake = ((m['maxStake'] ?? m['max_stake']) as num?)?.toInt() ?? GamePlayConfig.standard.maxStake;
+    // Keep game-specific ordering, while always exposing the three supported
+    // modes even if an older admin config only listed Jodi.
+    final tabs = <String>[
+      ...configuredTabs,
+      ...GamePlayConfig.standard.tabs.where((tab) => !configuredTabs.contains(tab)),
+    ];
     return GamePlayConfig(
-      tabs: configuredTabs.isEmpty ? GamePlayConfig.standard.tabs : configuredTabs,
+      tabs: tabs,
       minStake: minStake,
       maxStake: maxStake < minStake ? minStake : maxStake,
     );
@@ -220,7 +227,7 @@ class PlayGameController extends ChangeNotifier {
     String? playType,
   }) {
     _entries.putIfAbsent(activeTabIndex, () => []).add(WagerEntry(
-      uid: '$activeTabIndex-${DateTime.now().microsecondsSinceEpoch}',
+      uid: _nextEntryUid(),
       playType: playType ?? activePlayTypes[activeTabIndex],
       selection: selection,
       pointsStaked: pointsStaked,
@@ -228,6 +235,34 @@ class PlayGameController extends ChangeNotifier {
     ));
     notifyListeners();
   }
+
+  /// Add every ordered two-digit pair from a Crossing digit string.
+  /// Each line remains a Crossing wager in the database and user/admin history.
+  bool addCrossingDigits(String digits, int pointsStaked) {
+    final normalized = digits.trim();
+    if (!RegExp(r'^\d{2,6}$').hasMatch(normalized) ||
+        pointsStaked < config.minStake ||
+        pointsStaked > config.maxStake) {
+      return false;
+    }
+
+    final entries = _entries.putIfAbsent(activeTabIndex, () => []);
+    for (final first in normalized.split('')) {
+      for (final second in normalized.split('')) {
+        entries.add(WagerEntry(
+          uid: _nextEntryUid(),
+          playType: 'crossing',
+          selection: '$first$second',
+          pointsStaked: pointsStaked,
+        ));
+      }
+    }
+    notifyListeners();
+    return true;
+  }
+
+  String _nextEntryUid() =>
+      '$activeTabIndex-${DateTime.now().microsecondsSinceEpoch}-${_entrySequence++}';
 
   void addEntries(List<WagerEntry> newEntries) {
     final list = _entries.putIfAbsent(activeTabIndex, () => []);

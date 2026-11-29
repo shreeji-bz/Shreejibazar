@@ -2,12 +2,10 @@
 ///
 /// The Play screen shows three tabs that mirror the reference UI:
 ///   * `jodi`     — a 00–99 grid plus an "Andar Haruf" (0–9) single-digit row
-///   * `crossing` — free "digit + amount" entry
-///   * `palti`    — copy-paste number with a With/Without Palti toggle
-///
-/// Not every game necessarily supports every tab, so each game declares the
-/// tabs it shows and the stake bounds. The play screen renders only what the
-/// config allows.
+///   * `crossing` — enter digits and create every two-digit crossing pair
+///   * `palti`    — paste numbers with a With/Without Palti toggle
+/// Every game exposes the same three modes; its API config may still set the
+/// stake bounds and preferred tab order.
 class GamePlayConfig {
   final List<String> tabs; // ['jodi', 'crossing', 'palti'] in order
   final int minStake;
@@ -19,11 +17,9 @@ class GamePlayConfig {
     this.maxStake = 1000,
   });
 
-  /// Default config: Jodi tab only (Jodi 00-99 grid + Andar Haruf 0-9
-  /// single-digit row). Crossing (multi-number) and Palti (copy-paste) were
-  /// removed per client spec.
+  /// Default config exposes all play modes on every game.
   static const GamePlayConfig standard = GamePlayConfig(
-    tabs: ['jodi'],
+    tabs: ['jodi', 'crossing', 'palti'],
   );
 
   /// The set of UI tabs a game exposes.

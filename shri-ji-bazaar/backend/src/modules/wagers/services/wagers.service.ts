@@ -67,14 +67,9 @@ export class WagersService {
     if (Number.isFinite(configuredMax) && configuredMax > 0 && data.pointsStaked > configuredMax) {
       throw new Error(`Maximum stake for this game is ${configuredMax} points`);
     }
-    const enabledTabs = playConfig?.tabs ?? playConfig?.playTypes ?? playConfig?.play_types;
-    const requiredTab = data.playType === 'single' ? 'jodi' : data.playType;
-    const normalizedTabs = Array.isArray(enabledTabs)
-      ? enabledTabs.map((tab: unknown) => String(tab).trim().toLowerCase())
-      : [];
-    if (normalizedTabs.length > 0 && !normalizedTabs.includes(requiredTab)) {
-      throw new Error(`This game does not support ${data.playType} bets`);
-    }
+    // Legacy per-game settings often list only Jodi. The mobile game screen
+    // now exposes Jodi, Crossing, and Copy Paste on every game, so do not let
+    // a stale tabs list reject a mode that the current UI intentionally offers.
 
     // Resolve + gate the round by its real start->end window. Business rule
     // (client): a market only accepts wagers BETWEEN its start_time and

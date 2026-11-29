@@ -625,14 +625,14 @@ class _CrossingPanel extends StatelessWidget {
   void _save(BuildContext context) {
     final digit = digitController.text.trim();
     final amt = int.tryParse(amountController.text.trim());
-    if (!RegExp(r'^\d{1,3}$').hasMatch(digit) || amt == null) return;
+    if (!RegExp(r'^\d{2,6}$').hasMatch(digit) || amt == null) return;
     if (amt < controller.config.minStake || amt > controller.config.maxStake) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Stake must be between ₹${controller.config.minStake} and ₹${controller.config.maxStake}.'), backgroundColor: AppColors.error),
       );
       return;
     }
-    controller.addEntry(selection: digit, pointsStaked: amt);
+    controller.addCrossingDigits(digit, amt);
     digitController.clear();
     amountController.text = defaultStake.toString();
   }
@@ -642,12 +642,12 @@ class _CrossingPanel extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([digitController, amountController]),
       builder: (context, _) {
-        final canSave = RegExp(r'^\d{1,3}$').hasMatch(digitController.text.trim());
+        final canSave = RegExp(r'^\d{2,6}$').hasMatch(digitController.text.trim());
         final amount = int.tryParse(amountController.text.trim());
         final validStake = amount != null && amount >= controller.config.minStake && amount <= controller.config.maxStake;
         return Column(
           children: [
-            _field(digitController, 'Enter Digit', digits: true),
+            _field(digitController, 'Enter 2–6 digits to cross', digits: true),
             const SizedBox(height: 10),
             _field(amountController, 'Amount', digits: true),
             const SizedBox(height: 6),
@@ -714,16 +714,22 @@ class _CopyPastePanelState extends State<_CopyPastePanel> {
   bool _withPalti = true;
 
   void _save(BuildContext context) {
-    final num = widget.numberController.text.trim();
+    final numbers = widget.numberController.text
+        .split(RegExp(r'[\s,;]+'))
+        .map((value) => value.trim())
+        .where((value) => value.isNotEmpty)
+        .toList();
     final amt = int.tryParse(widget.amountController.text.trim());
-    if (!RegExp(r'^\d{2,3}$').hasMatch(num) || amt == null) return;
+    if (numbers.isEmpty || numbers.any((value) => !RegExp(r'^\d{2,3}$').hasMatch(value)) || amt == null) return;
     if (amt < widget.controller.config.minStake || amt > widget.controller.config.maxStake) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Stake must be between ₹${widget.controller.config.minStake} and ₹${widget.controller.config.maxStake}.'), backgroundColor: AppColors.error),
       );
       return;
     }
-    widget.controller.addEntry(selection: num, pointsStaked: amt, palti: _withPalti);
+    for (final number in numbers) {
+      widget.controller.addEntry(selection: number, pointsStaked: amt, palti: _withPalti);
+    }
     widget.numberController.clear();
     widget.amountController.text = widget.defaultStake.toString();
   }
@@ -735,15 +741,24 @@ class _CopyPastePanelState extends State<_CopyPastePanel> {
       builder: (context, _) {
         final amount = int.tryParse(widget.amountController.text.trim());
         final validStake = amount != null && amount >= widget.controller.config.minStake && amount <= widget.controller.config.maxStake;
-        final canSave = RegExp(r'^\d{2,3}$').hasMatch(widget.numberController.text.trim()) && validStake;
+        final numbers = widget.numberController.text
+            .split(RegExp(r'[\s,;]+'))
+            .map((value) => value.trim())
+            .where((value) => value.isNotEmpty)
+            .toList();
+        final canSave = numbers.isNotEmpty &&
+            numbers.every((value) => RegExp(r'^\d{2,3}$').hasMatch(value)) &&
+            validStake;
         return Column(
           children: [
             TextField(
               controller: widget.numberController,
-              keyboardType: TextInputType.number,
+              keyboardType: TextInputType.multiline,
+              maxLines: 3,
               style: AppTextStyles.cardTitle.copyWith(color: AppColors.textPrimary),
               decoration: InputDecoration(
-                labelText: 'Enter Number (2–3 digits)',
+                labelText: 'Paste 2–3 digit numbers',
+                hintText: 'Example: 12, 34, 567',
                 labelStyle: TextStyle(color: AppColors.textSecondary),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 border: const OutlineInputBorder(),
@@ -836,7 +851,11 @@ class _SavedEntriesTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final entries = controller.currentEntries;
     final tab = controller.activePlayTypes[controller.activeTabIndex];
-    final playTypes = tab == 'jodi' ? {'jodi', 'single'} : {tab};
+    final playTypes = switch (tab) {
+      'jodi' => {'jodi', 'single'},
+      'crossing' => {'crossing'},
+      _ => {tab},
+    };
 
     // Only show entries belonging to this tab's play types so switching tabs
     // never mixes selections together.

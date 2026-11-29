@@ -17,6 +17,10 @@ export class BannerService {
     return this.bannerRepository.create(data);
   }
 
+  async uploadImage(file: Express.Multer.File) {
+    return this.bannerRepository.uploadImage(file);
+  }
+
   async update(id: string, data: any) {
     return this.bannerRepository.update(id, data);
   }

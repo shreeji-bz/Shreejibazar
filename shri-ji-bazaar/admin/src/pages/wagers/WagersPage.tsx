@@ -118,7 +118,10 @@ const WagersPage = () => {
                           #{wager.roundNumber}
                         </td>
                         <td className="px-4 py-4 whitespace-nowrap">
-                          <div className="text-sm text-text-primary capitalize">{wager.selection}</div>
+                          <div className="text-sm text-text-primary capitalize">
+                            {wager.selection}
+                            {wager.playType === 'palti' ? (wager.palti ? ' · With Palti' : ' · Without Palti') : ''}
+                          </div>
                           {wager.number && <div className="text-sm text-text-muted">{wager.number}</div>}
                         </td>
                         <td className="px-4 py-4 whitespace-nowrap text-right text-sm text-text-primary">
