@@ -6,7 +6,6 @@ export const paymentService = {
     const params: Record<string, string> = {};
     if (filters.type && filters.type !== 'all') params.type = filters.type;
     if (filters.status && filters.status !== 'all') params.status = filters.status;
-    if (filters.methods) params.methods = filters.methods;
     if (filters.dateFrom) params.dateFrom = filters.dateFrom;
     if (filters.dateTo) params.dateTo = filters.dateTo;
     if (filters.search) params.search = filters.search;

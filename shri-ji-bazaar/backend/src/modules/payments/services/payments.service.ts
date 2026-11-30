@@ -631,8 +631,26 @@ export class PaymentsService {
       const list = methods.split(',').map((m) => m.trim()).filter(Boolean);
       if (list.length) query = query.in('method', list);
     }
-    if (search) {
-      query = query.or(`reference_id.ilike.%${search}%,user_id.ilike.%${search}%`);
+    if (search?.trim()) {
+      const term = search.trim();
+      // Search user names and mobile numbers through the users table, then
+      // constrain payment rows by those user IDs. This avoids trying to
+      // search joined fields inside the payments table.
+      const [nameMatches, mobileMatches] = await Promise.all([
+        supabase.from('users').select('id').ilike('name', `%${term}%`).limit(500),
+        supabase.from('users').select('id').ilike('mobile', `%${term}%`).limit(500),
+      ]);
+      const matchingUserIds = Array.from(new Set([
+        ...(nameMatches.data || []).map((u: any) => u.id),
+        ...(mobileMatches.data || []).map((u: any) => u.id),
+      ]));
+
+      if (matchingUserIds.length) {
+        query = query.in('user_id', matchingUserIds);
+      } else {
+        // No user matched, so search payment/gateway references instead.
+        query = query.ilike('reference_id', `%${term}%`);
+      }
     }
 
     const { data, count } = await query.order('created_at', { ascending: false }).range(from, to);
