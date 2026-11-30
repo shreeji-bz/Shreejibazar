@@ -252,7 +252,7 @@ class PlayGameController extends ChangeNotifier {
   /// Each line remains a Crossing wager in the database and user/admin history.
   bool addCrossingDigits(String digits, int pointsStaked) {
     final normalized = digits.trim();
-    if (!RegExp(r'^\d{2,6}$').hasMatch(normalized) ||
+    if (!RegExp(r'^\d{2,5}$').hasMatch(normalized) ||
         pointsStaked < config.minStake ||
         pointsStaked > config.maxStake) {
       return false;

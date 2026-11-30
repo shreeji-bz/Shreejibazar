@@ -643,7 +643,7 @@ class _CrossingPanel extends StatelessWidget {
   void _save(BuildContext context) {
     final digit = digitController.text.trim();
     final amt = int.tryParse(amountController.text.trim());
-    if (!RegExp(r'^\d{2,6}$').hasMatch(digit) || amt == null) return;
+    if (!RegExp(r'^\d{2,5}$').hasMatch(digit) || amt == null) return;
     if (amt < controller.config.minStake || amt > controller.config.maxStake) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Stake must be between ₹${controller.config.minStake} and ₹${controller.config.maxStake}.'), backgroundColor: AppColors.error),
@@ -660,12 +660,12 @@ class _CrossingPanel extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([digitController, amountController]),
       builder: (context, _) {
-        final canSave = RegExp(r'^\d{2,6}$').hasMatch(digitController.text.trim());
+        final canSave = RegExp(r'^\d{2,5}$').hasMatch(digitController.text.trim());
         final amount = int.tryParse(amountController.text.trim());
         final validStake = amount != null && amount >= controller.config.minStake && amount <= controller.config.maxStake;
         return Column(
           children: [
-            _field(digitController, 'Enter 2–6 digits to cross', digits: true),
+            _field(digitController, 'Enter 2–5 digits to cross', digits: true, maxLength: 5),
             const SizedBox(height: 10),
             _field(amountController, 'Amount', digits: true),
             const SizedBox(height: 6),
@@ -691,13 +691,15 @@ class _CrossingPanel extends StatelessWidget {
     );
   }
 
-  Widget _field(TextEditingController c, String label, {bool digits = false}) {
+  Widget _field(TextEditingController c, String label, {bool digits = false, int? maxLength}) {
     return TextField(
       controller: c,
       keyboardType: digits ? TextInputType.number : TextInputType.text,
+      maxLength: maxLength,
       style: AppTextStyles.cardTitle.copyWith(color: AppColors.textPrimary),
       decoration: InputDecoration(
         labelText: label,
+        counterText: maxLength == null ? null : '',
         labelStyle: TextStyle(color: AppColors.textSecondary),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: const OutlineInputBorder(),

@@ -147,6 +147,7 @@ class ShriJiBazaarApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => SupportController(
             GetTickets(SupportRepository(SupportDatasource())),
+            CreateTicket(SupportRepository(SupportDatasource())),
           ),
         ),
         ChangeNotifierProvider(
