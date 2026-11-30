@@ -6,17 +6,12 @@ interface Activity {
   id: string;
   userId: string;
   userName?: string;
+  userMobile?: string;
   activityType: string;
   description: string;
   pointsChange: number;
   gameName?: string;
   createdAt: string;
-}
-
-interface ActivityResponse {
-  success: boolean;
-  data: Activity[];
-  meta?: { total?: number; page?: number; totalPages?: number };
 }
 
 export const ActivitiesPage = () => {
@@ -32,9 +27,24 @@ export const ActivitiesPage = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await get<ActivityResponse>('/v1/admin/activities', { page, limit: 100 });
+      const response: any = await get('/v1/admin/wagers', {
+        page,
+        limit: 100,
+        search: searchUserId.trim() || undefined,
+        playType: filterType.trim() || undefined,
+      });
       if (response.success) {
-        setActivities(response.data);
+        setActivities((response.data || []).map((wager: any) => ({
+          id: wager.id,
+          userId: wager.userId,
+          userName: wager.userName,
+          userMobile: wager.userMobile,
+          activityType: wager.playType,
+          description: `${wager.selection} · Round ${wager.roundNumber || '—'} · ${wager.status}`,
+          pointsChange: -Number(wager.stake || 0),
+          gameName: wager.gameName,
+          createdAt: wager.createdAt,
+        })));
         setTotalPages(response.meta?.totalPages || 1);
       }
     } catch (e: any) {
@@ -45,14 +55,9 @@ export const ActivitiesPage = () => {
   };
 
   useEffect(() => {
-    void loadActivities();
-  }, [page]);
-
-  const filteredActivities = activities.filter((activity) => {
-    const matchesUserId = !searchUserId || activity.userId.toLowerCase().includes(searchUserId.toLowerCase());
-    const matchesType = !filterType || activity.activityType.toLowerCase().includes(filterType.toLowerCase());
-    return matchesUserId && matchesType;
-  });
+    const timer = window.setTimeout(() => { void loadActivities(); }, 250);
+    return () => window.clearTimeout(timer);
+  }, [page, searchUserId, filterType]);
 
   const formatDate = (dateStr: string) =>
     new Date(dateStr).toLocaleDateString('en-IN', {
@@ -84,7 +89,7 @@ export const ActivitiesPage = () => {
     <div className="min-h-screen bg-background">
       <div className="p-6">
         <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold text-text-primary">User Activities</h1>
+          <h1 className="text-2xl font-bold text-text-primary">User Play Activity</h1>
         </div>
 
         {error && (
@@ -100,16 +105,16 @@ export const ActivitiesPage = () => {
               <input
                 type="text"
                 value={searchUserId}
-                onChange={(e) => setSearchUserId(e.target.value)}
-                placeholder="Search by user ID..."
+                onChange={(e) => { setSearchUserId(e.target.value); setPage(1); }}
+                placeholder="Search by user name, mobile, ID, or selection..."
                 className="w-full pl-9 pr-4 py-2 bg-card-secondary border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-gold"
               />
             </div>
             <input
               type="text"
               value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
-              placeholder="Filter by activity type..."
+              onChange={(e) => { setFilterType(e.target.value); setPage(1); }}
+              placeholder="Filter by play type (e.g. jodi)..."
               className="min-w-[200px] px-4 py-2 bg-card-secondary border border-border rounded-lg text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-gold"
             />
             <button
@@ -125,9 +130,9 @@ export const ActivitiesPage = () => {
               <Loader2 className="w-8 h-8 text-text-muted animate-spin" />
               <span className="ml-3 text-text-muted">Loading activities...</span>
             </div>
-          ) : filteredActivities.length === 0 ? (
+          ) : activities.length === 0 ? (
             <div className="text-center py-16 text-text-muted">
-              {activities.length === 0 ? 'No activities found' : 'No activities match your filters'}
+              No plays found for these filters
             </div>
           ) : (
             <>
@@ -144,11 +149,12 @@ export const ActivitiesPage = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
-                    {filteredActivities.map((activity) => (
+                    {activities.map((activity) => (
                       <tr key={activity.id} className="hover:bg-card-secondary">
                         <td className="px-4 py-3">
                           <div>
                             <div className="font-medium text-text-primary">{activity.userName || 'User'}</div>
+                            <div className="text-xs text-text-muted">{activity.userMobile || '—'}</div>
                             <div className="text-xs text-text-muted font-mono">{activity.userId}</div>
                           </div>
                         </td>
@@ -175,7 +181,7 @@ export const ActivitiesPage = () => {
 
               <div className="flex items-center justify-between mt-4 pt-4 border-t border-border text-sm text-text-muted">
                 <span>
-                  Showing {filteredActivities.length} of {activities.length} activities
+                  Showing {activities.length} plays
                 </span>
               </div>
               {totalPages > 1 && (

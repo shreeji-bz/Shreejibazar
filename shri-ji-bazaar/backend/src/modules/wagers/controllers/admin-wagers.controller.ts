@@ -14,6 +14,7 @@ export class AdminWagersController {
       if (req.query.status) filters.status = req.query.status as string;
       if (req.query.gameId) filters.gameId = req.query.gameId as string;
       if (req.query.roundId) filters.roundId = req.query.roundId as string;
+      if (req.query.playType) filters.playType = req.query.playType as string;
       if (req.query.search) filters.search = req.query.search as string;
 
       let query = supabase
@@ -23,6 +24,7 @@ export class AdminWagersController {
       if (filters.status) query = query.eq('status', filters.status);
       if (filters.gameId) query = query.eq('game_id', filters.gameId);
       if (filters.roundId) query = query.eq('round_id', filters.roundId);
+      if (filters.playType) query = query.eq('play_type', filters.playType);
       if (filters.search) {
         const search = String(filters.search).trim().replace(/[%,()]/g, '');
         if (search) {
