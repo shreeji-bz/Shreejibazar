@@ -237,19 +237,30 @@ export class RoundsService {
     return this.roundsRepo.updateRound(id, data);
   }
 
-  async createRound(data: { gameId: string; startTime: string; endTime: string }) {
-    const game = await supabase.from('games').select('result_time').eq('id', data.gameId).single();
-    if (!game.data) throw new Error('Game not found');
+  async createRound(data: { gameId: string; date?: string }) {
+    if (!data.gameId) throw new Error('Game is required');
+    const { data: game, error } = await supabase.from('games')
+      .select('opening_time, closing_time, result_time').eq('id', data.gameId).single();
+    if (error || !game) throw new Error('Game not found');
 
-    const roundNumber = Date.now();
+    const date = data.date || new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(new Date());
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('A valid market date is required');
+    const opening = this.parseScheduleMinutes(game.opening_time);
+    const closing = this.parseScheduleMinutes(game.closing_time);
+    if (opening == null || closing == null || opening === closing) throw new Error('Configure valid opening and closing times on the game first');
+    const startTime = this.scheduleTimestamp(date, opening);
+    const endTime = this.scheduleTimestamp(opening > closing ? this.shiftDate(date, 1) : date, closing);
+    const existing = await this.roundsRepo.findByGameAndStart(data.gameId, startTime);
+    if (existing) return existing;
 
     return this.roundsRepo.create({
       gameId: data.gameId,
-      roundNumber,
-      startTime: data.startTime,
-      endTime: data.endTime,
-      resultTime: game.data.result_time,
-      status: 'pending',
+      roundNumber: new Date(startTime).getTime(),
+      startTime,
+      endTime,
+      status: 'open',
     });
   }
 }

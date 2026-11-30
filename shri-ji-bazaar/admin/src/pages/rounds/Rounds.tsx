@@ -27,7 +27,7 @@ export const Rounds = () => {
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [saveModalRound, setSaveModalRound] = useState<Round | null>(null);
   const [saveModalValue, setSaveModalValue] = useState('');
-  const [roundDate, setRoundDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [roundDate, setRoundDate] = useState(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()));
 
 
   useEffect(() => {
@@ -45,14 +45,14 @@ export const Rounds = () => {
     }
     setLoading(true);
     setError(null);
-    getRounds({ gameId: selectedGameId })
+    getRounds({ gameId: selectedGameId, date: roundDate })
       .then((data: any) => {
         if (data.success) setRounds(data.data);
         else setError(data.message || 'Failed to load rounds');
       })
       .catch(() => setError('Failed to load rounds'))
       .finally(() => setLoading(false));
-  }, [selectedGameId]);
+  }, [selectedGameId, roundDate]);
 
   const handleCloseRound = async (round: Round) => {
     if (round.status !== 'open') return;
@@ -160,16 +160,16 @@ export const Rounds = () => {
           )}
         </div>
 
-        <Table headers={['Game', 'Round', 'Start Time', 'End Time', 'Status', 'Result', 'Actions']}>
+        <Table headers={['Game', 'Market Date', 'Status', 'Result', 'Actions']}>
           {loading ? (
             <TableRow>
-              <TableCell colSpan={7}>
+              <TableCell colSpan={5}>
                 <div className="text-center py-8 text-text-muted">Loading rounds...</div>
               </TableCell>
             </TableRow>
           ) : rounds.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={7}>
+              <TableCell colSpan={5}>
                 <div className="text-center py-8 text-text-muted">
                   {selectedGameId ? 'No rounds found for this game' : 'Select a game to view rounds'}
                 </div>
@@ -179,9 +179,7 @@ export const Rounds = () => {
             rounds.map((r) => (
               <TableRow key={r.id}>
                 <TableCell className="font-medium text-text-primary">{r.gameName}</TableCell>
-                <TableCell>#{String(r.roundNumber).padStart(3, '0')}</TableCell>
-                <TableCell>{new Date(r.startTime).toLocaleString('en-IN')}</TableCell>
-                <TableCell>{new Date(r.endTime).toLocaleString('en-IN')}</TableCell>
+                <TableCell>{new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium' }).format(new Date(r.startTime))}</TableCell>
                 <TableCell>
                   <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[r.status]?.bg ?? 'bg-text-muted/15'} ${STATUS_COLORS[r.status]?.text ?? 'text-text-muted'}`}>
                     {r.status.replace('_', ' ')}

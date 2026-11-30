@@ -2,6 +2,13 @@ import { RoundEntity } from '../entities/round.entity';
 import { supabase } from '../../../config/database.config';
 
 export class RoundsRepository {
+  async findByGameAndStart(gameId: string, startTime: string): Promise<RoundEntity | null> {
+    const { data, error } = await supabase.from('rounds').select('*')
+      .eq('game_id', gameId).eq('start_time', startTime).maybeSingle();
+    if (error) throw new Error(error.message);
+    return data ? this.mapRow(data) : null;
+  }
+
   async findById(id: string): Promise<RoundEntity | null> {
     const { data } = await supabase.from('rounds').select('*').eq('id', id).single();
     return data ? this.mapRow(data) : null;

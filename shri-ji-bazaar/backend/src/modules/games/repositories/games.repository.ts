@@ -234,7 +234,7 @@ export class GameRepository {
         key: `play_config.${slug}`,
         value: typeof config === 'string' ? config : JSON.stringify(config),
         updated_at: new Date().toISOString(),
-      });
+      }, { onConflict: 'key' });
     if (error) throw new Error(error.message);
     return { slug, config };
   }
