@@ -3,9 +3,49 @@ import { Loader2, SlidersHorizontal } from 'lucide-react';
 import { gameratesService, type PlayConfig } from '../../services/gamerates.service';
 import { Button } from '../../components/common/Button';
 
+const PLAY_RATES = [
+  ['single', 'Andar'],
+  ['bahar', 'Bahar'],
+  ['jodi', 'Jodi'],
+  ['double', 'Double'],
+  ['panel', 'Panel'],
+  ['crossing', 'Crossing'],
+  ['palti', 'Copy Paste'],
+] as const;
+
+interface RateDraft {
+  minStake: string;
+  maxStake: string;
+  multipliers: Record<string, string>;
+}
+
+const DEFAULT_MULTIPLIERS: Record<string, number> = {
+  single: 9,
+  bahar: 9,
+  jodi: 96,
+  double: 18,
+  panel: 150,
+  crossing: 9,
+  palti: 90,
+};
+
+function createDraft(config: Record<string, any> | null): RateDraft {
+  const savedRates = config?.multipliers ?? config?.payoutMultipliers ?? config?.rates ?? {};
+  const multipliers: Record<string, string> = {};
+  for (const [type] of PLAY_RATES) {
+    const saved = savedRates[type] ?? config?.[`${type}Multiplier`] ?? config?.[type] ?? DEFAULT_MULTIPLIERS[type];
+    multipliers[type] = String(saved);
+  }
+  return {
+    minStake: String(config?.minStake ?? config?.min_stake ?? 5),
+    maxStake: String(config?.maxStake ?? config?.max_stake ?? 1000),
+    multipliers,
+  };
+}
+
 export const GameRatesPage = () => {
   const [configs, setConfigs] = useState<PlayConfig[]>([]);
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [drafts, setDrafts] = useState<Record<string, RateDraft>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -18,104 +58,93 @@ export const GameRatesPage = () => {
     try {
       const data = await gameratesService.fetchPlayConfigs();
       setConfigs(data);
-      setDrafts(Object.fromEntries(data.map((c) => [c.slug, JSON.stringify(c.config, null, 2)])));
-    } catch (e: any) {
-      setLoadError(e?.message || 'Failed to load play configs');
+      setDrafts(Object.fromEntries(data.map((game) => [game.slug, createDraft(game.config)])));
+    } catch (error: any) {
+      setLoadError(error?.message || 'Failed to load game rates');
       setConfigs([]);
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => {
-    load();
-  }, []);
+  useEffect(() => { void load(); }, []);
 
-  const handleSave = async (slug: string) => {
-    const draft = drafts[slug];
-    let parsed: Record<string, any>;
-    try {
-      parsed = JSON.parse(draft);
-    } catch (e: any) {
-      setErrors((prev) => ({ ...prev, [slug]: `Invalid JSON: ${e.message}` }));
-      setSavedSlug(null);
+  const updateDraft = (slug: string, update: Partial<RateDraft>) => {
+    setDrafts((current) => ({ ...current, [slug]: { ...current[slug], ...update } }));
+    setSavedSlug(null);
+    setErrors((current) => ({ ...current, [slug]: '' }));
+  };
+
+  const handleSave = async (game: PlayConfig) => {
+    const draft = drafts[game.slug];
+    const minimum = Number(draft?.minStake);
+    const maximum = Number(draft?.maxStake);
+    const multipliers = Object.fromEntries(Object.entries(draft?.multipliers || {}).map(([type, value]) => [type, Number(value)]));
+    if (!Number.isInteger(minimum) || minimum < 1 || !Number.isInteger(maximum) || maximum < minimum) {
+      setErrors((current) => ({ ...current, [game.slug]: 'Enter a valid minimum and maximum bet.' }));
       return;
     }
-    setSavingSlug(slug);
-    setErrors((prev) => ({ ...prev, [slug]: '' }));
+    if (Object.values(multipliers).some((rate) => !Number.isFinite(rate) || rate <= 0)) {
+      setErrors((current) => ({ ...current, [game.slug]: 'Every payout rate must be greater than zero.' }));
+      return;
+    }
+
+    setSavingSlug(game.slug);
+    setErrors((current) => ({ ...current, [game.slug]: '' }));
     setSavedSlug(null);
     try {
-      await gameratesService.savePlayConfig(slug, parsed);
-      setDrafts((prev) => ({ ...prev, [slug]: JSON.stringify(parsed, null, 2) }));
-      setSavedSlug(slug);
-    } catch (e: any) {
-      setErrors((prev) => ({ ...prev, [slug]: e?.message || 'Failed to save config' }));
+      const config = { ...(game.config || {}), minStake: minimum, maxStake: maximum, multipliers };
+      await gameratesService.savePlayConfig(game.slug, config);
+      setConfigs((current) => current.map((item) => item.slug === game.slug ? { ...item, config } : item));
+      setSavedSlug(game.slug);
+    } catch (error: any) {
+      setErrors((current) => ({ ...current, [game.slug]: error?.message || 'Failed to save rates' }));
     } finally {
       setSavingSlug(null);
     }
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-16">
-        <Loader2 className="w-8 h-8 animate-spin text-gold-bright" />
-        <span className="ml-3 text-text-secondary">Loading game rates...</span>
-      </div>
-    );
+    return <div className="flex items-center justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-gold-bright" /><span className="ml-3 text-text-secondary">Loading game rates...</span></div>;
   }
 
   if (loadError) {
-    return (
-      <div>
-        <div className="flex items-center gap-2 mb-6">
-          <SlidersHorizontal size={22} className="text-gold-bright" />
-          <h1 className="text-2xl font-bold text-text-primary">Games Rate</h1>
-        </div>
-        <div className="p-4 rounded-lg bg-error/10 border border-error text-error text-sm">{loadError}</div>
-      </div>
-    );
+    return <div><h1 className="mb-6 text-2xl font-bold text-text-primary">Games Rate</h1><div className="rounded-lg border border-error bg-error/10 p-4 text-sm text-error">{loadError}</div></div>;
   }
 
   return (
     <div>
-      <div className="flex items-center gap-2 mb-2">
-        <SlidersHorizontal size={22} className="text-gold-bright" />
-        <h1 className="text-2xl font-bold text-text-primary">Games Rate</h1>
-      </div>
-      <p className="text-sm text-text-muted mb-6">Rates drive per-game payout multipliers.</p>
-
-      {configs.length === 0 ? (
-        <div className="bg-card border border-border rounded-xl p-5 text-center py-12 text-text-muted">No games with play configs found</div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {configs.map((c) => {
-            const err = errors[c.slug] ?? '';
-            const dirty = (drafts[c.slug] ?? '') !== JSON.stringify(c.config, null, 2);
+      <div className="mb-2 flex items-center gap-2"><SlidersHorizontal size={22} className="text-gold-bright" /><h1 className="text-2xl font-bold text-text-primary">Games Rate</h1></div>
+      <p className="mb-6 text-sm text-text-muted">Set the minimum bet and the payout for each ₹1 staked on a winning selection.</p>
+      {configs.length === 0 ? <div className="rounded-xl border border-border bg-card p-5 py-12 text-center text-text-muted">No games found</div> : (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {configs.map((game) => {
+            const draft = drafts[game.slug] || createDraft(game.config);
+            const error = errors[game.slug] || '';
             return (
-              <div key={c.slug} className="bg-card border border-border rounded-xl p-5">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-lg font-semibold text-text-primary">{c.name}</h3>
-                  <span className="text-xs text-text-muted">{c.slug}</span>
+              <section key={game.slug} className="rounded-xl border border-border bg-card p-5">
+                <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-semibold text-text-primary">{game.name}</h2><span className="text-xs text-text-muted">{game.slug}</span></div>
+                <div className="mb-4 grid grid-cols-2 gap-3">
+                  {([['minStake', 'Minimum bet'], ['maxStake', 'Maximum bet']] as const).map(([key, label]) => (
+                    <label key={key} className="text-sm text-text-secondary">{label} (₹)
+                      <input type="number" min="1" step="1" value={draft[key]} onChange={(event) => updateDraft(game.slug, { [key]: event.target.value })}
+                        className="mt-1 w-full rounded-lg border border-border bg-card-secondary px-3 py-2 text-text-primary" />
+                    </label>
+                  ))}
                 </div>
-                <textarea
-                  value={drafts[c.slug] ?? ''}
-                  onChange={(e) => setDrafts((prev) => ({ ...prev, [c.slug]: e.target.value }))}
-                  rows={8}
-                  spellCheck={false}
-                  className={`w-full px-3 py-2 bg-card-secondary border rounded-lg text-sm font-mono text-text-primary focus:outline-none resize-y ${
-                    err ? 'border-error' : 'border-border focus:border-gold'
-                  }`}
-                />
-                {err && <p className="mt-2 text-xs text-error">{err}</p>}
-                {savedSlug === c.slug && !dirty && (
-                  <p className="mt-2 text-xs text-success">Saved.</p>
-                )}
-                <div className="mt-3 flex justify-end">
-                  <Button onClick={() => handleSave(c.slug)} disabled={savingSlug === c.slug}>
-                    {savingSlug === c.slug ? 'Saving...' : 'Save'}
-                  </Button>
+                <h3 className="mb-2 text-sm font-semibold text-text-primary">Payout for each ₹1 bet</h3>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {PLAY_RATES.map(([type, label]) => (
+                    <label key={type} className="text-sm text-text-secondary">{label} (₹)
+                      <input type="number" min="0.01" step="0.01" value={draft.multipliers[type]} onChange={(event) => updateDraft(game.slug, { multipliers: { ...draft.multipliers, [type]: event.target.value } })}
+                        className="mt-1 w-full rounded-lg border border-border bg-card-secondary px-3 py-2 text-text-primary" />
+                    </label>
+                  ))}
                 </div>
-              </div>
+                {error && <p className="mt-3 text-sm text-error">{error}</p>}
+                {savedSlug === game.slug && <p className="mt-3 text-sm text-success">Rates saved. New bets will use these values.</p>}
+                <div className="mt-4 flex justify-end"><Button onClick={() => void handleSave(game)} disabled={savingSlug === game.slug}>{savingSlug === game.slug ? 'Saving...' : 'Save rates'}</Button></div>
+              </section>
             );
           })}
         </div>

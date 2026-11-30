@@ -18,7 +18,17 @@ export class PaymentsController {
     this.router.get('/history', this.getHistory.bind(this));
     this.router.get('/pending/deposits', this.getPendingDeposits.bind(this));
     this.router.get('/pending/withdrawals', this.getPendingWithdrawals.bind(this));
+    this.router.get('/withdrawal-config', async (_req: Request, res: Response) => {
+      try { res.json({ success: true, data: await this.paymentsService.getWithdrawalConfig() }); }
+      catch { res.status(503).json({ success: false, message: 'Withdrawal settings unavailable' }); }
+    });
     this.router.get('/:id', this.getById.bind(this));
+    this.router.post('/imb/:id/verify', async (req: Request, res: Response) => {
+      try {
+        const status = await this.paymentsService.reconcileGatewayDeposit(req.user!.id, req.params.id);
+        res.json({success: true, data: {status}});
+      } catch (error) { res.status(400).json({success: false, message: (error as Error).message}); }
+    });
     this.router.post('/imb/create-order', this.createImbOrder.bind(this));
   }
 
@@ -194,7 +204,7 @@ export class PaymentsController {
         return;
       }
 
-      if (!amount || amount <= 0) {
+      if (!Number.isSafeInteger(amount) || amount < 20) {
         res.status(400).json({ success: false, message: 'Valid amount is required' });
         return;
       }
@@ -234,74 +244,7 @@ export class PaymentsController {
 
   // IMB Payment Gateway: Browser callback (redirect after payment)
   async imbCallback(req: Request, res: Response) {
-    const { order_id, status, transaction_id } = req.query;
-
-    console.log(`IMB callback received: order=${order_id}, status=${status}, txn=${transaction_id}`);
-
-    // Return an HTML page that will be shown in the WebView
-    const isSuccess = status === 'success' || status === 'completed';
-    const title = isSuccess ? 'Payment Successful' : 'Payment Failed';
-    const message = isSuccess
-      ? 'Your IMPS payment has been received. Crediting your wallet...'
-      : 'Your IMPS payment could not be processed. Please try again.';
-    const color = isSuccess ? '#25C85A' : '#E53935';
-
-    res.send(`<!DOCTYPE html>
-<html>
-<head>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${title}</title>
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      margin: 0;
-      background: #120C05;
-      color: white;
-    }
-    .container {
-      text-align: center;
-      padding: 40px;
-    }
-    .icon {
-      font-size: 64px;
-      margin-bottom: 20px;
-    }
-    h1 {
-      font-size: 24px;
-      margin-bottom: 12px;
-      color: ${color};
-    }
-    p {
-      font-size: 16px;
-      color: #aaa;
-      margin-bottom: 24px;
-    }
-    .order-id {
-      font-size: 12px;
-      color: #666;
-      word-break: break-all;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="icon">${isSuccess ? '✅' : '❌'}</div>
-    <h1>${title}</h1>
-    <p>${message}</p>
-    <div class="order-id">Order: ${order_id}</div>
-  </div>
-  <script>
-    // Store result in localStorage so Flutter can poll for it
-    localStorage.setItem('imb_payment_status', '${isSuccess ? 'success' : 'failed'}');
-    localStorage.setItem('imb_order_id', '${order_id}');
-    localStorage.setItem('imb_transaction_id', '${transaction_id || ''}');
-  </script>
-</body>
-</html>`);
+    res.type('html').send('<meta name="viewport" content="width=device-width,initial-scale=1"><h2>Checking payment</h2><p>Your wallet updates after gateway confirmation. You can check the deposit in payment history.</p>');
   }
 
   // IMB Payment Gateway: Webhook for server-to-server payment notifications
@@ -361,7 +304,7 @@ export class PaymentsController {
         return;
       }
 
-      if (Number(verified.amount) !== Number(payment.amount) || Number(payload.amount) !== Number(payment.amount)) {
+      if (Number(verified.amount) !== Number(payment.amount)) {
         console.error(`IMB amount mismatch for payment ${payment.id}: order=${payment.amount}, callback=${payload.amount}, verified=${verified.amount}`);
         res.status(400).json({ success: false, message: 'Gateway payment amount mismatch' });
         return;

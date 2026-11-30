@@ -7,15 +7,16 @@
  * stay in sync with `PLAY_TYPES` below.
  */
 
-export type PlayType = 'single' | 'jodi' | 'double' | 'panel' | 'crossing' | 'palti';
+export type PlayType = 'single' | 'jodi' | 'double' | 'panel' | 'crossing' | 'palti' | 'bahar';
 
-export const PLAY_TYPES: PlayType[] = ['single', 'jodi', 'double', 'panel', 'crossing', 'palti'];
+export const PLAY_TYPES: PlayType[] = ['single', 'jodi', 'double', 'panel', 'crossing', 'palti', 'bahar'];
 
 /** Payout multiplier per play type (stake * multiplier = payout on a win). */
 export const PLAY_TYPE_MULTIPLIERS: Record<PlayType, number> = {
   single: 9,
+  bahar: 9,
   double: 18,
-  jodi: 90,
+  jodi: 96,
   panel: 150,
   crossing: 9,
   palti: 90,
@@ -62,7 +63,8 @@ export function isWinner(
   playType: PlayType,
   selection: string,
   resultText: string,
-  withPalti: boolean = false
+  withPalti: boolean = false,
+  position?: string | null
 ): boolean {
   const sel = selection.trim();
   if (!sel) return false;
@@ -70,7 +72,10 @@ export function isWinner(
   if (!result) return false;
 
   switch (playType) {
+    case 'bahar':
     case 'single':
+      if (position) return sel === (position === 'first' ? result[0] : result[result.length - 1]);
+      if (playType === 'bahar') return false;
       // One digit: it must appear in the result.
       return sel.length === 1 && result.includes(sel);
 
@@ -118,6 +123,7 @@ export function assertSelectionValid(playType: PlayType, selection: string): voi
   if (!/^[0-9]+$/.test(sel)) throw new Error('Selection must be numeric');
 
   switch (playType) {
+    case 'bahar':
     case 'single':
       if (sel.length !== 1) throw new Error('Single requires one digit (0-9)');
       break;

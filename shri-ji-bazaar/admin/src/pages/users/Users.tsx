@@ -1,3 +1,4 @@
+import { post } from '../../services/api';
 import { useCallback, useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import { getUsers, updateUserStatus } from '../../services/authService';
@@ -14,6 +15,12 @@ export const Users = () => {
   const [error, setError] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
+  const [entry, setEntry] = useState<{user: User; requestId: string} | null>(null);
+  const [kind, setKind] = useState('deposit');
+  const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
   const loadUsers = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -46,6 +53,24 @@ export const Users = () => {
   return (
     <div>
       <h1 className="text-2xl font-bold text-text-primary mb-6">Users</h1>
+      {message && <p role="status">{message}</p>}
+      {entry && <form className="space-y-3 p-4" onSubmit={async e => {
+        e.preventDefault();
+        if (busy) return;
+        setBusy(true); setError(null);
+        try {
+          await post('/v1/admin/payments/wallet-entry', { userId: entry.user.id, requestId: entry.requestId, amount: Number(amount), kind, reason });
+          setMessage(`Recorded ₹${amount} ${kind} for ${entry.user.name}.`); setEntry(null);
+        } catch (err) { setError(String(err)); } finally { setBusy(false); }
+      }}>
+        <fieldset disabled={busy} className="space-y-2">
+          <legend>Record wallet payment for {entry.user.name} ({entry.user.mobile})</legend>
+          <select value={kind} onChange={e => setKind(e.target.value)}><option value="deposit">Deposit</option><option value="withdrawal">Withdrawal already paid manually</option></select>
+          <Input label="Amount (₹)" required type="number" min="1" step="1" value={amount} onChange={e => setAmount(e.target.value)} />
+          <Input label="Reason or payment reference" required value={reason} onChange={e => setReason(e.target.value)} />
+          <Button type="submit">Record {kind}</Button> <Button type="button" onClick={() => setEntry(null)}>Cancel</Button>
+        </fieldset>
+      </form>}
       {error && <div className="mb-4 rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error">{error}</div>}
       <div className="bg-card border border-border rounded-xl p-5">
         <form onSubmit={(e) => { e.preventDefault(); void loadUsers(); }} className="flex gap-3 mb-4">
@@ -66,6 +91,7 @@ export const Users = () => {
               <TableCell><span className={`px-2 py-0.5 rounded text-xs ${user.status === 'active' ? 'bg-success/15 text-success' : 'bg-error/15 text-error'}`}>{user.status}</span></TableCell>
               <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>
               <TableCell>
+                <Button disabled={!!entry} onClick={() => { setKind('deposit'); setAmount(''); setReason(''); setMessage(''); setEntry({user, requestId: crypto.randomUUID()}); }}>Wallet payment</Button>
                 <select value={user.status} disabled={updatingId === user.id} onChange={(e) => handleStatusChange(user.id, e.target.value)} className="bg-card-secondary border border-border rounded px-2 py-1 text-xs text-text-secondary focus:outline-none focus:border-gold disabled:opacity-50">
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>

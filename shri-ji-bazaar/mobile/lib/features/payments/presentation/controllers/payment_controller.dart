@@ -44,7 +44,7 @@ class PaymentController extends ChangeNotifier {
   double _maxWithdrawal = 50000;
 
   // ---- Admin-approved withdrawal config (server-driven, NOT hardcoded) ----
-  int _minWithdrawal = 100;
+  int _minWithdrawal = 480;
   int _adminTimeoutHours = 24;
   int _pendingNoticeDelayMs = 3500;
   String _msgPending = 'Your withdrawal request has been sent. It is pending admin approval. Your money is safe in your wallet.';
@@ -166,7 +166,7 @@ class PaymentController extends ChangeNotifier {
   Future<void> loadWithdrawalConfig() async {
     try {
       final cfg = await getWithdrawalConfig();
-      _minWithdrawal = int.tryParse((cfg['minAmount'] ?? 100).toString()) ?? 100;
+      _minWithdrawal = int.tryParse((cfg['minAmount'] ?? 480).toString()) ?? 480;
       _adminTimeoutHours = int.tryParse((cfg['adminTimeoutHours'] ?? 24).toString()) ?? 24;
       _pendingNoticeDelayMs =
           int.tryParse((cfg['pendingNoticeDelayMs'] ?? 3500).toString()) ?? 3500;

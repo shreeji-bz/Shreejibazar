@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { supabase } from '../../../config/database.config';
+import { notificationDelivery } from '../services/notification-delivery.service';
 
 export class NotificationsController {
   private isAdmin: boolean;
@@ -20,7 +21,8 @@ export class NotificationsController {
       this.router.patch('/:id/read', this.markAsRead.bind(this));
       this.router.patch('/mark-all-read', this.markAllAsRead.bind(this));
       this.router.patch('/read-all', this.markAllAsRead.bind(this));
-      this.router.post('/send', this.sendNotification.bind(this));
+      this.router.post('/devices', this.registerDevice.bind(this));
+      this.router.delete('/devices', this.unregisterDevice.bind(this));
     }
   }
 
@@ -149,36 +151,45 @@ export class NotificationsController {
   async sendNotification(req: Request, res: Response) {
     try {
       const { title, message, type, target, userIds } = req.body;
-
-      // Live notifications.user_id is NOT NULL and there is no `data` column.
-      // A broadcast therefore fans out to every user; no null-user_id row.
-      let targetIds: string[] = userIds && userIds.length ? userIds : [];
-      if (target === 'all') {
-        const { data: allUsers, error: uerr } = await supabase.from('users').select('id');
-        if (uerr) throw new Error(uerr.message);
-        targetIds = (allUsers || []).map((u: any) => u.id);
+      if (typeof title !== 'string' || typeof message !== 'string') {
+        return res.status(400).json({ success: false, message: 'Title and message are required' });
       }
-
-      let sent = 0;
-      for (const uid of targetIds) {
-        const { error } = await supabase.from('notifications').insert({
-          user_id: uid,
-          title,
-          message,
-          type: type || 'info',
-        });
-        if (error) throw new Error(error.message);
-        sent += 1;
+      const selected = target === 'all' ? null : [...new Set(Array.isArray(userIds) ? userIds : [])];
+      if (selected && selected.length === 0) {
+        return res.status(400).json({ success: false, message: 'Select at least one user' });
       }
+      const result = await notificationDelivery.sendToUsers({ title, message, type }, selected);
 
       const { io } = require('../../../config/websocket.config');
       if (io) {
         io.emit('notification:new', { title, message, type });
       }
 
-      res.json({ success: true, message: 'Notification sent', sent });
+      res.json({ success: true, message: 'Notification sent', ...result });
     } catch (error: any) {
       res.status(500).json({ success: false, message: error.message });
+    }
+  }
+
+  async registerDevice(req: Request, res: Response) {
+    try {
+      const userId = req.user?.id;
+      if (!userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+      await notificationDelivery.registerDevice(userId, req.body.token);
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(400).json({ success: false, message: error.message });
+    }
+  }
+
+  async unregisterDevice(req: Request, res: Response) {
+    try {
+      const userId = req.user?.id;
+      if (!userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
+      await notificationDelivery.unregisterDevice(userId, req.body?.token);
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(400).json({ success: false, message: error.message });
     }
   }
 }

@@ -107,17 +107,17 @@ GoRouter createRouter(BuildContext context) {
         builder: (context, state) {
           final extra = state.extra as Map<String, dynamic>? ?? {};
           final paymentUrl = extra['paymentUrl'] as String? ?? '';
-          final orderId = extra['orderId'] as String? ?? '';
+          final depositId = extra['depositId'] as String? ?? '';
           final amount = (extra['amount'] as num?)?.toDouble() ?? 0.0;
 
-          if (paymentUrl.isEmpty || orderId.isEmpty) {
+          if (paymentUrl.isEmpty || depositId.isEmpty) {
             return Scaffold(
               appBar: AppBar(title: const Text('Payment')),
               body: const Center(child: Text('Invalid payment request')),
             );
           }
 
-          return ImbPaymentPage(paymentUrl: paymentUrl, orderId: orderId, amount: amount);
+          return ImbPaymentPage(paymentUrl: paymentUrl, depositId: depositId, amount: amount);
         },
       ),
     ],

@@ -9,6 +9,7 @@ class ResultController extends ChangeNotifier {
   List<ResultEntity> _results = [];
   bool _isLoading = false;
   String? _errorMessage;
+  int _loadRequest = 0;
 
   ResultController(this.getResults);
 
@@ -16,24 +17,29 @@ class ResultController extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  Future<void> loadResults() async {
-    if (_isLoading) return;
-
+  Future<void> loadResults({String? from, String? to}) async {
+    final request = ++_loadRequest;
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
 
     try {
-      final results = await getResults(limit: 100);
-      _results = results;
-      _errorMessage = null;
+      final results = await getResults(limit: 1000, from: from, to: to);
+      if (request == _loadRequest) {
+        _results = results;
+        _errorMessage = null;
+      }
     } catch (e) {
-      _results = [];
-      _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      debugPrint('Failed to load results: $_errorMessage');
+      if (request == _loadRequest) {
+        _results = [];
+        _errorMessage = e.toString().replaceFirst('Exception: ', '');
+        debugPrint('Failed to load results: $_errorMessage');
+      }
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      if (request == _loadRequest) {
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 }

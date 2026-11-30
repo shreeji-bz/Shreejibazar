@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../core/network/api_service.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -9,13 +10,13 @@ import '../../../../core/widgets/sidebar_toggle.dart';
 
 class ImbPaymentPage extends StatefulWidget {
   final String paymentUrl;
-  final String orderId;
+  final String depositId;
   final double amount;
 
   const ImbPaymentPage({
     super.key,
     required this.paymentUrl,
-    required this.orderId,
+    required this.depositId,
     required this.amount,
   });
 
@@ -48,23 +49,6 @@ class _ImbPaymentPageState extends State<ImbPaymentPage> {
             }
             _startPollingForResult();
           },
-          onNavigationRequest: (request) {
-            // Fallback: if IMB redirects to callback, detect it from URL params
-            final uri = Uri.tryParse(request.url);
-            if (uri != null && (uri.host.contains('imb') || uri.path.contains('/callback'))) {
-              final status = uri.queryParameters['status'];
-              if (status == 'success' || status == 'completed') {
-                _pollTimer?.cancel();
-                _handlePaymentSuccess();
-                return NavigationDecision.prevent;
-              } else if (status == 'failed') {
-                _pollTimer?.cancel();
-                _handlePaymentFailed();
-                return NavigationDecision.prevent;
-              }
-            }
-            return NavigationDecision.navigate;
-          },
           onWebResourceError: (error) {
             if (mounted && _isLoading) {
               setState(() {
@@ -79,82 +63,32 @@ class _ImbPaymentPageState extends State<ImbPaymentPage> {
   }
 
   void _startPollingForResult() {
-    _pollTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) async {
-      try {
-        final result = await _webViewController.runJavaScriptReturningResult('''
-          (function() {
-            var status = localStorage.getItem('imb_payment_status');
-            var orderId = localStorage.getItem('imb_order_id');
-            if (status && orderId) {
-              return JSON.stringify({status: status, orderId: orderId});
-            }
-            return null;
-          })()
-        ''');
-
-        // WebView wraps JS return in an extra layer; extract the actual string
-        String? jsonStr;
-        if (result is String) {
-          jsonStr = result;
-        }
-
-        if (jsonStr != null && jsonStr != 'null' && jsonStr.isNotEmpty) {
-          jsonStr = jsonStr.trim();
-
-          // Remove the outer quotes WebView adds (e.g. "\"{...}\"" -> "{...}")
-          if ((jsonStr.startsWith('"') && jsonStr.endsWith('"')) ||
-              (jsonStr.startsWith("'") && jsonStr.endsWith("'"))) {
-            jsonStr = jsonStr.substring(1, jsonStr.length - 1);
-          }
-
-          // Unescape the inner content
-          jsonStr = jsonStr.replaceAll(r'\"', '"').replaceAll(r"\'", "'");
-
-          if (jsonStr.contains('"success"') || jsonStr.contains('"completed"')) {
-            timer.cancel();
-            _handlePaymentSuccess();
-          } else if (jsonStr.contains('"failed"')) {
-            timer.cancel();
-            _handlePaymentFailed();
-          }
-        }
-      } catch (e) {
-        // Silently continue polling on transient errors
-      }
-    });
-
-    // Stop polling after 5 minutes
-    Future.delayed(const Duration(minutes: 5), () {
-      _pollTimer?.cancel();
-    });
+    _pollTimer ??= Timer.periodic(const Duration(seconds: 12), (_) => _checkDeposit());
   }
 
-  void _handlePaymentSuccess() {
-    if (!mounted) return;
-
-    setState(() {
-      _isProcessing = true;
-      _error = null;
-    });
-
-    Fluttertoast.showToast(
-      msg: 'Payment successful! Crediting your wallet...',
-      toastLength: Toast.LENGTH_SHORT,
-      backgroundColor: const Color(0xFF25C85A),
-      textColor: Colors.white,
-    );
-
-    // Wait for webhook to process, then refresh history and navigate back
-    Future.delayed(const Duration(seconds: 4), () async {
+  bool _checking = false;
+  Future<void> _checkDeposit() async {
+    if (!mounted || _checking) return;
+    _checking = true;
+    try {
+      final data = await ApiService().post('/payments/imb/${widget.depositId}/verify');
       if (!mounted) return;
-
-      final controller = Provider.of<PaymentController>(context, listen: false);
-      await controller.loadHistory();
-
-      if (mounted) {
+      if (data['status'] == 'completed') {
+        _pollTimer?.cancel();
+        setState(() => _isProcessing = true);
+        await context.read<PaymentController>().loadHistory();
+        if (!mounted) return;
+        Fluttertoast.showToast(msg: 'Payment received. Your wallet has been credited.');
         context.pop(true);
+      } else if (['failed', 'rejected', 'cancelled'].contains(data['status'])) {
+        _pollTimer?.cancel();
+        _handlePaymentFailed();
       }
-    });
+    } catch (_) {
+      // Retry transient network failures on the next poll.
+    } finally {
+      _checking = false;
+    }
   }
 
   void _handlePaymentFailed() {

@@ -30,6 +30,7 @@ export const NotificationsPage = () => {
   const [formTarget, setFormTarget] = useState<NotificationTarget>('all');
   const [formUserIds, setFormUserIds] = useState('');
   const [sendError, setSendError] = useState<string | null>(null);
+  const [sendStatus, setSendStatus] = useState<string | null>(null);
 
   const loadNotifications = async () => {
     setLoading(true);
@@ -63,9 +64,12 @@ export const NotificationsPage = () => {
           .map((id) => id.trim())
           .filter(Boolean);
       }
-      await sendNotification(payload);
+      const result: any = await sendNotification(payload);
       setShowModal(false);
       resetForm();
+      setSendStatus(result.pushConfigured
+        ? `Saved for ${result.inboxSent} users. Sent ${result.pushSent} Android notifications${result.pushFailed ? `, ${result.pushFailed} failed` : ''}${result.pushError ? `. ${result.pushError}` : '.'}`
+        : `Saved for ${result.inboxSent} users. Android push needs Firebase server configuration.`);
       await loadNotifications();
     } catch (e: any) {
       setSendError(e.message || 'Failed to send notification');
@@ -138,6 +142,7 @@ export const NotificationsPage = () => {
   return (
     <div className="min-h-screen bg-background">
       <div className="p-6">
+        {sendStatus && <div className="mb-4 rounded-lg border border-success bg-success/10 p-3 text-sm text-success">{sendStatus}</div>}
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-text-primary">Notifications Management</h1>
           <div className="flex items-center gap-3">

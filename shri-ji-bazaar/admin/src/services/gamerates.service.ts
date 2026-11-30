@@ -3,7 +3,7 @@ import { get, put } from './api';
 export interface PlayConfig {
   slug: string;
   name: string;
-  config: Record<string, any>;
+  config: Record<string, any> | null;
 }
 
 export const gameratesService = {

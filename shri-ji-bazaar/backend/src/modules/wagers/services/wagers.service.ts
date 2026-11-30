@@ -24,10 +24,7 @@ export class WagersService {
   }): Promise<any> {
     // Enforce minimum stake from settings
     const settings = await getSettingsMap();
-    const minStake = parseInt(settings.min_play_points || '0', 10) || 0;
-    if (minStake > 0 && data.pointsStaked < minStake) {
-      throw new Error(`Minimum stake is ${minStake} points`);
-    }
+    const minStake = parseInt(settings.min_play_points || '5', 10) || 5;
 
     // Check for idempotency
     if (data.idempotencyKey) {
@@ -61,8 +58,9 @@ export class WagersService {
     }
     const configuredMin = Number(playConfig?.minStake ?? playConfig?.min_stake);
     const configuredMax = Number(playConfig?.maxStake ?? playConfig?.max_stake);
-    if (Number.isFinite(configuredMin) && configuredMin > 0 && data.pointsStaked < configuredMin) {
-      throw new Error(`Minimum stake for this game is ${configuredMin} points`);
+    const effectiveMin = Number.isFinite(configuredMin) && configuredMin > 0 ? configuredMin : minStake;
+    if (data.pointsStaked < effectiveMin) {
+      throw new Error(`Minimum stake for this game is ₹${effectiveMin}`);
     }
     if (Number.isFinite(configuredMax) && configuredMax > 0 && data.pointsStaked > configuredMax) {
       throw new Error(`Maximum stake for this game is ${configuredMax} points`);
@@ -179,6 +177,9 @@ export class WagersService {
       wagerTypeId: data.wagerTypeId || null,
       playType: data.playType,
       selection: data.selection,
+      harufPosition: ['single', 'bahar'].includes(data.playType)
+        ? ((settings.andar_position === 'last') === (data.playType === 'single') ? 'last' : 'first')
+        : undefined,
       palti: data.palti ?? false,
       pointsStaked: data.pointsStaked,
       potentialPayout,
@@ -270,24 +271,15 @@ export class WagersService {
       throw new Error('Wager has already been settled');
     }
 
-    // Credit winnings to wallet if won
-    if (data.isWinner && data.pointsWon > 0) {
-      await supabase.rpc('credit_wallet_points', {
-        p_user_id: wager.userId,
-        p_amount: data.pointsWon,
-        p_description: `Winnings from wager ${wagerId}`,
-        p_reference_id: wagerId,
-        p_reference_type: 'wager_win',
-      });
-    }
-
-    const settled = await this.wagersRepo.settleWager(
-      wagerId,
-      data.resultText,
-      data.isWinner,
-      data.pointsWon
-    );
-
+    const { error } = await supabase.rpc('settle_cash_wager', {
+      p_id: wagerId,
+      p_result: data.resultText,
+      p_win: data.isWinner,
+      p_amount: data.pointsWon,
+    });
+    if (error) throw new Error(error.message);
+    const settled = await this.wagersRepo.findById(wagerId);
+    if (!settled) throw new Error('Failed to read the settled wager');
     return settled;
   }
 
@@ -376,7 +368,7 @@ export class WagersService {
     const wagers: any[] = [];
 
     for (const wager of activeWagers) {
-      const isWin = isWinner(wager.playType as PlayType, wager.selection, resultText, wager.palti ?? false);
+      const isWin = isWinner(wager.playType as PlayType, wager.selection, resultText, wager.palti ?? false, wager.harufPosition);
       // The accepted wager stores the exact payout calculated from the
       // game's configured rate. Recompute only whether it won; using the
       // global multiplier here would discard the admin rate at settlement.

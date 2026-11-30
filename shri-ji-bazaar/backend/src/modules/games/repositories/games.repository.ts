@@ -86,9 +86,80 @@ export class GameRepository {
     if (data.sortOrder !== undefined) updateData.sort_order = data.sortOrder;
     updateData.updated_at = new Date().toISOString();
 
-    const { data: record } = await supabase.from('games').update(updateData).eq('id', id).select().single();
+    const { data: record, error } = await supabase.from('games').update(updateData).eq('id', id).select().single();
+    if (error) throw new Error(error.message);
     if (!record) throw new Error('Game not found after update');
+    if (data.openingTime !== undefined || data.closingTime !== undefined) {
+      await this.refreshUnbetRoundTimes(id, record.opening_time, record.closing_time);
+    }
     return this.mapRow(record);
+  }
+
+  private async refreshUnbetRoundTimes(gameId: string, openingTime: string, closingTime: string) {
+    const opening = this.parseTime(openingTime);
+    const closing = this.parseTime(closingTime);
+    if (opening == null || closing == null || opening === closing) return;
+    const today = this.istDate(new Date());
+    const yesterday = this.shiftDate(today, -1);
+    const from = new Date(`${yesterday}T00:00:00+05:30`).toISOString();
+    const { data: rounds, error } = await supabase
+      .from('rounds')
+      .select('id,start_time')
+      .eq('game_id', gameId)
+      .in('status', ['open', 'pending'])
+      .gte('start_time', from)
+      .limit(100);
+    if (error) throw new Error(`Game time saved, but scheduled rounds could not be loaded: ${error.message}`);
+    if (!rounds?.length) return;
+
+    const roundIds = rounds.map((round: any) => round.id);
+    const { data: wagers, error: wagerError } = await supabase
+      .from('wagers')
+      .select('round_id')
+      .in('round_id', roundIds);
+    if (wagerError) throw new Error(`Game time saved, but existing wagers could not be checked: ${wagerError.message}`);
+    const roundsWithBets = new Set((wagers || []).map((wager: any) => wager.round_id));
+
+    for (const round of rounds as any[]) {
+      if (roundsWithBets.has(round.id)) continue;
+      const startDate = this.istDate(new Date(round.start_time));
+      const endDate = opening > closing ? this.shiftDate(startDate, 1) : startDate;
+      const start = this.scheduleTimestamp(startDate, opening);
+      const end = this.scheduleTimestamp(endDate, closing);
+      const { error: updateError } = await supabase.from('rounds')
+        .update({ start_time: start, end_time: end, updated_at: new Date().toISOString() })
+        .eq('id', round.id);
+      if (updateError) throw new Error(`Game time saved, but a scheduled round could not be updated: ${updateError.message}`);
+    }
+  }
+
+  private parseTime(value: string): number | null {
+    const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(value || '').trim());
+    if (!match) return null;
+    const hour = Number(match[1]);
+    const minute = Number(match[2]);
+    if (hour > 23 || minute > 59) return null;
+    return hour * 60 + minute;
+  }
+
+  private istDate(date: Date): string {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).formatToParts(date);
+    const part = (type: string) => parts.find((item) => item.type === type)?.value || '';
+    return `${part('year')}-${part('month')}-${part('day')}`;
+  }
+
+  private shiftDate(date: string, days: number): string {
+    const shifted = new Date(`${date}T00:00:00Z`);
+    shifted.setUTCDate(shifted.getUTCDate() + days);
+    return shifted.toISOString().slice(0, 10);
+  }
+
+  private scheduleTimestamp(date: string, minutes: number): string {
+    const hour = Math.floor(minutes / 60).toString().padStart(2, '0');
+    const minute = (minutes % 60).toString().padStart(2, '0');
+    return new Date(`${date}T${hour}:${minute}:00+05:30`).toISOString();
   }
 
   async delete(id: string): Promise<void> {
@@ -144,6 +215,19 @@ export class GameRepository {
   /** Save (upsert) one game's play config (admin "Games Rate" write). */
   async savePlayConfig(slug: string, config: any): Promise<{ slug: string; config: any }> {
     await this.findBySlug(slug); // 404-equivalent: verify the game exists
+    if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('Game rate settings must be an object');
+    const minimum = Number(config.minStake ?? config.min_stake ?? 5);
+    const maximum = Number(config.maxStake ?? config.max_stake ?? 1000);
+    if (!Number.isInteger(minimum) || minimum < 1 || !Number.isInteger(maximum) || maximum < minimum) {
+      throw new Error('Enter a valid minimum and maximum bet');
+    }
+    const rates = config.multipliers ?? config.payoutMultipliers ?? config.rates ?? {};
+    if (!rates || typeof rates !== 'object' || Array.isArray(rates) || Object.entries(rates).some(([type, value]) =>
+      !['single', 'bahar', 'jodi', 'double', 'panel', 'crossing', 'palti'].includes(type) || !Number.isFinite(Number(value)) || Number(value) <= 0
+    )) {
+      throw new Error('Each game payout rate must be a positive number');
+    }
+    config = { ...config, minStake: minimum, maxStake: maximum, multipliers: rates };
     const { error } = await supabase
       .from('settings')
       .upsert({

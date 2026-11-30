@@ -112,3 +112,15 @@ describe('assertSelectionValid', () => {
     expect(PLAY_TYPES).toContain('palti');
   });
 });
+
+describe('Haruf position recorded at placement', () => {
+  it('settles each side using its assigned digit and preserves legacy singles', () => {
+    for (const type of ['single', 'bahar'] as const) {
+      expect(isWinner(type, '4', '42', false, 'first')).toBe(true);
+      expect(isWinner(type, '4', '42', false, 'last')).toBe(false);
+      expect(isWinner(type, '2', '42', false, 'last')).toBe(true);
+      expect(isWinner(type, '0', '07', false, 'first')).toBe(true);
+    }
+    expect(isWinner('single', '2', '42')).toBe(true);
+  });
+});

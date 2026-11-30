@@ -1,145 +1,144 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { BarChart3, Loader2 } from 'lucide-react';
-import { reportsService, type JantriReportRow } from '../../services/reports.service';
+import { useCallback, useEffect, useState } from 'react';
+import { BarChart3, Loader2, RefreshCw } from 'lucide-react';
+import { reportsService, type JantriCell, type JantriData } from '../../services/reports.service';
+import { getGames } from '../../services/authService';
 import { Button } from '../../components/common/Button';
-import { Table, TableRow, TableCell } from '../../components/common/Table';
-import { Input } from '../../components/common/Input';
 
-const toDateInput = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+interface Game { id: string; name: string; }
 
-const lastSevenDays = () => {
-  const to = new Date();
-  const from = new Date();
-  from.setDate(from.getDate() - 6);
-  return { from: toDateInput(from), to: toDateInput(to) };
+const todayInput = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
+const amount = (value: number) => `₹${Number(value || 0).toLocaleString('en-IN')}`;
+
+function NumberGrid({ title, cells, result, columns = 10 }: {
+  title: string; cells: JantriCell[]; result?: string | null; columns?: number;
+}) {
+  return (
+    <section className="bg-card border border-border rounded-xl overflow-hidden">
+      <h2 className="px-4 py-3 bg-card-secondary text-sm font-semibold text-text-primary">{title}</h2>
+      <div className="overflow-x-auto">
+        <div className="grid gap-px bg-border" style={{ minWidth: `${columns * 52}px`, gridTemplateColumns: `repeat(${columns}, minmax(48px, 1fr))` }}>
+          {cells.map((cell) => {
+            const winner = result != null && cell.selection === result;
+            return (
+              <div key={cell.selection} title={`${cell.betCount} bets · Staked ${amount(cell.stake)} · Paid ${amount(cell.payout)}`}
+                className={`min-h-[58px] bg-card p-1.5 text-center ${winner ? 'ring-2 ring-inset ring-gold-bright bg-gold/10' : ''} ${cell.payout > 0 ? 'text-success' : 'text-text-secondary'}`}>
+                <div className={`font-semibold tabular-nums ${winner ? 'text-gold-bright' : 'text-text-primary'}`}>{cell.selection}</div>
+                <div className="text-[10px] tabular-nums">{amount(cell.stake)}</div>
+                {cell.payout > 0 && <div className="text-[10px] font-semibold tabular-nums">Won {amount(cell.payout)}</div>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export const JantriReportPage = () => {
-  const defaults = useMemo(lastSevenDays, []);
-  const [from, setFrom] = useState(defaults.from);
-  const [to, setTo] = useState(defaults.to);
-  const [rows, setRows] = useState<JantriReportRow[]>([]);
+  const [games, setGames] = useState<Game[]>([]);
+  const [gameId, setGameId] = useState('');
+  const [date, setDate] = useState(todayInput);
+  const [report, setReport] = useState<JantriData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
+  const loadGames = useCallback(async () => {
+    try {
+      const response: any = await getGames({ page: 1, limit: 100 });
+      const available = response.data || [];
+      setGames(available);
+      setGameId((current) => current || available[0]?.id || '');
+      if (available.length === 0) setLoading(false);
+    } catch (failure: any) {
+      setError(failure?.message || 'Unable to load markets');
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { void loadGames(); }, [loadGames]);
+
+  const loadReport = useCallback(async () => {
+    if (!gameId || !date) return;
     setLoading(true);
     setError(null);
     try {
-      const data = await reportsService.getJantriReport(from, to);
-      setRows(data);
-    } catch (e: any) {
-      setError(e?.message || 'Failed to load jantri report');
-      setRows([]);
+      setReport(await reportsService.getJantri(gameId, date));
+    } catch (failure: any) {
+      setReport(null);
+      setError(failure?.message || 'Unable to load Jantri');
     } finally {
       setLoading(false);
     }
-  }, [from, to]);
+  }, [date, gameId]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useEffect(() => { void loadReport(); }, [loadReport]);
 
-  const grid = useMemo(() => {
-    const dates = [...new Set(rows.map((r) => r.date))].sort();
-    const games = [...new Map(rows.map((r) => [r.game, r.gameName])).entries()].map(([slug, name]) => ({ slug, name }));
-    const lookup = new Map(rows.map((r) => [`${r.date}|${r.game}`, r.count]));
-    return { dates, games, lookup };
-  }, [rows]);
+  const moneyCards = report ? [
+    ['Total bets', amount(report.totalBets)],
+    ['Winning amount paid', amount(report.totalWinnings)],
+    ['Net', amount(report.net)],
+  ] : [];
 
   return (
-    <div>
-      <div className="flex items-center gap-2 mb-6">
+    <div className="space-y-5 p-4 md:p-6">
+      <div className="flex items-center gap-2">
         <BarChart3 size={22} className="text-gold-bright" />
-        <h1 className="text-2xl font-bold text-text-primary">Jantri Report</h1>
+        <h1 className="text-2xl font-bold text-text-primary">Jantri</h1>
       </div>
 
-      {error && (
-        <div className="mb-4 p-3 rounded-lg bg-error/10 border border-error text-error text-sm">{error}</div>
-      )}
-
-      <div className="bg-card border border-border rounded-xl p-5 mb-5">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div>
-            <label className="block text-sm text-text-secondary mb-1.5">From</label>
-            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} disabled={loading} />
-          </div>
-          <div>
-            <label className="block text-sm text-text-secondary mb-1.5">To</label>
-            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} disabled={loading} />
-          </div>
-          <div className="flex items-end">
-            <Button variant="secondary" onClick={load} disabled={loading} className="w-full">
-              {loading ? 'Loading...' : 'Load Report'}
-            </Button>
-          </div>
+      <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-[1fr_1fr_auto]">
+        <label className="space-y-1 text-sm text-text-secondary">
+          Market
+          <select value={gameId} onChange={(event) => setGameId(event.target.value)} className="w-full rounded-lg border border-border bg-card-secondary px-3 py-2 text-text-primary">
+            {games.map((game) => <option key={game.id} value={game.id}>{game.name}</option>)}
+          </select>
+        </label>
+        <label className="space-y-1 text-sm text-text-secondary">
+          Market date
+          <input type="date" value={date} onChange={(event) => setDate(event.target.value)} className="w-full rounded-lg border border-border bg-card-secondary px-3 py-2 text-text-primary" />
+        </label>
+        <div className="flex items-end">
+          <Button variant="secondary" onClick={() => void loadReport()} disabled={loading || !gameId} className="w-full">
+            {loading ? <Loader2 size={16} className="mr-2 animate-spin" /> : <RefreshCw size={16} className="mr-2" />}
+            Refresh
+          </Button>
         </div>
       </div>
 
-      {loading ? (
-        <div className="flex items-center justify-center py-16">
-          <Loader2 className="w-8 h-8 animate-spin text-gold-bright" />
-          <span className="ml-3 text-text-secondary">Loading report...</span>
-        </div>
-      ) : rows.length === 0 ? (
-        <div className="bg-card border border-border rounded-xl p-5 text-center py-12 text-text-muted">
-          No declared results in the selected range
-        </div>
-      ) : (
+      {error && <div className="rounded-lg border border-error bg-error/10 p-3 text-sm text-error">{error}</div>}
+
+      {loading ? <div className="flex justify-center py-12"><Loader2 className="h-8 w-8 animate-spin text-gold-bright" /></div> : report && (
         <>
-          <h2 className="text-lg font-semibold text-text-primary mb-3">Declared Results (date × game)</h2>
-          <div className="bg-card border border-border rounded-xl p-5 overflow-x-auto">
-            <table className="text-sm min-w-full">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="px-4 py-3 text-left font-medium text-text-muted">Game</th>
-                  {grid.dates.map((d) => (
-                    <th key={d} className="px-4 py-3 text-right font-medium text-text-muted whitespace-nowrap">{d}</th>
-                  ))}
-                  <th className="px-4 py-3 text-right font-medium text-text-muted">Total</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {grid.games.map((g) => (
-                  <tr key={g.slug}>
-                    <td className="px-4 py-3 font-medium text-text-primary">{g.name}</td>
-                    {grid.dates.map((d) => (
-                      <td key={d} className="px-4 py-3 text-right text-text-secondary">
-                        {grid.lookup.get(`${d}|${g.slug}`) ?? 0}
-                      </td>
-                    ))}
-                    <td className="px-4 py-3 text-right font-medium">
-                      {grid.dates.reduce((sum, d) => sum + (grid.lookup.get(`${d}|${g.slug}`) ?? 0), 0)}
-                    </td>
-                  </tr>
-                ))}
-                <tr className="font-medium text-text-primary">
-                  <td className="px-4 py-3">Total</td>
-                  {grid.dates.map((d) => (
-                    <td key={d} className="px-4 py-3 text-right">
-                      {grid.games.reduce((sum, g) => sum + (grid.lookup.get(`${d}|${g.slug}`) ?? 0), 0)}
-                    </td>
-                  ))}
-                  <td className="px-4 py-3 text-right">{rows.reduce((sum, r) => sum + r.count, 0)}</td>
-                </tr>
-              </tbody>
-            </table>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {moneyCards.map(([label, value]) => (
+              <div key={label} className="rounded-xl border border-border bg-card p-4">
+                <div className="text-sm text-text-muted">{label}</div>
+                <div className="mt-1 text-xl font-bold text-text-primary">{value}</div>
+              </div>
+            ))}
           </div>
 
-          <h2 className="text-lg font-semibold text-text-primary mt-6 mb-3">Details</h2>
-          <Table headers={['Date', 'Game', 'Count']}>
-            {rows
-              .slice()
-              .sort((a, b) => (a.date === b.date ? a.gameName.localeCompare(b.gameName) : a.date < b.date ? 1 : -1))
-              .map((r, i) => (
-                <TableRow key={`${r.date}|${r.game}|${i}`}>
-                  <TableCell className="font-medium text-text-primary">{r.date}</TableCell>
-                  <TableCell>{r.gameName}</TableCell>
-                  <TableCell>{r.count}</TableCell>
-                </TableRow>
-              ))}
-          </Table>
+          <div className="rounded-xl border border-border bg-card p-4">
+            <div className="text-sm text-text-muted">{report.gameName} · {report.date}</div>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <div className="text-3xl font-bold tracking-widest text-text-primary">{report.result || '— —'}</div>
+              <span className={`rounded-full px-3 py-1 text-xs font-semibold ${report.status === 'result_declared' ? 'bg-success/15 text-success' : 'bg-gold/15 text-gold'}`}>
+                {report.status === 'result_declared' ? 'Result declared' : report.status === 'no_market' ? 'No market' : 'Result not declared yet'}
+              </span>
+              {report.result && <span className="text-sm text-text-secondary">Open {report.andarResult} · Close {report.baharResult}</span>}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <NumberGrid title={`Double Digit (00–99) · Result ${report.result || '—'}`} cells={report.jodi} result={report.result} />
+            <NumberGrid title="Open / Andar (0–9)" cells={report.andar} result={report.andarResult} columns={10} />
+            <NumberGrid title="Close / Bahar (0–9)" cells={report.bahar} result={report.baharResult} columns={10} />
+            <NumberGrid title="Triple Digit (000–999)" cells={report.panel} result={report.result.length === 3 ? report.result : null} columns={10} />
+          </div>
         </>
       )}
     </div>

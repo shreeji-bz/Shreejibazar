@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../../core/network/api_client.dart';
 import '../../../../../core/storage/secure_storage.dart';
 import '../../domain/entities/user_entity.dart';
+import '../../../notifications/data/push_registration.dart';
 
 enum AuthStatus { initial, loading, authenticated, unauthenticated, error }
 
@@ -352,6 +353,8 @@ class AuthController extends ChangeNotifier {
       // Continue with local logout even if secure storage cannot be read.
     }
     final userId = _user?.id;
+
+    await PushRegistration.instance.unregisterForUser(userId);
 
     // End the local session immediately; server revocation must not hold the
     // user on a loading/logout screen when the network is slow or unavailable.

@@ -5,7 +5,7 @@ export const placeWagerSchema = joi.object({
   // Empty string means "resolve the open round server-side" (the mobile app
   // sends '' when it does not know the round id yet).
   roundId: joi.string().uuid().allow('').optional(),
-  playType: joi.string().valid('single', 'jodi', 'panel', 'double', 'crossing', 'palti').required(),
+  playType: joi.string().valid('single', 'jodi', 'panel', 'double', 'crossing', 'palti', 'bahar').required(),
   selection: joi.string().required(),
   palti: joi.boolean().optional(),
   pointsStaked: joi.number().integer().positive().required(),

@@ -1,6 +1,7 @@
 import { RoundsRepository } from '../repositories/rounds.repository';
 import { supabase } from '../../../config/database.config';
 import { RoundEntity } from '../entities/round.entity';
+import { notificationDelivery } from '../../notifications/services/notification-delivery.service';
 
 export class RoundsService {
   /**
@@ -170,6 +171,12 @@ export class RoundsService {
       });
     }
 
+    if (round.status !== 'result_declared') {
+      const { data: game } = await supabase.from('games').select('name').eq('id', round.gameId).maybeSingle();
+      void notificationDelivery.sendResult(roundId, game?.name || 'Market', result)
+        .catch((error) => console.error('Result notification delivery failed:', error));
+    }
+
     return updated;
   }
 
@@ -181,17 +188,22 @@ export class RoundsService {
   private async ensureNextDayRound(round: RoundEntity): Promise<RoundEntity | null> {
     const { data: game } = await supabase
       .from('games')
-      .select('opening_time, result_time')
+      .select('opening_time, closing_time')
       .eq('id', round.gameId)
       .single();
-    if (!game?.opening_time) return null;
+    if (!game?.opening_time || !game.closing_time) return null;
+    const opening = this.parseScheduleMinutes(game.opening_time);
+    const closing = this.parseScheduleMinutes(game.closing_time);
+    if (opening == null || closing == null || opening === closing) return null;
 
-    const openDate = new Date(round.startTime);
-    openDate.setDate(openDate.getDate() + 1);
-
-    const open = openDate.toISOString();
-    const close = new Date(openDate.getTime() + 30 * 60 * 1000).toISOString();
-    return this.roundsRepo.ensureRoundForDate(round.gameId, open, close, game.result_time);
+    const localDate = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(new Date(round.startTime));
+    const startDate = this.shiftDate(localDate, 1);
+    const endDate = opening > closing ? this.shiftDate(startDate, 1) : startDate;
+    const startTime = this.scheduleTimestamp(startDate, opening);
+    const endTime = this.scheduleTimestamp(endDate, closing);
+    return this.roundsRepo.ensureRoundForDate(round.gameId, startTime, endTime);
   }
 
   async autoDeclareClosedRounds(): Promise<number> {

@@ -56,6 +56,9 @@ class PlayGameController extends ChangeNotifier {
 
   int get totalStake => currentEntries.fold(0, (sum, e) => sum + e.pointsStaked);
 
+  int potentialPayout(WagerEntry entry) =>
+      (entry.pointsStaked * (config.multipliers[entry.playType] ?? 1)).floor();
+
   Future<void> load() async {
     loading = true;
     errorMessage = null;
@@ -99,6 +102,14 @@ class PlayGameController extends ChangeNotifier {
         .toList();
     final minStake = ((m['minStake'] ?? m['min_stake']) as num?)?.toInt() ?? GamePlayConfig.standard.minStake;
     final maxStake = ((m['maxStake'] ?? m['max_stake']) as num?)?.toInt() ?? GamePlayConfig.standard.maxStake;
+    final rawMultipliers = m['multipliers'] ?? m['payoutMultipliers'] ?? m['rates'];
+    final multipliers = Map<String, double>.from(GamePlayConfig.standard.multipliers);
+    if (rawMultipliers is Map) {
+      for (final entry in rawMultipliers.entries) {
+        final value = double.tryParse(entry.value.toString());
+        if (value != null && value > 0) multipliers[entry.key.toString()] = value;
+      }
+    }
     // Keep game-specific ordering, while always exposing the three supported
     // modes even if an older admin config only listed Jodi.
     final tabs = <String>[
@@ -109,6 +120,7 @@ class PlayGameController extends ChangeNotifier {
       tabs: tabs,
       minStake: minStake,
       maxStake: maxStake < minStake ? minStake : maxStake,
+      multipliers: multipliers,
     );
   }
 

@@ -517,6 +517,7 @@ class _JodiPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final jodiSelected = _selectedJodi;
     final singleSelected = _selectedSingle;
+    final baharSelected = controller.currentEntries.where((e) => e.playType == 'bahar').map((e) => e.selection).toSet();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -567,6 +568,23 @@ class _JodiPanel extends StatelessWidget {
                   label: label,
                   selected: singleSelected.contains(label),
                   onTap: () => _toggle(context, label, 'single', singleSelected),
+                ),
+              ),
+            );
+          }),
+        ),
+        Text('Bahar Haruf (बाहर)', style: AppTextStyles.sectionHeading),
+        const SizedBox(height: 10),
+        Row(
+          children: List.generate(10, (i) {
+            final label = '$i';
+            return Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: _NumberChip(
+                  label: label,
+                  selected: baharSelected.contains(label),
+                  onTap: () => _toggle(context, label, 'bahar', baharSelected),
                 ),
               ),
             );
@@ -852,7 +870,7 @@ class _SavedEntriesTable extends StatelessWidget {
     final entries = controller.currentEntries;
     final tab = controller.activePlayTypes[controller.activeTabIndex];
     final playTypes = switch (tab) {
-      'jodi' => {'jodi', 'single'},
+      'jodi' => {'jodi', 'single', 'bahar'},
       'crossing' => {'crossing'},
       _ => {tab},
     };
@@ -875,7 +893,7 @@ class _SavedEntriesTable extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('NUMBER  ·  AMOUNT  ·  ACTION', style: TextStyle(color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                Text('NUMBER  ·  BET  ·  PAYOUT IF WIN', style: TextStyle(color: AppColors.textMuted, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.7)),
                 if (visible.isNotEmpty)
                   Text('${visible.length} bets · ₹${controller.totalStake}', style: TextStyle(color: AppColors.gold, fontSize: 12, fontWeight: FontWeight.w700)),
               ],
@@ -907,7 +925,13 @@ class _SavedEntriesTable extends StatelessWidget {
                               style: TextStyle(color: AppColors.goldBright, fontSize: 15, fontWeight: FontWeight.w700, fontFamily: 'monospace'),
                             ),
                           ),
-                          Text('₹${e.pointsStaked}', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text('₹${e.pointsStaked}', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                              Text('If win ₹${controller.potentialPayout(e)}', style: TextStyle(color: AppColors.success, fontSize: 11, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
                           const SizedBox(width: 8),
                           IconButton(icon: Icon(Icons.delete_outline_rounded, color: AppColors.textMuted, size: 18), onPressed: () => controller.removeEntry(e)),
                         ],

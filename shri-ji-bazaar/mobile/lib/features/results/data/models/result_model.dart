@@ -13,15 +13,18 @@ class ResultModel extends ResultEntity {
   });
 
   factory ResultModel.fromJson(Map<String, dynamic> json) {
+    final resultDate = json['resultTime'] ?? json['start_time'] ?? json['result_time'] ?? json['declaredAt'] ?? json['updated_at'];
+    final createdDate = json['createdAt'] ?? json['created_at'] ?? resultDate;
+    final gameJoin = json['games'];
     return ResultModel(
-      id: json['id'] as String,
-      gameId: json['game_id'] as String,
-      gameName: json['game_name'] as String,
-      roundId: json['round_id'] as String,
-      roundNumber: json['round_number'] as String,
-      result: json['result'] as String,
-      resultTime: DateTime.parse(json['result_time'] as String),
-      createdAt: DateTime.parse(json['created_at'] as String),
+      id: (json['id'] ?? json['roundId'] ?? json['round_id']).toString(),
+      gameId: (json['gameId'] ?? json['game_id'] ?? '').toString(),
+      gameName: (json['gameName'] ?? json['game_name'] ?? (gameJoin is Map ? gameJoin['name'] : null) ?? 'Unknown').toString(),
+      roundId: (json['roundId'] ?? json['round_id'] ?? json['id']).toString(),
+      roundNumber: (json['roundNumber'] ?? json['round_number'] ?? '').toString(),
+      result: (json['result'] ?? '').toString(),
+      resultTime: DateTime.parse(resultDate.toString()).toLocal(),
+      createdAt: DateTime.parse(createdDate.toString()).toLocal(),
     );
   }
 }

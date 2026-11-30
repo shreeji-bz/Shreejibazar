@@ -8,11 +8,13 @@ export class ResultsController {
 
   initializeRoutes() {
     this.router.get('/latest', this.getLatestResults.bind(this));
+    this.router.get('/history', this.getHistory.bind(this));
     this.router.get('/report', this.getReport.bind(this));
+    if (this.adminOnly) this.router.get('/jantri', this.getJantri.bind(this));
     this.router.get('/game/:gameId', this.getResultsByGame.bind(this));
     this.router.get('/round/:roundId', this.getResultByRound.bind(this));
     this.router.get('/', this.getAllResults.bind(this));
-    this.router.post('/declare', this.declareResult.bind(this));
+    if (this.adminOnly) this.router.post('/declare', this.declareResult.bind(this));
     // Game-scoped declare is admin-only (registered on adminRouter, which runs
     // authenticateAdmin; the public router must not expose it).
     if (this.adminOnly) this.router.post('/declare-by-game', this.declareByGame.bind(this));
@@ -30,9 +32,31 @@ export class ResultsController {
     }
   }
 
+  async getJantri(req: Request, res: Response) {
+    try {
+      const gameId = String(req.query.gameId || '');
+      const date = String(req.query.date || '');
+      const data = await this.resultsService.getJantri(gameId, date);
+      res.json({ success: true, data });
+    } catch (error: any) {
+      res.status(400).json({ success: false, message: error.message });
+    }
+  }
+
+  async getHistory(req: Request, res: Response) {
+    try {
+      const from = String(req.query.from || '');
+      const to = String(req.query.to || '');
+      const data = await this.resultsService.getHistory(from, to);
+      res.json({ success: true, data });
+    } catch (error: any) {
+      res.status(400).json({ success: false, message: error.message });
+    }
+  }
+
   async getLatestResults(req: Request, res: Response) {
     try {
-      const limit = Math.min(100, parseInt(req.query.limit as string) || 20);
+      const limit = Math.min(1000, parseInt(req.query.limit as string) || 20);
       const data = await this.resultsService.getLatest(limit);
       res.json({ success: true, data });
     } catch (error: any) {
@@ -42,7 +66,7 @@ export class ResultsController {
 
   async getResultsByGame(req: Request, res: Response) {
     try {
-      const limit = Math.min(100, parseInt(req.query.limit as string) || 20);
+      const limit = Math.min(1000, parseInt(req.query.limit as string) || 20);
       const data = await this.resultsService.getByGame(req.params.gameId, limit);
       res.json({ success: true, data });
     } catch (error: any) {

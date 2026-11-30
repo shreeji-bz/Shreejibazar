@@ -1,3 +1,4 @@
+import { ImbPaymentService } from './imb-payment.service';
 import { PaymentEntity } from '../entities/payment.entity';
 import { IPaymentsRepository } from '../interfaces/payments.interface';
 import { supabase } from '../../../config/database.config';
@@ -135,7 +136,7 @@ export class PaymentsService {
     }
 
     // Minimum is configurable in settings (admin Settings menu), default 100.
-    const minWithdrawal = parseInt(await this.paymentsRepo.getSetting('min_withdrawal_amount', '100'), 10);
+    const minWithdrawal = parseInt(await this.paymentsRepo.getSetting('min_withdrawal_amount', '480'), 10);
     if (amount < minWithdrawal) {
       throw new Error(`Minimum withdrawal amount is ${minWithdrawal} INR`);
     }
@@ -410,7 +411,7 @@ export class PaymentsService {
   }> {
     const get = (k: string, f: string) => this.paymentsRepo.getSetting(k, f);
     return {
-      minAmount: parseInt(await get('min_withdrawal_amount', '100'), 10),
+      minAmount: parseInt(await get('min_withdrawal_amount', '480'), 10),
       adminTimeoutHours: parseFloat(await get('withdrawal_admin_timeout_hours', '24')),
       pendingNoticeDelayMs: parseInt(await get('withdrawal_pending_notice_delay_ms', '3500'), 10),
       messages: {
@@ -582,6 +583,21 @@ export class PaymentsService {
 
   async getStats() {
     return this.paymentsRepo.getStats();
+  }
+
+  async reconcileGatewayDeposit(userId: string, id: string) {
+    const payment = await this.paymentsRepo.findById(id);
+    if (!payment || payment.userId !== userId || payment.type !== 'deposit' ||
+        payment.provider !== 'imb' || !payment.referenceId) throw new Error('Gateway deposit unavailable');
+    if (payment.status !== 'pending') return payment.status;
+    const verified = await new ImbPaymentService().checkOrderStatus(payment.referenceId);
+    if (verified.orderId !== payment.referenceId) throw new Error('Gateway order mismatch');
+    if (verified.status === 'success') {
+      if (verified.amount !== Number(payment.amount)) throw new Error('Gateway amount mismatch');
+      return (await this.approveDeposit(id, 'imb_gateway', 'Verified IMB deposit', { txnId: verified.transactionId })).status;
+    }
+    if (verified.status === 'failed') return (await this.rejectPayment(id, 'imb_gateway', 'Gateway reported failure')).status;
+    return payment.status;
   }
 
   async getPaymentById(id: string): Promise<any> {

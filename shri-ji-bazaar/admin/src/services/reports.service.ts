@@ -16,6 +16,30 @@ export interface JantriReportRow {
   count: number;
 }
 
+export interface JantriCell {
+  selection: string;
+  betCount: number;
+  stake: number;
+  payout: number;
+}
+
+export interface JantriData {
+  gameId: string;
+  gameName: string;
+  date: string;
+  status: string;
+  result: string;
+  andarResult: string | null;
+  baharResult: string | null;
+  totalBets: number;
+  totalWinnings: number;
+  net: number;
+  andar: JantriCell[];
+  bahar: JantriCell[];
+  jodi: JantriCell[];
+  panel: JantriCell[];
+}
+
 export const reportsService = {
   async getAddFundReport(params: AddFundReportParams = {}): Promise<PaginatedPaymentsResponse> {
     const query: Record<string, string> = { type: 'deposit' };
@@ -33,6 +57,11 @@ export const reportsService = {
     if (to) query.to = to;
     const res = await get<{ success: boolean; data: JantriReportRow[] }>('/v1/admin/results/report', query);
     return res?.data ?? [];
+  },
+
+  async getJantri(gameId: string, date: string): Promise<JantriData> {
+    const response = await get<{ success: boolean; data: JantriData }>('/v1/admin/results/jantri', { gameId, date });
+    return response.data;
   },
 
   async getWithdrawals(methods: string, status?: string, page = 1, limit = 100): Promise<PaginatedPaymentsResponse> {

@@ -9,7 +9,9 @@ export const CreateRoundPage = () => {
   const navigate = useNavigate();
   const [games, setGames] = useState<{ id: string; name: string; openingTime: string; closingTime: string }[]>([]);
   const [gameId, setGameId] = useState('');
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(() =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()),
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,8 +43,16 @@ export const CreateRoundPage = () => {
       return;
     }
 
-    const startTime = `${selectedDate}T${game.openingTime}`;
-    const endTime = `${selectedDate}T${game.closingTime}`;
+    const [year, month, day] = selectedDate.split('-').map(Number);
+    const [openHour, openMinute] = game.openingTime.split(':').map(Number);
+    const [closeHour, closeMinute] = game.closingTime.split(':').map(Number);
+    const startMinute = openHour * 60 + openMinute;
+    const closeMinuteOfDay = closeHour * 60 + closeMinute;
+    const startsAt = new Date(Date.UTC(year, month - 1, day, openHour, openMinute) - 330 * 60 * 1000);
+    const closingDayOffset = closeMinuteOfDay <= startMinute ? 1 : 0;
+    const endsAt = new Date(Date.UTC(year, month - 1, day + closingDayOffset, closeHour, closeMinute) - 330 * 60 * 1000);
+    const startTime = startsAt.toISOString();
+    const endTime = endsAt.toISOString();
 
     setSubmitting(true);
     setError(null);

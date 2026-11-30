@@ -185,7 +185,7 @@ export class ImbPaymentService {
 
     const raw: any = await response.json();
     const result = raw.result && typeof raw.result === 'object' ? raw.result : {};
-    const statusText = String(result.txnStatus || raw.status || result.status || '').toUpperCase();
+    const statusText = String(result.txnStatus || result.status || '').toUpperCase();
     const status: ImbOrderStatus['status'] =
       statusText === 'COMPLETED' || statusText === 'SUCCESS'
         ? 'success'

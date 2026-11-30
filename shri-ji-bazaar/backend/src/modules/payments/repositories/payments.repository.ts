@@ -171,7 +171,7 @@ export class PaymentsRepository {
     const now = new Date().toISOString();
     const updateData: any = {
       status: 'rejected',
-      processed_by: adminId,
+      processed_by: UUID_RE.test(adminId) ? adminId : null,
       admin_notes: adminNotes,
       updated_at: now,
     };
@@ -180,6 +180,7 @@ export class PaymentsRepository {
       .from('payments')
       .update(updateData)
       .eq('id', id)
+      .eq('status', 'pending')
       .select()
       .single();
 

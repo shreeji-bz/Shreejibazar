@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
@@ -14,32 +15,28 @@ class ChartPage extends StatefulWidget {
 }
 
 class _ChartPageState extends State<ChartPage> {
-  DateTime _selectedDate = DateTime.now();
+  static DateTime _marketTime(DateTime instant) =>
+      instant.toUtc().add(const Duration(hours: 5, minutes: 30));
 
-  static const _markets = ['DELH', 'SHRE', 'FARI', 'GHAZ', 'GALI', 'DESA', 'NEPA'];
-
-  String _gameNameToMarket(String gameName) {
-    final upper = gameName.toUpperCase();
-    if (upper.contains('DELHI') || upper.contains('DELH')) return 'DELH';
-    if (upper.contains('SHREE') || upper.contains('SHRE')) return 'SHRE';
-    if (upper.contains('FARID') || upper.contains('FARI')) return 'FARI';
-    if (upper.contains('GHAZI') || upper.contains('GHAZ')) return 'GHAZ';
-    if (upper.contains('GALI')) return 'GALI';
-    if (upper.contains('DESA') || upper.contains('DESH')) return 'DESA';
-    if (upper.contains('NEPA')) return 'NEPA';
-    return upper;
-  }
+  DateTime _selectedDate = _marketTime(DateTime.now());
 
   @override
   void initState() {
     super.initState();
-    _loadResults();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_loadResults());
+    });
   }
 
   Future<void> _loadResults() async {
     final controller = Provider.of<ResultController>(context, listen: false);
-    await controller.loadResults();
+    final from = DateTime(_selectedDate.year, _selectedDate.month, 1);
+    final to = DateTime(_selectedDate.year, _selectedDate.month + 1, 0);
+    await controller.loadResults(from: _dateKey(from), to: _dateKey(to));
   }
+
+  String _dateKey(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
   String _getMonthName(DateTime date) {
     const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -47,7 +44,7 @@ class _ChartPageState extends State<ChartPage> {
   }
 
   Future<void> _selectMonth(BuildContext context) async {
-    final now = DateTime.now();
+    final now = _marketTime(DateTime.now());
     final initialDate = DateTime(_selectedDate.year, _selectedDate.month);
     final picked = await showDatePicker(
       context: context,
@@ -73,20 +70,18 @@ class _ChartPageState extends State<ChartPage> {
       setState(() {
         _selectedDate = DateTime(picked.year, picked.month);
       });
+      unawaited(_loadResults());
     }
   }
 
   Map<int, Map<String, String>> _buildChartData(List<ResultEntity> results) {
     final data = <int, Map<String, String>>{};
-    final monthStart = DateTime(_selectedDate.year, _selectedDate.month, 1);
-    final monthEnd = DateTime(_selectedDate.year, _selectedDate.month + 1, 0);
-
     for (final result in results) {
-      final resultDate = result.resultTime;
-      if (resultDate.isBefore(monthStart) || resultDate.isAfter(monthEnd)) continue;
+      final resultDate = _marketTime(result.resultTime);
+      if (resultDate.year != _selectedDate.year || resultDate.month != _selectedDate.month) continue;
 
       final day = resultDate.day;
-      final market = _gameNameToMarket(result.gameName);
+      final market = result.gameName;
 
       if (!data.containsKey(day)) {
         data[day] = {};
@@ -244,16 +239,28 @@ class _ChartPageState extends State<ChartPage> {
           Expanded(
             child: Consumer<ResultController>(
               builder: (context, controller, _) {
+                if (controller.isLoading && controller.results.isEmpty) {
+                  return Center(child: CircularProgressIndicator(color: AppColors.goldDark));
+                }
+                if (controller.errorMessage != null && controller.results.isEmpty) {
+                  return Center(child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(controller.errorMessage!, textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
+                  ));
+                }
                 final chartData = _buildChartData(controller.results);
+                final markets = chartData.values
+                    .expand((day) => day.keys)
+                    .toSet()
+                    .toList()
+                  ..sort();
                 return LayoutBuilder(
                   builder: (context, constraints) {
                     const dateColumnWidth = 52.0;
                     final availableTableWidth = constraints.maxWidth - 16;
-                    final tableWidth = availableTableWidth < 504
-                        ? 504.0
-                        : availableTableWidth;
-                    final marketColumnWidth =
-                        (tableWidth - dateColumnWidth) / _markets.length;
+                    final minimumWidth = dateColumnWidth + 80.0 * markets.length;
+                    final tableWidth = availableTableWidth < minimumWidth ? minimumWidth : availableTableWidth;
+                    final marketColumnWidth = markets.isEmpty ? 64.0 : (tableWidth - dateColumnWidth) / markets.length;
 
                     return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -282,7 +289,7 @@ class _ChartPageState extends State<ChartPage> {
                               ),
                               child: Text('DATE', style: AppTextStyles.caption.copyWith(color: AppColors.goldText, fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: 0.4), textAlign: TextAlign.center),
                             ),
-                            ..._markets.map((market) {
+                            ...markets.map((market) {
                               return Container(
                                 width: marketColumnWidth,
                                 padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
@@ -327,7 +334,7 @@ class _ChartPageState extends State<ChartPage> {
                                   ),
                                   child: Text(day.toString().padLeft(2, '0'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AppColors.textPrimary), textAlign: TextAlign.center),
                                 ),
-                                ..._markets.map((market) {
+                                ...markets.map((market) {
                                   final value = dayData[market];
                                   final bgColor = value != null
                                       ? AppColors.gold.withValues(alpha: AppColors.isDark ? 0.22 : 0.14)

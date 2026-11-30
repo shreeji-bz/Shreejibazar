@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'package:shri_ji_bazaar/features/home/presentation/controllers/home_controller.dart';
 import 'package:shri_ji_bazaar/features/points/data/datasources/points_datasource.dart';
@@ -27,6 +29,8 @@ import 'features/notifications/presentation/controllers/notification_controller.
 import 'features/notifications/domain/usecases/get_notifications.dart';
 import 'features/notifications/data/repositories/notification_repository.dart';
 import 'features/notifications/data/datasources/notification_datasource.dart';
+import 'features/notifications/data/firebase_push_config.dart';
+import 'features/notifications/data/push_registration.dart';
 import 'features/results/presentation/controllers/result_controller.dart';
 import 'features/results/domain/usecases/get_results.dart';
 import 'features/results/data/repositories/result_repository.dart';
@@ -62,6 +66,14 @@ final navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  final firebaseOptions = FirebasePushConfig.currentPlatform;
+  if (firebaseOptions != null) {
+    try {
+      await Firebase.initializeApp(options: firebaseOptions);
+    } catch (error) {
+      debugPrint('Firebase notifications are unavailable: $error');
+    }
+  }
   // The mobile app uses its backend API for data. Only initialize Supabase
   // when real build-time credentials are supplied; placeholder values should
   // never hold up the first frame or prevent the app from opening.
@@ -156,6 +168,9 @@ class ShriJiBazaarApp extends StatelessWidget {
       ],
       child: Consumer2<AuthController, ThemeController>(
         builder: (context, auth, themeCtrl, _) {
+          if (auth.isAuthenticated) {
+            unawaited(PushRegistration.instance.registerForUser(auth.user?.id));
+          }
           return MaterialApp.router(
             title: 'Shri Ji Bazaar',
             debugShowCheckedModeBanner: false,

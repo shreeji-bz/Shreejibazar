@@ -6,6 +6,7 @@ export interface WagerEntity {
   wagerTypeId: string | null;
   playType: string;
   selection: string;
+  harufPosition?: string | null;
   palti: boolean;
   pointsStaked: number;
   potentialPayout: number;

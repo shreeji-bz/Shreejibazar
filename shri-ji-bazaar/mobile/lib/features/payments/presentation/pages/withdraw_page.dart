@@ -65,6 +65,18 @@ class _WithdrawFormState extends State<_WithdrawForm> {
   final _imagePicker = ImagePicker();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        final controller = context.read<PaymentController>();
+        controller.loadWithdrawalConfig();
+        controller.loadBalance();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _amountController.dispose();
     _accountController.dispose();
@@ -341,7 +353,8 @@ class _WithdrawFormState extends State<_WithdrawForm> {
               if (value == null || value.isEmpty) return 'Please enter amount';
               final amount = double.tryParse(value);
               if (amount == null || amount <= 0) return 'Enter a valid amount';
-              if (amount < 100) return 'Minimum withdrawal is ₹100';
+              final minimum = context.read<PaymentController>().minWithdrawal;
+              if (amount < minimum) return 'Minimum withdrawal is ₹$minimum';
               return null;
             },
           ),

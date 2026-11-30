@@ -1,3 +1,4 @@
+import { supabase } from '../../../config/database.config';
 import { Request, Response } from 'express';
 import { PaymentsService } from '../services/payments.service';
 
@@ -8,6 +9,20 @@ export class AdminPaymentsController {
 
   initializeRoutes() {
     this.router.get('/', this.getAllPayments.bind(this));
+    this.router.post('/wallet-entry', async (req: Request, res: Response) => {
+      const { userId, kind, amount, reason, requestId } = req.body;
+      if (!req.admin || !Number.isSafeInteger(amount) || amount < 1 || !['deposit','withdrawal'].includes(kind) || typeof reason !== 'string' || !reason.trim() || !requestId || !userId) {
+        res.status(400).json({ success: false, message: 'Invalid wallet entry' });
+        return;
+      }
+      try {
+        const { data, error } = await supabase.rpc('admin_wallet_payment', {
+          p_id: requestId, p_user: userId, p_admin: req.admin.id, p_kind: kind, p_amount: amount, p_reason: reason.trim(),
+        });
+        if (error) throw new Error(error.message);
+        res.json({ success: true, data });
+      } catch (e) { res.status(400).json({ success: false, message: (e as Error).message }); }
+    });
     this.router.get('/stats', this.getStats.bind(this));
     this.router.get('/pending/deposits', this.getPendingDeposits.bind(this));
     this.router.get('/pending/withdrawals', this.getPendingWithdrawals.bind(this));

@@ -10,16 +10,27 @@ class GamePlayConfig {
   final List<String> tabs; // ['jodi', 'crossing', 'palti'] in order
   final int minStake;
   final int maxStake;
+  final Map<String, double> multipliers;
 
   const GamePlayConfig({
     required this.tabs,
-    this.minStake = 10,
+    this.minStake = 5,
     this.maxStake = 1000,
+    this.multipliers = const {
+      'single': 9,
+      'bahar': 9,
+      'jodi': 96,
+      'double': 18,
+      'panel': 150,
+      'crossing': 9,
+      'palti': 90,
+    },
   });
 
   /// Default config exposes all play modes on every game.
   static const GamePlayConfig standard = GamePlayConfig(
     tabs: ['jodi', 'crossing', 'palti'],
+    minStake: 5,
   );
 
   /// The set of UI tabs a game exposes.

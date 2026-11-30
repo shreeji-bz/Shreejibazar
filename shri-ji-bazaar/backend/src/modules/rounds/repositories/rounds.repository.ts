@@ -15,8 +15,7 @@ export class RoundsRepository {
   async ensureRoundForDate(
     gameId: string,
     startTime: string,
-    endTime: string,
-    resultTime?: string
+    endTime: string
   ): Promise<RoundEntity | null> {
     const { data: existing } = await supabase
       .from('rounds')
@@ -37,7 +36,6 @@ export class RoundsRepository {
         round_number: roundNumber,
         start_time: startTime,
         end_time: endTime,
-        ...(resultTime ? { result_time: resultTime } : {}),
         status: 'open',
       })
       .select()
@@ -64,7 +62,7 @@ export class RoundsRepository {
       // Date-wise filtering: rounds whose start falls on the given local date
       // (YYYY-MM-DD). Interpreted in the server's timezone (IST in dev), which
       // matches how the daily seed rounds are generated.
-      const day = new Date(`${options.date}T00:00:00`);
+      const day = new Date(`${options.date}T00:00:00+05:30`);
       if (!isNaN(day.getTime())) {
         const next = new Date(day.getTime() + 24 * 60 * 60 * 1000);
         query = query.gte('start_time', day.toISOString()).lt('start_time', next.toISOString());
@@ -87,8 +85,8 @@ export class RoundsRepository {
     let from: string;
     let to: string;
     if (date) {
-      from = new Date(`${date}T00:00:00`).toISOString();
-      to = new Date(`${date}T23:59:59.999`).toISOString();
+      from = new Date(`${date}T00:00:00+05:30`).toISOString();
+      to = new Date(`${date}T23:59:59.999+05:30`).toISOString();
     } else {
       from = now.toISOString();
       to = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(); // default: next 24h
@@ -178,7 +176,8 @@ export class RoundsRepository {
     // No declared_at column live; updated_at marks the declaration.
     const updateData: any = { status, updated_at: new Date().toISOString() };
     if (result) updateData.result = result;
-    const { data: record } = await supabase.from('rounds').update(updateData).eq('id', id).select().single();
+    const { data: record, error } = await supabase.from('rounds').update(updateData).eq('id', id).select().single();
+    if (error) throw new Error(error.message);
     if (!record) throw new Error('Round not found');
     return this.mapRow(record);
   }

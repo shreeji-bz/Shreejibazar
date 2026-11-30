@@ -30,7 +30,18 @@ export const Settings = () => {
   const handleUpdate = async (key: string) => { await updateSetting(key, editValue); setEditingKey(null); load(); };
 
   const bonusPoints = settings.find((s) => s.key === 'signup_bonus_points')?.value || '0';
-  const minWithdrawal = settings.find((s) => s.key === WITHDRAWAL_KEY)?.value || '100';
+  const [minimumDraft, setMinimumDraft] = useState<string | null>(null);
+  const [settingError, setSettingError] = useState('');
+  const haruf = settings.find(s => s.key === 'andar_position')?.value || 'first';
+  async function saveRule(key: string, value: string) {
+    try {
+      setSettingError('');
+      await updateSetting(key, value);
+      await load();
+      setMinimumDraft(null);
+    } catch (e) { setSettingError(String(e)); }
+  }
+  const minWithdrawal = settings.find((s) => s.key === WITHDRAWAL_KEY)?.value || '480';
 
   return (
     <div>
@@ -69,15 +80,20 @@ export const Settings = () => {
               type="number"
               min="0"
               className="w-32"
-              value={minWithdrawal}
-              onChange={(e) => updateSetting(WITHDRAWAL_KEY, e.target.value)}
-              onBlur={() => load()}
+              value={minimumDraft ?? minWithdrawal}
+              onChange={(e) => setMinimumDraft(e.target.value)}
             />
             <span className="text-text-muted text-sm">INR</span>
+            <Button disabled={!minimumDraft || !/^[1-9]\d*$/.test(minimumDraft)} onClick={() => void saveRule(WITHDRAWAL_KEY, minimumDraft!)}>Save</Button>
           </div>
         </div>
       </div>
 
+      {settingError && <p role="alert">{settingError}</p>}
+      <label>Haruf result digits for new bids <select value={haruf} onChange={e => void saveRule('andar_position', e.target.value)}>
+        <option value="first">Andar first digit · Bahar last digit</option>
+        <option value="last">Andar last digit · Bahar first digit</option>
+      </select></label>
       {/* ---- Admin-approved withdrawals: response window + user-facing copy ---- */}
       <h2 className="text-lg font-semibold mb-4">Withdrawal Rules</h2>
       <div className="bg-card border border-border rounded-xl divide-y divide-border mb-8">

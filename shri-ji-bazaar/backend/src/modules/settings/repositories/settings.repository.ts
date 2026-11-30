@@ -26,6 +26,7 @@ export class SettingsRepository {
   async set(key: string, value: string) {
     const result = await supabase.from('settings').upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: 'key' }).select().single();
     invalidateSettingsCache();
+    if (result.error) throw new Error(result.error.message);
     return result;
   }
 
@@ -33,6 +34,7 @@ export class SettingsRepository {
     const rows = Object.entries(updates).map(([key, value]) => ({ key, value: String(value), updated_at: new Date().toISOString() }));
     const result = await supabase.from('settings').upsert(rows, { onConflict: 'key' });
     invalidateSettingsCache();
+    if (result.error) throw new Error(result.error.message);
     return result;
   }
 }
