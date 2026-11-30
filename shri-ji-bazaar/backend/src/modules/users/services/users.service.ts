@@ -41,6 +41,13 @@ export class UsersService {
     await this.usersRepository.updatePassword(userId, hashed);
   }
 
+  async adminResetPassword(userId: string, newPassword: string): Promise<void> {
+    if (newPassword.length < 8) throw new AppError(400, 'WEAK_PASSWORD', 'Password must be at least 8 characters');
+    const user = await this.usersRepository.findById(userId);
+    if (!user) throw new AppError(404, 'USER_NOT_FOUND', 'User not found');
+    await this.usersRepository.updatePassword(userId, await bcrypt.hash(newPassword, 12));
+  }
+
   async deleteAccount(userId: string, password: string): Promise<void> {
     const user = await this.usersRepository.findById(userId);
     if (!user) throw new AppError(404, 'USER_NOT_FOUND', 'User not found');

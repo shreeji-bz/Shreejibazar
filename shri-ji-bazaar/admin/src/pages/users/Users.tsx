@@ -1,6 +1,6 @@
 import { post } from '../../services/api';
 import { useCallback, useEffect, useState } from 'react';
-import { Search } from 'lucide-react';
+import { KeyRound, Search } from 'lucide-react';
 import { getUsers, updateUserStatus } from '../../services/authService';
 import { Table, TableRow, TableCell } from '../../components/common/Table';
 import { Input } from '../../components/common/Input';
@@ -21,6 +21,8 @@ export const Users = () => {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [passwordUser, setPasswordUser] = useState<User | null>(null);
+  const [newPassword, setNewPassword] = useState('');
   const loadUsers = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -54,6 +56,20 @@ export const Users = () => {
     <div>
       <h1 className="text-2xl font-bold text-text-primary mb-6">Users</h1>
       {message && <p role="status">{message}</p>}
+      {passwordUser && <form className="mb-4 space-y-3 rounded-xl border border-border bg-card p-4" onSubmit={async e => {
+        e.preventDefault(); setBusy(true); setError(null);
+        try {
+          await post(`/v1/admin/users/${passwordUser.id}/reset-password`, { password: newPassword });
+          setMessage(`Password reset for ${passwordUser.name}. Share the new password securely.`);
+          setPasswordUser(null); setNewPassword('');
+        } catch (err: any) { setError(err?.message || 'Password reset failed'); }
+        finally { setBusy(false); }
+      }}>
+        <h2 className="font-semibold">Reset password for {passwordUser.name}</h2>
+        <Input label="New password (minimum 8 characters)" type="password" minLength={8} required value={newPassword} onChange={e => setNewPassword(e.target.value)} />
+        <Button type="submit" disabled={busy}>{busy ? 'Resetting...' : 'Reset password'}</Button>
+        <Button type="button" variant="outline" onClick={() => { setPasswordUser(null); setNewPassword(''); }}>Cancel</Button>
+      </form>}
       {entry && <form className="space-y-3 p-4" onSubmit={async e => {
         e.preventDefault();
         if (busy) return;
@@ -92,6 +108,7 @@ export const Users = () => {
               <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>
               <TableCell>
                 <Button disabled={!!entry} onClick={() => { setKind('deposit'); setAmount(''); setReason(''); setMessage(''); setEntry({user, requestId: crypto.randomUUID()}); }}>Wallet payment</Button>
+                <Button variant="outline" onClick={() => { setPasswordUser(user); setNewPassword(''); setMessage(''); setError(null); }}><KeyRound size={14} className="mr-1"/>Reset password</Button>
                 <select value={user.status} disabled={updatingId === user.id} onChange={(e) => handleStatusChange(user.id, e.target.value)} className="bg-card-secondary border border-border rounded px-2 py-1 text-xs text-text-secondary focus:outline-none focus:border-gold disabled:opacity-50">
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>

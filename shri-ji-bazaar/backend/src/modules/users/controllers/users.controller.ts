@@ -21,6 +21,7 @@ export class UsersController {
     this.router.get('/:id', this.getById.bind(this));
     this.router.patch('/:id', this.update.bind(this));
     this.router.patch('/:id/status', this.updateStatus.bind(this));
+    this.router.post('/:id/reset-password', this.resetPassword.bind(this));
   }
 
   async getAll(req: Request, res: Response) {
@@ -41,6 +42,15 @@ export class UsersController {
   async updateStatus(req: Request, res: Response) {
     try { await this.usersService.updateStatus(req.params.id, req.body.status); res.json({ success: true, message: 'Status updated' }); }
     catch (error: any) { res.status(400).json({ success: false, message: error.message }); }
+  }
+
+  async resetPassword(req: Request, res: Response) {
+    try {
+      const password = String(req.body?.password || '');
+      if (password.length < 8) return res.status(400).json({ success: false, message: 'Password must be at least 8 characters' });
+      await this.usersService.adminResetPassword(req.params.id, password);
+      res.json({ success: true, message: 'User password reset successfully' });
+    } catch (error: any) { res.status(400).json({ success: false, message: error.message }); }
   }
 
   async getMe(req: Request, res: Response) {
