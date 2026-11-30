@@ -45,6 +45,7 @@ import 'features/splash/data/repositories/splash_repository.dart';
 import 'features/splash/data/datasources/splash_datasource.dart';
 import 'features/support/presentation/controllers/support_controller.dart';
 import 'features/support/domain/usecases/get_tickets.dart';
+import 'features/support/domain/usecases/create_ticket.dart';
 import 'features/support/data/repositories/support_repository.dart';
 import 'features/support/data/datasources/support_datasource.dart';
 import 'features/profile/presentation/controllers/profile_controller.dart';

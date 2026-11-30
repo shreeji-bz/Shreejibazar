@@ -22,6 +22,7 @@ import { AuditLogs } from '../pages/audit-logs/AuditLogs';
 import { Wagers } from '../pages/wagers/Wagers';
 import { WagerDetailPage } from '../pages/wagers/WagerDetailPage';
 import { Payments } from '../pages/payments/Payments';
+import { WalletHistoryPage } from '../pages/payments/WalletHistoryPage';
 import { PaymentDetailPage } from '../pages/payments/PaymentDetailPage';
 import { WithdrawalRequestsPage } from '../pages/withdrawals/WithdrawalRequestsPage';
 import { Staff } from '../pages/staff/Staff';
@@ -67,6 +68,7 @@ export const routes = [
       { path: 'wagers', element: <Wagers /> },
       { path: 'wagers/:id', element: <WagerDetailPage /> },
       { path: 'payments', element: <Payments /> },
+      { path: 'wallet-history', element: <WalletHistoryPage /> },
       { path: 'payments/:id', element: <PaymentDetailPage /> },
       { path: 'staff', element: <Staff /> },
       { path: 'games/rates', element: <GameRatesPage /> },

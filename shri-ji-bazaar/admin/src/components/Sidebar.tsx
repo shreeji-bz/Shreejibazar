@@ -42,6 +42,7 @@ const menuItems = [
   { to: '/points', icon: Wallet, label: 'Points' },
   { to: '/wagers', icon: Receipt, label: 'Wagers' },
   { to: '/payments', icon: CreditCard, label: 'Payments' },
+  { to: '/wallet-history', icon: Receipt, label: 'Wallet History' },
   { to: '/withdrawal-requests', icon: Inbox, label: 'Withdrawal Requests' },
   { to: '/bonuses', icon: Gift, label: 'Bonuses' },
   { to: '/referrals', icon: Users2, label: 'Referrals' },
@@ -66,7 +67,7 @@ const menuItems = [
 const sections = [
   { title: 'Main', items: ['/dashboard', '/users', '/games', '/rounds', '/results'] },
   { title: 'Activity', items: ['/activities', '/points', '/wagers'] },
-  { title: 'Financial', items: ['/payments', '/withdrawal-requests', '/bonuses', '/referrals', '/add-fund-report'] },
+  { title: 'Financial', items: ['/payments', '/wallet-history', '/withdrawal-requests', '/bonuses', '/referrals', '/add-fund-report'] },
   { title: 'Withdrawals', items: ['/withdrawals/upi', '/withdrawals/qr', '/withdrawals/bank'] },
   { title: 'Content', items: ['/banners', '/notifications', '/support', '/app-images', '/apk-manager', '/videos', '/contact-settings'] },
   { title: 'Reports', items: ['/jantri-report'] },

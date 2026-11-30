@@ -11,6 +11,7 @@ export const AdminRoutes = [
   { path: '/wagers', element: lazy(() => import('../pages/wagers/WagersPage')) },
   { path: '/wagers/:id', element: lazy(() => import('../pages/wagers/WagerDetailPageWrapper')) },
   { path: '/payments', element: lazy(() => import('../pages/payments/PaymentsPage')) },
+  { path: '/wallet-history', element: lazy(() => import('../pages/payments/WalletHistoryPage')) },
   { path: '/payments/:id', element: lazy(() => import('../pages/payments/PaymentDetailPageWrapper')) },
   { path: '/banners', element: lazy(() => import('../pages/banners/BannersPage')) },
   { path: '/bonuses', element: lazy(() => import('../pages/bonuses/BonusesPage')) },
