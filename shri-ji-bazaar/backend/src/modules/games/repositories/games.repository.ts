@@ -3,19 +3,19 @@ import { supabase } from '../../../config/database.config';
 
 export class GameRepository {
   async findById(id: string): Promise<GameEntity | null> {
-    const { data } = await supabase.from('games').select('*').eq('id', id).single();
+    const { data } = await supabase.from('games').select('*').eq('id', id).is('deleted_at', null).maybeSingle();
     return data ? this.mapRow(data) : null;
   }
 
   async findBySlug(slug: string): Promise<GameEntity | null> {
     // maybeSingle (not single): a not-yet-existing slug returns null instead
     // of a PostgREST error — that error was what made every "Add Game" fail.
-    const { data } = await supabase.from('games').select('*').eq('slug', slug).maybeSingle();
+    const { data } = await supabase.from('games').select('*').eq('slug', slug).is('deleted_at', null).maybeSingle();
     return data ? this.mapRow(data) : null;
   }
 
   async findAll(options: any = {}): Promise<{ data: GameEntity[]; meta: any }> {
-    let query = supabase.from('games').select('*', { count: 'exact' });
+    let query = supabase.from('games').select('*', { count: 'exact' }).is('deleted_at', null);
 
     if (options.search) {
       query = query.or(`name.ilike.%${options.search}%,slug.ilike.%${options.search}%`);
@@ -37,7 +37,7 @@ export class GameRepository {
   }
 
   async findPopular(): Promise<GameEntity[]> {
-    const { data } = await supabase.from('games').select('*').eq('status', 'active').eq('is_popular', true).order('sort_order');
+    const { data } = await supabase.from('games').select('*').eq('status', 'active').eq('is_popular', true).is('deleted_at', null).order('sort_order');
     return (data || []).map(this.mapRow);
   }
 
@@ -46,6 +46,7 @@ export class GameRepository {
       .from('games')
       .select('*')
       .eq('status', 'active')
+      .is('deleted_at', null)
       .order('created_at', { ascending: false })
       .limit(limit);
     return (data || []).map(this.mapRow);
@@ -163,7 +164,14 @@ export class GameRepository {
   }
 
   async delete(id: string): Promise<void> {
-    await supabase.from('games').update({ status: 'inactive', updated_at: new Date().toISOString() }).eq('id', id);
+    const { data, error } = await supabase.from('games')
+      .update({ status: 'inactive', deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .is('deleted_at', null)
+      .select('id')
+      .maybeSingle();
+    if (error) throw new Error(`Failed to delete game: ${error.message}`);
+    if (!data) throw new Error('Game not found or already deleted');
   }
 
   async latestDeclaredResultsForGames(ids: string[]): Promise<Map<string, { result: string; at: string }>> {
@@ -202,7 +210,8 @@ export class GameRepository {
 
   /** Every game + its play config (admin "Games Rate" read). */
   async allPlayConfigs(): Promise<Array<{ slug: string; name: string; status: string; config: any }>> {
-    const { data: games } = await supabase.from('games').select('id, slug, name, status').order('sort_order');
+    const { data: games, error } = await supabase.from('games').select('id, slug, name, status').is('deleted_at', null).order('sort_order');
+    if (error) throw new Error(`Failed to load game configurations: ${error.message}`);
     const configs = await this.playConfigsForSlugs((games || []).map((g) => g.slug));
     return (games || []).map((g) => ({
       slug: g.slug,

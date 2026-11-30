@@ -21,7 +21,7 @@ export const PointsPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [selectedUser, setSelectedUser] = useState<PointEntry | null>(null);
 
   const loadPoints = async () => {
     setLoading(true);
@@ -44,13 +44,13 @@ export const PointsPage = () => {
     loadPoints();
   }, []);
 
-  const handleAdjust = (userId: string) => {
-    setSelectedUserId(userId);
+  const handleAdjust = (entry: PointEntry) => {
+    setSelectedUser(entry);
   };
 
   const handleCloseAdjust = () => {
-    setSelectedUserId(null);
-    loadPoints();
+    setSelectedUser(null);
+    void loadPoints();
   };
 
   const filteredPoints = data.filter((entry) =>
@@ -80,8 +80,8 @@ export const PointsPage = () => {
         )}
 
         <div className="bg-card border border-border rounded-xl p-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="relative flex-1 max-w-md">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
+            <div className="relative w-full sm:max-w-md">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
               <input
                 type="text"
@@ -103,8 +103,8 @@ export const PointsPage = () => {
               {search ? 'No users match your search' : 'No points data found'}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+            <div className="overflow-x-auto rounded-lg">
+              <table className="w-full min-w-[680px] text-sm">
                 <thead>
                   <tr className="border-b border-border">
                     <th className="px-4 py-3 text-left text-text-muted font-medium">Referrer</th>
@@ -121,12 +121,12 @@ export const PointsPage = () => {
                         <div className="text-xs text-text-muted">{entry.userMobile || entry.user_id}</div>
                       </td>
                       <td className="px-4 py-3 font-mono text-text-secondary">{entry.referralCode || '—'}</td>
-                      <td className="px-4 py-3 text-text-primary">
+                      <td className="px-4 py-3 text-text-primary font-semibold tabular-nums">
                         {Number(entry.balance || 0).toLocaleString('en-IN')}
                       </td>
                       <td className="px-4 py-3">
                         <button
-                          onClick={() => handleAdjust(entry.user_id)}
+                          onClick={() => handleAdjust(entry)}
                           className="inline-flex items-center gap-1 px-3 py-1.5 bg-gold text-text-primary text-xs font-medium rounded-lg hover:bg-gold-bright transition-colors"
                         >
                           Adjust Referral Points
@@ -148,12 +148,12 @@ export const PointsPage = () => {
           )}
         </div>
 
-        {selectedUserId && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-card border border-border rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        {selectedUser && (
+          <div className="fixed inset-0 bg-black/55 flex items-center justify-center z-50 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) handleCloseAdjust(); }}>
+            <div role="dialog" aria-modal="true" aria-labelledby="adjust-points-title" className="bg-card border border-border rounded-xl w-full max-w-lg max-h-[90dvh] overflow-y-auto shadow-2xl">
               <div className="p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-lg font-bold text-text-primary">Adjust Points</h2>
+                  <h2 id="adjust-points-title" className="text-lg font-bold text-text-primary">Adjust referral points</h2>
                   <button
                     onClick={handleCloseAdjust}
                     className="text-text-muted hover:text-text-primary transition-colors"
@@ -164,7 +164,7 @@ export const PointsPage = () => {
                     </svg>
                   </button>
                 </div>
-                <AdjustPointsPage userId={selectedUserId} onClose={handleCloseAdjust} />
+                <AdjustPointsPage user={selectedUser} onClose={handleCloseAdjust} />
               </div>
             </div>
           </div>

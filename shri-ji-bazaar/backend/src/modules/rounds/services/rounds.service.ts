@@ -252,6 +252,10 @@ export class RoundsService {
     if (opening == null || closing == null || opening === closing) throw new Error('Configure valid opening and closing times on the game first');
     const startTime = this.scheduleTimestamp(date, opening);
     const endTime = this.scheduleTimestamp(opening > closing ? this.shiftDate(date, 1) : date, closing);
+    // There is one market round per game and market date. Reuse an existing
+    // round even if its stored start differs from the latest configured time.
+    const existingForDate = await this.roundsRepo.findByGameId(data.gameId, { date, page: 1, limit: 100 });
+    if (existingForDate.data.length > 0) return existingForDate.data[0];
     const existing = await this.roundsRepo.findByGameAndStart(data.gameId, startTime);
     if (existing) return existing;
 

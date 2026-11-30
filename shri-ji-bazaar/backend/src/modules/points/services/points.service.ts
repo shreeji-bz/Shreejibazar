@@ -43,11 +43,13 @@ export class PointsService {
   async adjustPoints(args: { userId: string; amount: number; direction?: 'credit' | 'debit'; reason?: string }) {
     const { userId, amount, reason } = args;
     const direction = args.direction === 'debit' ? 'debit' : 'credit';
-    if (!userId || !amount) throw new Error('userId and amount are required');
-    const description = reason || `Manual ${direction} by admin`;
+    if (!userId) throw new Error('A user is required');
+    if (!Number.isFinite(Number(amount)) || Number(amount) <= 0) throw new Error('Points amount must be greater than zero');
+    if (!reason?.trim()) throw new Error('A reason is required for admin point adjustments');
+    const description = reason.trim();
     return direction === 'credit'
-      ? this.awardPoints(userId, amount, 'manual', description)
-      : this.deductPoints(userId, amount, description);
+      ? this.awardPoints(userId, Number(amount), 'manual', description)
+      : this.deductPoints(userId, Number(amount), description);
   }
 
   async getLeaderboard(limit = 100) {

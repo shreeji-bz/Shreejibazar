@@ -1,6 +1,6 @@
 import { post } from '../../services/api';
 import { useCallback, useEffect, useState } from 'react';
-import { KeyRound, Search } from 'lucide-react';
+import { MoreHorizontal, KeyRound, Search, Wallet } from 'lucide-react';
 import { getUsers, updateUserStatus } from '../../services/authService';
 import { Table, TableRow, TableCell } from '../../components/common/Table';
 import { Input } from '../../components/common/Input';
@@ -56,21 +56,25 @@ export const Users = () => {
   return (
     <div>
       <h1 className="text-2xl font-bold text-text-primary mb-6">Users</h1>
-      {message && <p role="status">{message}</p>}
-      {passwordUser && <form className="mb-4 space-y-3 rounded-xl border border-border bg-card p-4" onSubmit={async e => {
+      {message && <p role="status" className="mb-4 rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">{message}</p>}
+      <Modal isOpen={!!passwordUser} onClose={() => !busy && setPasswordUser(null)} title={`Reset password for ${passwordUser?.name || 'user'}`}>
+      {passwordUser && <form className="space-y-3" onSubmit={async e => {
         e.preventDefault(); setBusy(true); setError(null);
         try {
           await post(`/v1/admin/users/${passwordUser.id}/reset-password`, { password: newPassword });
-          setMessage(`Password reset for ${passwordUser.name}. Share the new password securely.`);
+          setMessage(`Password reset for ${passwordUser.name}.`);
           setPasswordUser(null); setNewPassword('');
         } catch (err: any) { setError(err?.message || 'Password reset failed'); }
         finally { setBusy(false); }
       }}>
         <h2 className="font-semibold">Reset password for {passwordUser.name}</h2>
         <Input label="New password (minimum 8 characters)" type="password" minLength={8} required value={newPassword} onChange={e => setNewPassword(e.target.value)} />
-        <Button type="submit" disabled={busy}>{busy ? 'Resetting...' : 'Reset password'}</Button>
-        <Button type="button" variant="outline" onClick={() => { setPasswordUser(null); setNewPassword(''); }}>Cancel</Button>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="outline" disabled={busy} onClick={() => { setPasswordUser(null); setNewPassword(''); }}>Cancel</Button>
+          <Button type="submit" disabled={busy}>{busy ? 'Resetting...' : 'Reset password'}</Button>
+        </div>
       </form>}
+      </Modal>
       <Modal isOpen={!!entry} onClose={() => !busy && setEntry(null)} title={`Wallet payment for ${entry?.user.name || ''}`}>
       {entry && <form className="space-y-3" onSubmit={async e => {
         e.preventDefault();
@@ -102,33 +106,42 @@ export const Users = () => {
       </Modal>
       {error && <div className="mb-4 rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error">{error}</div>}
       <div className="bg-card border border-border rounded-xl p-5">
-        <form onSubmit={(e) => { e.preventDefault(); void loadUsers(); }} className="flex gap-3 mb-4">
+        <form onSubmit={(e) => { e.preventDefault(); void loadUsers(); }} className="flex flex-col sm:flex-row gap-3 mb-4">
           <div className="relative flex-1">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search users..." className="pl-9" />
           </div>
-          <Button type="submit" disabled={loading}>{loading ? 'Searching...' : 'Search'}</Button>
+          <Button type="submit" size="sm" disabled={loading} className="min-h-10 w-full sm:w-auto">{loading ? 'Searching...' : 'Search'}</Button>
         </form>
-        <Table headers={['Name', 'Mobile', 'Email', 'Wallet balance', 'Earned', 'Status', 'Joined', 'Actions']}>
+        <Table tableClassName="min-w-[1050px]" headers={['Name', 'Mobile', 'Email', 'Wallet balance', 'Earned', 'Status', 'Joined', 'Actions']}>
           {loading && users.length === 0 ? <TableRow><TableCell colSpan={8} className="py-8 text-center text-text-muted">Loading users...</TableCell></TableRow> : null}
           {!loading && users.length === 0 ? <TableRow><TableCell colSpan={8} className="py-8 text-center text-text-muted">No users found</TableCell></TableRow> : null}
           {users.map((user) => (
             <TableRow key={user.id}>
-              <TableCell>{user.name}</TableCell>
-              <TableCell>{user.mobile}</TableCell>
-              <TableCell>{user.email || '-'}</TableCell>
-              <TableCell>₹{Number(user.walletBalance || 0).toLocaleString('en-IN')}{user.pendingWithdrawal > 0 && <span className="block text-xs text-text-muted">₹{user.pendingWithdrawal.toLocaleString('en-IN')} pending withdrawal</span>}</TableCell>
-              <TableCell>₹{Number(user.earnedBalance || 0).toLocaleString('en-IN')}</TableCell>
+              <TableCell className="font-medium text-text-primary whitespace-nowrap">{user.name || 'User'}</TableCell>
+              <TableCell className="whitespace-nowrap">{user.mobile || '—'}</TableCell>
+              <TableCell className="max-w-[220px] truncate">{user.email || '—'}</TableCell>
+              <TableCell className="whitespace-nowrap tabular-nums">₹{Number(user.walletBalance || 0).toLocaleString('en-IN')}{user.pendingWithdrawal > 0 && <span className="block text-xs text-text-muted">₹{Number(user.pendingWithdrawal).toLocaleString('en-IN')} pending</span>}</TableCell>
+              <TableCell className="whitespace-nowrap tabular-nums">₹{Number(user.earnedBalance || 0).toLocaleString('en-IN')}</TableCell>
               <TableCell><span className={`px-2 py-0.5 rounded text-xs ${user.status === 'active' ? 'bg-success/15 text-success' : 'bg-error/15 text-error'}`}>{user.status}</span></TableCell>
               <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>
-              <TableCell>
-                <Button disabled={!!entry} onClick={() => { setKind('deposit'); setAmount(''); setReason(''); setMessage(''); setEntry({user, requestId: crypto.randomUUID()}); }}>Wallet payment</Button>
-                <Button variant="outline" onClick={() => { setPasswordUser(user); setNewPassword(''); setMessage(''); setError(null); }}><KeyRound size={14} className="mr-1"/>Reset password</Button>
-                <select value={user.status} disabled={updatingId === user.id} onChange={(e) => handleStatusChange(user.id, e.target.value)} className="bg-card-secondary border border-border rounded px-2 py-1 text-xs text-text-secondary focus:outline-none focus:border-gold disabled:opacity-50">
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                  <option value="suspended">Suspend</option>
-                </select>
+              <TableCell className="text-right">
+                <details className="relative inline-block text-left">
+                  <summary aria-label={`Actions for ${user.name || user.mobile}`} title="User actions" className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg border border-border text-text-secondary hover:bg-card-secondary hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold [&::-webkit-details-marker]:hidden">
+                    <MoreHorizontal size={19} />
+                  </summary>
+                  <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-border bg-card p-2 shadow-xl">
+                    <button type="button" disabled={!!entry} onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); setKind('deposit'); setAmount(''); setReason(''); setMessage(''); setError(null); setEntry({user, requestId: crypto.randomUUID()}); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-text-primary hover:bg-card-secondary disabled:opacity-50"><Wallet size={16}/>Wallet payment</button>
+                    <button type="button" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); setPasswordUser(user); setNewPassword(''); setMessage(''); setError(null); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-text-primary hover:bg-card-secondary"><KeyRound size={16}/>Reset password</button>
+                    <div className="my-1 border-t border-border" />
+                    <div className="px-3 py-1 text-xs font-medium uppercase tracking-wide text-text-muted">Account status</div>
+                    {(['active', 'inactive', 'suspended'] as const).map((status) => (
+                      <button key={status} type="button" disabled={user.status === status || updatingId === user.id} onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); void handleStatusChange(user.id, status); }} className="flex min-h-9 w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm capitalize text-text-secondary hover:bg-card-secondary disabled:cursor-default disabled:opacity-50">
+                        {status === 'suspended' ? 'Suspend' : status}{user.status === status && <span aria-label="Current status">✓</span>}
+                      </button>
+                    ))}
+                  </div>
+                </details>
               </TableCell>
             </TableRow>
           ))}

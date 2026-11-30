@@ -65,7 +65,15 @@ export class RoundsRepository {
   async findByGameId(gameId: string, options: any = {}): Promise<{ data: RoundEntity[]; meta: any }> {
     let query = supabase.from('rounds').select('*', { count: 'exact' }).eq('game_id', gameId);
     if (options.status) query = query.eq('status', options.status);
-    if (options.date) {
+    if (options.month && /^\d{4}-\d{2}$/.test(String(options.month))) {
+      const [year, month] = String(options.month).split('-').map(Number);
+      if (month >= 1 && month <= 12) {
+        const from = `${options.month}-01T00:00:00+05:30`;
+        const nextMonthDate = new Date(Date.UTC(year, month, 1));
+        const nextMonth = `${nextMonthDate.getUTCFullYear()}-${String(nextMonthDate.getUTCMonth() + 1).padStart(2, '0')}-01T00:00:00+05:30`;
+        query = query.gte('start_time', new Date(from).toISOString()).lt('start_time', new Date(nextMonth).toISOString());
+      }
+    } else if (options.date) {
       // Date-wise filtering: rounds whose start falls on the given local date
       // (YYYY-MM-DD). Interpreted in the server's timezone (IST in dev), which
       // matches how the daily seed rounds are generated.
