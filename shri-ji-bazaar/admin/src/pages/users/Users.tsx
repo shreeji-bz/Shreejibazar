@@ -5,8 +5,9 @@ import { getUsers, updateUserStatus } from '../../services/authService';
 import { Table, TableRow, TableCell } from '../../components/common/Table';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
+import { Modal } from '../../components/common';
 
-interface User { id: string; name: string; mobile: string; email: string; status: string; createdAt: string; }
+interface User { id: string; name: string; mobile: string; email: string; status: string; createdAt: string; walletBalance: number; earnedBalance: number; pendingWithdrawal: number; }
 
 export const Users = () => {
   const [users, setUsers] = useState<User[]>([]);
@@ -70,23 +71,35 @@ export const Users = () => {
         <Button type="submit" disabled={busy}>{busy ? 'Resetting...' : 'Reset password'}</Button>
         <Button type="button" variant="outline" onClick={() => { setPasswordUser(null); setNewPassword(''); }}>Cancel</Button>
       </form>}
-      {entry && <form className="space-y-3 p-4" onSubmit={async e => {
+      <Modal isOpen={!!entry} onClose={() => !busy && setEntry(null)} title={`Wallet payment for ${entry?.user.name || ''}`}>
+      {entry && <form className="space-y-3" onSubmit={async e => {
         e.preventDefault();
         if (busy) return;
         setBusy(true); setError(null);
         try {
           await post('/v1/admin/payments/wallet-entry', { userId: entry.user.id, requestId: entry.requestId, amount: Number(amount), kind, reason });
           setMessage(`Recorded ₹${amount} ${kind} for ${entry.user.name}.`); setEntry(null);
+          await loadUsers();
         } catch (err) { setError(String(err)); } finally { setBusy(false); }
       }}>
         <fieldset disabled={busy} className="space-y-2">
-          <legend>Record wallet payment for {entry.user.name} ({entry.user.mobile})</legend>
-          <select value={kind} onChange={e => setKind(e.target.value)}><option value="deposit">Deposit</option><option value="withdrawal">Withdrawal already paid manually</option></select>
+          <p className="text-sm text-text-secondary">{entry.user.mobile}</p>
+          <div className="flex flex-col gap-2 sm:flex-row" role="radiogroup" aria-label="Wallet entry type">
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card-secondary px-4 py-3 text-sm text-text-primary">
+              <input type="radio" name="wallet-entry-kind" value="deposit" checked={kind === 'deposit'} onChange={() => setKind('deposit')} />
+              Deposit
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card-secondary px-4 py-3 text-sm text-text-primary">
+              <input type="radio" name="wallet-entry-kind" value="withdrawal" checked={kind === 'withdrawal'} onChange={() => setKind('withdrawal')} />
+              Withdrawal already paid manually
+            </label>
+          </div>
           <Input label="Amount (₹)" required type="number" min="1" step="1" value={amount} onChange={e => setAmount(e.target.value)} />
           <Input label="Reason or payment reference" required value={reason} onChange={e => setReason(e.target.value)} />
           <Button type="submit">Record {kind}</Button> <Button type="button" onClick={() => setEntry(null)}>Cancel</Button>
         </fieldset>
       </form>}
+      </Modal>
       {error && <div className="mb-4 rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error">{error}</div>}
       <div className="bg-card border border-border rounded-xl p-5">
         <form onSubmit={(e) => { e.preventDefault(); void loadUsers(); }} className="flex gap-3 mb-4">
@@ -96,14 +109,16 @@ export const Users = () => {
           </div>
           <Button type="submit" disabled={loading}>{loading ? 'Searching...' : 'Search'}</Button>
         </form>
-        <Table headers={['Name', 'Mobile', 'Email', 'Status', 'Joined', 'Actions']}>
-          {loading && users.length === 0 ? <TableRow><TableCell colSpan={6} className="py-8 text-center text-text-muted">Loading users...</TableCell></TableRow> : null}
-          {!loading && users.length === 0 ? <TableRow><TableCell colSpan={6} className="py-8 text-center text-text-muted">No users found</TableCell></TableRow> : null}
+        <Table headers={['Name', 'Mobile', 'Email', 'Wallet balance', 'Earned', 'Status', 'Joined', 'Actions']}>
+          {loading && users.length === 0 ? <TableRow><TableCell colSpan={8} className="py-8 text-center text-text-muted">Loading users...</TableCell></TableRow> : null}
+          {!loading && users.length === 0 ? <TableRow><TableCell colSpan={8} className="py-8 text-center text-text-muted">No users found</TableCell></TableRow> : null}
           {users.map((user) => (
             <TableRow key={user.id}>
               <TableCell>{user.name}</TableCell>
               <TableCell>{user.mobile}</TableCell>
               <TableCell>{user.email || '-'}</TableCell>
+              <TableCell>₹{Number(user.walletBalance || 0).toLocaleString('en-IN')}{user.pendingWithdrawal > 0 && <span className="block text-xs text-text-muted">₹{user.pendingWithdrawal.toLocaleString('en-IN')} pending withdrawal</span>}</TableCell>
+              <TableCell>₹{Number(user.earnedBalance || 0).toLocaleString('en-IN')}</TableCell>
               <TableCell><span className={`px-2 py-0.5 rounded text-xs ${user.status === 'active' ? 'bg-success/15 text-success' : 'bg-error/15 text-error'}`}>{user.status}</span></TableCell>
               <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>
               <TableCell>
