@@ -24,7 +24,8 @@ android {
 
     defaultConfig {
         applicationId "com.shrijibazaar.app"
-        minSdkVersion flutter.minSdkVersion
+        // firebase_messaging 17 requires Android API 24 or newer.
+        minSdkVersion 24
         targetSdk 35
         versionCode flutter.versionCode
         versionName flutter.versionName
