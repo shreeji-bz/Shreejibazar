@@ -36,7 +36,7 @@ export class SupportRepository {
   }
 
   async addMessage(data: { ticketId: string; userId: string; message: string; attachment?: string }) {
-    const { data, error } = await supabase.from('support_messages').insert({
+    const { data: record, error } = await supabase.from('support_messages').insert({
       ticket_id: data.ticketId,
       sender_id: data.userId,
       sender_type: 'user',
@@ -44,14 +44,14 @@ export class SupportRepository {
       attachment: data.attachment,
     }).select().single();
     if (error) throw new Error(error.message);
-    return data;
+    return record;
   }
 
   // Live support_messages.sender_id is NOT NULL (uuid). sender_type admin, so
   // the sender is an admin user id; fall back to a fixed sentinel uuid when
   // no admin id is available so the insert still satisfies NOT NULL.
   async addAdminMessage(data: { ticketId: string; senderId?: string; message: string; attachment?: string }) {
-    const { data, error } = await supabase.from('support_messages').insert({
+    const { data: record, error } = await supabase.from('support_messages').insert({
       ticket_id: data.ticketId,
       sender_id: data.senderId || '00000000-0000-4000-8000-000000000001',
       sender_type: 'admin',
@@ -59,7 +59,7 @@ export class SupportRepository {
       attachment: data.attachment,
     }).select().single();
     if (error) throw new Error(error.message);
-    return data;
+    return record;
   }
 
   async updateStatus(id: string, status: string, adminId?: string) {
