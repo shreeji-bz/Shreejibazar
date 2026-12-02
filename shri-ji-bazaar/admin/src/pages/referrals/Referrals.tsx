@@ -44,7 +44,7 @@ export const Referrals = () => {
                 <TableCell>{r.referredUserName}</TableCell>
                 <TableCell className="text-gold-bright">{r.points}</TableCell>
                 <TableCell>{r.status}</TableCell>
-                <TableCell>{r.createdAt ? new Date(r.createdAt).toLocaleString('en-IN') : '—'}</TableCell>
+                <TableCell>{r.createdAt ? new Date(r.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '—'}</TableCell>
               </TableRow>
             ))}
           </tbody>

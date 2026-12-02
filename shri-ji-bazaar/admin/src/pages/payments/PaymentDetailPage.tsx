@@ -139,12 +139,12 @@ export const PaymentDetailPage = () => {
               {payment.processedAt && (
                 <div>
                   <p className="text-text-muted text-sm">Processed At</p>
-                  <p className="text-sm mt-1">{new Date(payment.processedAt).toLocaleString('en-IN')}</p>
+                  <p className="text-sm mt-1">{new Date(payment.processedAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
                 </div>
               )}
               <div>
                 <p className="text-text-muted text-sm">Created At</p>
-                <p className="text-sm mt-1">{new Date(payment.createdAt).toLocaleString('en-IN')}</p>
+                <p className="text-sm mt-1">{new Date(payment.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
               </div>
               {payment.notes && (
                 <div className="md:col-span-2">

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
+import 'package:shri_ji_bazaar/core/utils/formatters.dart';
 import 'package:shri_ji_bazaar/core/routes/route_names.dart';
 import '../../../../core/widgets/sidebar_toggle.dart';
 import '../controllers/payment_controller.dart';
@@ -333,11 +334,12 @@ class _TransactionTile extends StatelessWidget {
   }
 
   String _formatDate(DateTime date) {
-    final month = _monthName(date.month);
-    final hour = date.hour > 12 ? date.hour - 12 : date.hour;
-    final minute = date.minute.toString().padLeft(2, '0');
-    final period = date.hour >= 12 ? 'PM' : 'AM';
-    return '$month ${date.day}, $hour:$minute $period';
+    final indiaDate = Formatters.indiaTime(date);
+    final month = _monthName(indiaDate.month);
+    final hour = indiaDate.hour > 12 ? indiaDate.hour - 12 : (indiaDate.hour == 0 ? 12 : indiaDate.hour);
+    final minute = indiaDate.minute.toString().padLeft(2, '0');
+    final period = indiaDate.hour >= 12 ? 'PM' : 'AM';
+    return '$month ${indiaDate.day}, $hour:$minute $period';
   }
 
   String _monthName(int month) {

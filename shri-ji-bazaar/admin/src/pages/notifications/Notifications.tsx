@@ -32,7 +32,7 @@ export const Notifications = () => {
                 <TableCell>{n.title}</TableCell>
                 <TableCell className="max-w-xs truncate">{n.message}</TableCell>
                 <TableCell>{n.type}</TableCell>
-                <TableCell>{new Date(n.createdAt).toLocaleDateString()}</TableCell>
+                <TableCell>{new Date(n.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}</TableCell>
               </TableRow>
             ))}
           </tbody>

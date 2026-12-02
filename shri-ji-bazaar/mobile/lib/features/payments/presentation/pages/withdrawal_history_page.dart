@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
+import 'package:shri_ji_bazaar/core/utils/formatters.dart';
 import 'package:shri_ji_bazaar/core/widgets/sidebar_toggle.dart';
 import '../../domain/entities/payment_entity.dart';
 import '../controllers/payment_controller.dart';
@@ -115,8 +116,10 @@ class _TileState extends State<_Tile> {
     return bits.join(' · ');
   }
 
-  String _format(DateTime d) =>
-      '${d.day}/${d.month}/${d.year} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+  String _format(DateTime d) {
+    final indiaDate = Formatters.indiaTime(d);
+    return '${indiaDate.day}/${indiaDate.month}/${indiaDate.year} ${indiaDate.hour.toString().padLeft(2, '0')}:${indiaDate.minute.toString().padLeft(2, '0')}';
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -124,7 +124,7 @@ export const Users = () => {
               <TableCell className="whitespace-nowrap tabular-nums">₹{Number(user.walletBalance || 0).toLocaleString('en-IN')}{user.pendingWithdrawal > 0 && <span className="block text-xs text-text-muted">₹{Number(user.pendingWithdrawal).toLocaleString('en-IN')} pending</span>}</TableCell>
               <TableCell className="whitespace-nowrap tabular-nums">₹{Number(user.earnedBalance || 0).toLocaleString('en-IN')}</TableCell>
               <TableCell><span className={`px-2 py-0.5 rounded text-xs ${user.status === 'active' ? 'bg-success/15 text-success' : 'bg-error/15 text-error'}`}>{user.status}</span></TableCell>
-              <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>
+              <TableCell>{new Date(user.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}</TableCell>
               <TableCell className="text-right">
                 <details className="relative inline-block text-left">
                   <summary aria-label={`Actions for ${user.name || user.mobile}`} title="User actions" className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg border border-border text-text-secondary hover:bg-card-secondary hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold [&::-webkit-details-marker]:hidden">

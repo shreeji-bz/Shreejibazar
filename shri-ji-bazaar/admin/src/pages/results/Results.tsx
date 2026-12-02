@@ -176,8 +176,8 @@ export const Results = () => {
                   <TableRow key={r.id}>
                     <TableCell className="font-medium text-text-primary">{r.gameName}</TableCell>
                     <TableCell>#{String(r.roundNumber).padStart(3, '0')}</TableCell>
-                    <TableCell>{new Date(r.startTime).toLocaleString('en-IN')}</TableCell>
-                    <TableCell>{new Date(r.endTime).toLocaleString('en-IN')}</TableCell>
+                    <TableCell>{new Date(r.startTime).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</TableCell>
+                    <TableCell>{new Date(r.endTime).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</TableCell>
                     <TableCell>
                       <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${STATUS_COLORS[r.status]?.bg ?? 'bg-text-muted/15'} ${STATUS_COLORS[r.status]?.text ?? 'text-text-muted'}`}>
                         {r.status.replace('_', ' ')}

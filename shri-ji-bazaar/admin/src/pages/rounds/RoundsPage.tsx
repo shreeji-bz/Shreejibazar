@@ -107,7 +107,7 @@ export const RoundsPage = () => {
                       <td className="py-3 px-4">{statusBadge(r.status)}</td>
                       <td className="py-3 px-4 text-text-secondary">
                         {r.startTime
-                          ? new Date(r.startTime).toLocaleString('en-IN')
+                          ? new Date(r.startTime).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
                           : '-'}
                       </td>
                       <td className="py-3 px-4 text-right">

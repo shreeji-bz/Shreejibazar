@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:shri_ji_bazaar/core/constants/app_strings.dart';
 import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
+import 'package:shri_ji_bazaar/core/utils/formatters.dart';
 import 'package:shri_ji_bazaar/core/widgets/sidebar_toggle.dart';
 import '../controllers/activity_controller.dart';
 
@@ -159,7 +160,7 @@ class _MyPlaysPageState extends State<MyPlaysPage> {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              activity.createdAt.toLocal().toString().substring(0, 16),
+                              Formatters.indiaTime(activity.createdAt).toString().substring(0, 16),
                               style: AppTextStyles.bodySmall.copyWith(fontSize: 10),
                             ),
                           ],

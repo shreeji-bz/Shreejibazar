@@ -165,7 +165,7 @@ export const Payments = () => {
                   </span>
                 </TableCell>
                 <TableCell className="font-mono text-xs">{p.referenceId || '-'}</TableCell>
-                <TableCell className="text-xs text-text-muted">{p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN') : '-'}</TableCell>
+                <TableCell className="text-xs text-text-muted">{p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : '-'}</TableCell>
                 <TableCell>
                   <div className="flex gap-2">
                     {p.id ? (

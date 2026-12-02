@@ -77,7 +77,7 @@ export const DeclareResultPage = () => {
   };
 
   const formatDate = (dateStr: string) => {
-    try { return new Date(dateStr).toLocaleString('en-IN'); }
+    try { return new Date(dateStr).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }); }
     catch { return dateStr; }
   };
 

@@ -127,12 +127,15 @@ export class PaymentsService {
       throw new Error('Withdrawal amount must be greater than 0');
     }
 
-    // Existing business rule (the mobile UI mirrors it): requests are only
-    // accepted 6:00 AM -> 1:00 PM server-local time. Admins may still act on
-    // pending requests at any time (including the expiry job).
-    const hour = new Date().getHours();
+    // Withdrawal availability follows India Standard Time regardless of the
+    // host/server timezone. Admins may still process pending requests at any time.
+    const hour = Number(new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      hourCycle: 'h23',
+    }).format(new Date()));
     if (hour < 6 || hour >= 13) {
-      throw new Error('Withdrawals can be requested between 6:00 AM and 1:00 PM. Please try again within that window.');
+      throw new Error('Withdrawals can be requested between 6:00 AM and 1:00 PM India time. Please try again within that window.');
     }
 
     // Minimum is configurable in settings (admin Settings menu), default 100.

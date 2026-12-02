@@ -146,7 +146,7 @@ export const Wagers = () => {
           <Button variant="outline" onClick={() => dispatch(fetchWagers(filters as WagerFilters)).finally(() => setLastUpdated(new Date()))}>
             <RefreshCw size={15} className="mr-2" /> Refresh
           </Button>
-          {lastUpdated && <span className="text-xs text-text-muted">Updated {lastUpdated.toLocaleTimeString('en-IN')}</span>}
+          {lastUpdated && <span className="text-xs text-text-muted">Updated {lastUpdated.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' })}</span>}
           {(filters.status || filters.gameId || filters.dateFrom || filters.dateTo || filters.search) && (
             <Button
               variant="outline"
@@ -186,8 +186,8 @@ export const Wagers = () => {
                 <TableCell className="text-sm">{w.gameName}</TableCell>
                 <TableCell className="text-xs">
                   <div>#{String(w.roundNumber || '-')}</div>
-                  {w.roundStartTime && <div className="text-text-muted">{new Date(w.roundStartTime).toLocaleString('en-IN')}</div>}
-                  {w.roundEndTime && <div className="text-text-muted">Closes {new Date(w.roundEndTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</div>}
+                  {w.roundStartTime && <div className="text-text-muted">{new Date(w.roundStartTime).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</div>}
+                  {w.roundEndTime && <div className="text-text-muted">Closes {new Date(w.roundEndTime).toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit' })}</div>}
                 </TableCell>
                 <TableCell>
                   <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${PLAY_TYPE_COLORS[w.playType]?.bg ?? 'bg-text-muted/15'} ${PLAY_TYPE_COLORS[w.playType]?.text ?? 'text-text-muted'}`}>
@@ -203,7 +203,7 @@ export const Wagers = () => {
                   </span>
                 </TableCell>
                 <TableCell className="text-sm">{w.resultText || w.resultStatus || '-'}</TableCell>
-                <TableCell className="text-xs text-text-muted">{new Date(w.createdAt).toLocaleDateString('en-IN')}</TableCell>
+                <TableCell className="text-xs text-text-muted">{new Date(w.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}</TableCell>
                 <TableCell>
                   <Link to={`/wagers/${w.id}`}>
                     <Button variant="outline" className="text-xs px-3 py-1.5">View</Button>

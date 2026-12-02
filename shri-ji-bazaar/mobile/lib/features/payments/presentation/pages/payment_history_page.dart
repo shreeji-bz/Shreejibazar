@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
+import 'package:shri_ji_bazaar/core/utils/formatters.dart';
 import 'package:shri_ji_bazaar/core/widgets/sidebar_toggle.dart';
 import '../controllers/payment_controller.dart';
 
@@ -97,11 +98,12 @@ class PaymentHistoryPage extends StatelessWidget {
   }
 
   String _formatDate(DateTime date) {
-    final now = DateTime.now();
-    final diff = now.difference(date);
+    final indiaNow = Formatters.indiaTime(DateTime.now());
+    final indiaDate = Formatters.indiaTime(date);
+    final diff = indiaNow.difference(indiaDate);
     if (diff.inDays == 0) return 'Today';
     if (diff.inDays == 1) return 'Yesterday';
     if (diff.inDays < 7) return '${diff.inDays} days ago';
-    return '${date.day}/${date.month}/${date.year}';
+    return '${indiaDate.day}/${indiaDate.month}/${indiaDate.year}';
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:shri_ji_bazaar/core/network/api_service.dart';
+import 'package:shri_ji_bazaar/core/utils/formatters.dart';
 import '../../domain/entities/wager_entry.dart';
 import '../../domain/game_play_config.dart';
 
@@ -198,7 +199,7 @@ class PlayGameController extends ChangeNotifier {
     if (round == null) return null;
     final startMs = _parseMillis(round['start_time'] ?? round['startTime']);
     if (startMs == null) return null;
-    return DateTime.fromMillisecondsSinceEpoch(startMs).toLocal().toString().split('.').first;
+    return Formatters.indiaTime(DateTime.fromMillisecondsSinceEpoch(startMs, isUtc: true)).toString().split('.').first;
   }
 
   static int? _parseMillis(dynamic raw) {

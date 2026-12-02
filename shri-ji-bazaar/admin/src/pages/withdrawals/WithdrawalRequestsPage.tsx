@@ -201,7 +201,7 @@ export const WithdrawalRequestsPage = () => {
                 ) : '-'}
               </TableCell>
               <TableCell className="text-xs text-text-muted whitespace-nowrap">
-                {new Date(p.createdAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                {new Date(p.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
               </TableCell>
               <TableCell>
                 {p.status === 'pending' ? (

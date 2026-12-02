@@ -62,7 +62,7 @@ export const ResultsPage = () => {
                       {r.status}
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-text-muted">{r.declared_at ? new Date(r.declared_at).toLocaleString() : '-'}</td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-text-muted">{r.declared_at ? new Date(r.declared_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '-'}</td>
                 </tr>
               ))}
             </tbody>

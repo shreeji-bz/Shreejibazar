@@ -91,8 +91,8 @@ export const WagerDetailPage = () => {
               <div>
                 <p className="text-text-muted text-sm">Round</p>
                 <p className="text-sm mt-1">#{wager.roundNumber || '-'}</p>
-                {wager.roundStartTime && <p className="text-xs mt-1 text-text-muted">Opens {new Date(wager.roundStartTime).toLocaleString('en-IN')}</p>}
-                {wager.roundEndTime && <p className="text-xs mt-1 text-text-muted">Closes {new Date(wager.roundEndTime).toLocaleString('en-IN')}</p>}
+                {wager.roundStartTime && <p className="text-xs mt-1 text-text-muted">Opens {new Date(wager.roundStartTime).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>}
+                {wager.roundEndTime && <p className="text-xs mt-1 text-text-muted">Closes {new Date(wager.roundEndTime).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>}
               </div>
               <div>
                 <p className="text-text-muted text-sm">Play Type</p>
@@ -127,12 +127,12 @@ export const WagerDetailPage = () => {
               {wager.settledAt && (
                 <div>
                   <p className="text-text-muted text-sm">Settled At</p>
-                  <p className="text-sm mt-1">{new Date(wager.settledAt).toLocaleString('en-IN')}</p>
+                  <p className="text-sm mt-1">{new Date(wager.settledAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
                 </div>
               )}
               <div>
                 <p className="text-text-muted text-sm">Created At</p>
-                <p className="text-sm mt-1">{new Date(wager.createdAt).toLocaleString('en-IN')}</p>
+                <p className="text-sm mt-1">{new Date(wager.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</p>
               </div>
               <div>
                 <p className="text-text-muted text-sm">Points Deducted</p>

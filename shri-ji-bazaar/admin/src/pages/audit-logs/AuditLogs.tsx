@@ -20,7 +20,7 @@ export const AuditLogs = () => {
                 <TableCell>{log.adminName}</TableCell>
                 <TableCell>{log.action}</TableCell>
                 <TableCell>{log.entity}</TableCell>
-                <TableCell>{new Date(log.createdAt).toLocaleString()}</TableCell>
+                <TableCell>{new Date(log.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</TableCell>
               </TableRow>
             ))}
           </tbody>

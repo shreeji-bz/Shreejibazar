@@ -125,10 +125,10 @@ const WagersPage = () => {
                           {wager.number && <div className="text-sm text-text-muted">{wager.number}</div>}
                         </td>
                         <td className="px-4 py-4 whitespace-nowrap text-right text-sm text-text-primary">
-                          {wager.stake.toLocaleString()}
+                          {wager.stake.toLocaleString('en-IN')}
                         </td>
                         <td className="px-4 py-4 whitespace-nowrap text-right text-sm text-text-primary">
-                          {wager.potentialPayout.toLocaleString()}
+                          {wager.potentialPayout.toLocaleString('en-IN')}
                         </td>
                         <td className="px-4 py-4 whitespace-nowrap text-center">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium capitalize ${getStatusColor(wager.status)}`}>

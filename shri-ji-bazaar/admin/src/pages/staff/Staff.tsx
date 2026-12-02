@@ -170,7 +170,7 @@ export const Staff = () => {
                 </span>
               </TableCell>
               <TableCell className="text-text-muted text-xs">
-                {member.last_login ? new Date(member.last_login).toLocaleString() : '-'}
+                {member.last_login ? new Date(member.last_login).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '-'}
               </TableCell>
               <TableCell>
                 <div className="flex items-center gap-2">

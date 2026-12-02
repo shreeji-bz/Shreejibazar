@@ -54,7 +54,7 @@ export const ApkManagerPage = () => {
         appsettingsService.saveApkSetting('app.apk_changelog', values['app.apk_changelog'] ?? ''),
         appsettingsService.saveApkSetting('force_update_apk', values['force_update_apk'] === 'true' ? 'true' : 'false'),
       ]);
-      setSavedAt(new Date().toLocaleString());
+      setSavedAt(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }));
     } catch (e: any) {
       setError(e?.message || 'Failed to save APK settings');
     } finally {

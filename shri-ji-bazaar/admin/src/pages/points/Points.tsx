@@ -16,7 +16,7 @@ export const Points = () => {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6">Points</h1>
-      <div className="mb-6"><AdminStatsCard title="Total Points in Circulation" value={totalBalance.toLocaleString()} icon={Wallet} /></div>
+      <div className="mb-6"><AdminStatsCard title="Total Points in Circulation" value={totalBalance.toLocaleString('en-IN')} icon={Wallet} /></div>
       <div className="bg-card border border-border rounded-xl overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-card-secondary"><tr><th className="px-4 py-3 text-left text-text-muted">User</th><th className="px-4 py-3 text-left text-text-muted">Mobile</th><th className="px-4 py-3 text-left text-text-muted">Balance</th></tr></thead>
@@ -25,7 +25,7 @@ export const Points = () => {
               <TableRow key={u.id}>
                 <TableCell>{u.name}</TableCell>
                 <TableCell>{u.mobile}</TableCell>
-                <TableCell className="text-gold-bright font-semibold">{u.balance?.toLocaleString() || 0}</TableCell>
+                <TableCell className="text-gold-bright font-semibold">{u.balance?.toLocaleString('en-IN') || 0}</TableCell>
               </TableRow>
             ))}
           </tbody>

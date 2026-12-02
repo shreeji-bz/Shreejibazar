@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shri_ji_bazaar/features/notifications/data/notification_preferences.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
+import 'package:shri_ji_bazaar/core/utils/formatters.dart';
 import 'package:shri_ji_bazaar/core/widgets/sidebar_toggle.dart';
 import '../controllers/notification_controller.dart';
 
@@ -110,12 +111,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
   }
 
   String _formatDate(DateTime date) {
-    final now = DateTime.now();
-    final diff = now.difference(date);
+    final indiaNow = Formatters.indiaTime(DateTime.now());
+    final indiaDate = Formatters.indiaTime(date);
+    final diff = indiaNow.difference(indiaDate);
     if (diff.inMinutes < 1) return 'Just now';
     if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
     if (diff.inHours < 24) return '${diff.inHours} hours ago';
     if (diff.inDays < 7) return '${diff.inDays} days ago';
-    return '${date.day}/${date.month}/${date.year}';
+    return '${indiaDate.day}/${indiaDate.month}/${indiaDate.year}';
   }
 }
