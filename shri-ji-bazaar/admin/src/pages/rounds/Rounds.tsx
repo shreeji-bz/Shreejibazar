@@ -69,9 +69,9 @@ export const Rounds = () => {
     return () => { cancelled = true; };
   }, []);
 
-  const loadRounds = useCallback(async () => {
-    if (!selectedGameId) { setRounds([]); setLoading(false); return; }
-    setLoading(true);
+  const loadRounds = useCallback(async (silent = false) => {
+    if (!selectedGameId) { setRounds([]); if (!silent) setLoading(false); return; }
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const response: any = await getRounds({ gameId: selectedGameId, month: viewMonth, page: 1, limit: 100 });
@@ -81,11 +81,16 @@ export const Rounds = () => {
       setRounds([]);
       setError(failure?.message || 'Failed to load market rounds');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [selectedGameId, viewMonth]);
 
-  useEffect(() => { void loadRounds(); }, [loadRounds]);
+  useEffect(() => {
+    void loadRounds();
+    // Pick up automatic market closure without requiring a manual refresh.
+    const timer = window.setInterval(() => void loadRounds(true), 30_000);
+    return () => window.clearInterval(timer);
+  }, [loadRounds]);
 
   const roundsByDate = useMemo(() => {
     const map = new Map<string, Round>();
@@ -184,18 +189,24 @@ export const Rounds = () => {
       </div>}
       {error && <div role="alert" className="rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error">{error}</div>}
 
-      <section className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-[minmax(220px,1fr)_auto_auto] md:items-end">
+      <section className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-[minmax(220px,1fr)_auto] md:items-end">
         <label className="space-y-1 text-sm text-text-secondary">Game
           <select value={selectedGameId} onChange={(event) => setSelectedGameId(event.target.value)} className="w-full rounded-lg border border-border bg-card-secondary px-3 py-2.5 text-text-primary">
             {games.map((game) => <option key={game.id} value={game.id}>{game.name}</option>)}
           </select>
         </label>
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card-secondary px-2 py-1.5">
-          <button type="button" onClick={() => goToMonth(shiftMonth(viewMonth, -1))} className="flex h-9 w-9 items-center justify-center rounded-md text-text-secondary hover:bg-card hover:text-text-primary" aria-label="Previous month"><ChevronLeft size={18}/></button>
-          <div className="min-w-36 text-center font-semibold text-text-primary">{monthLabel(viewMonth)}</div>
-          <button type="button" onClick={() => goToMonth(shiftMonth(viewMonth, 1))} className="flex h-9 w-9 items-center justify-center rounded-md text-text-secondary hover:bg-card hover:text-text-primary" aria-label="Next month"><ChevronRight size={18}/></button>
+        <div className="flex flex-wrap items-end justify-start gap-2 md:justify-end">
+          <div className="flex min-h-10 items-center justify-between gap-3 rounded-lg border border-border bg-card-secondary px-2 py-1.5">
+            <button type="button" onClick={() => goToMonth(shiftMonth(viewMonth, -1))} className="flex h-9 w-9 items-center justify-center rounded-md text-text-secondary hover:bg-card hover:text-text-primary" aria-label="Previous month"><ChevronLeft size={18}/></button>
+            <div className="min-w-36 text-center font-semibold text-text-primary">{monthLabel(viewMonth)}</div>
+            <button type="button" onClick={() => goToMonth(shiftMonth(viewMonth, 1))} className="flex h-9 w-9 items-center justify-center rounded-md text-text-secondary hover:bg-card hover:text-text-primary" aria-label="Next month"><ChevronRight size={18}/></button>
+          </div>
+          <Button variant="outline" onClick={() => { const today = todayInIndia(); setSelectedDate(today); setViewMonth(today.slice(0, 7)); }} className="min-h-10">Today</Button>
+          <Button onClick={() => void handleCreateRound()} disabled={!selectedGame || !!selectedRoundForDate || busy || loading} className="min-h-10">
+            {busy ? <Loader2 size={16} className="mr-2 animate-spin"/> : <Plus size={16} className="mr-2"/>}
+            {busy ? 'Working…' : selectedRoundForDate ? 'Round already created' : 'Create round'}
+          </Button>
         </div>
-        <Button variant="outline" onClick={() => { const today = todayInIndia(); setSelectedDate(today); setViewMonth(today.slice(0, 7)); }} className="min-h-10">Today</Button>
       </section>
 
       {selectedGame && <section aria-label={`${selectedGame.name} schedule`} className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 sm:px-4 sm:py-3">
@@ -268,9 +279,8 @@ export const Rounds = () => {
               {selectedRoundForDate.status === 'result_declared' && <span className="inline-flex items-center gap-2 rounded-lg bg-success/10 px-3 py-2 text-sm font-medium text-success"><CheckCircle size={16}/>Completed</span>}
             </div>
           </div>
-        </div> : <div className="mt-4 flex flex-col gap-4 rounded-lg border border-dashed border-border bg-card-secondary/30 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 text-sm leading-6 text-text-secondary">No market round exists for this date. Creating it uses this game’s configured opening and closing times.</div>
-          <Button onClick={() => void handleCreateRound()} disabled={!selectedGame || busy || loading} className="min-h-10 shrink-0 self-start sm:self-auto"><Plus size={16} className="mr-2"/>{busy ? 'Working…' : 'Create round for this date'}</Button>
+        </div> : <div className="mt-4 rounded-lg border border-dashed border-border bg-card-secondary/30 p-4">
+          <div className="text-sm leading-6 text-text-secondary">No market round exists for this date. Use <span className="font-semibold text-text-primary">Create round</span> above the calendar to create it using this game’s configured opening and closing times.</div>
         </div>}
       </section>
 

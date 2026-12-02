@@ -2,6 +2,18 @@ import { RoundEntity } from '../entities/round.entity';
 import { supabase } from '../../../config/database.config';
 
 export class RoundsRepository {
+  /** Close open markets whose scheduled end time has passed. The round's
+   * end_time is built from the game's configured closing time in India time. */
+  async closeExpiredOpenRounds(now = new Date().toISOString()): Promise<number> {
+    const { data, error } = await supabase.from('rounds')
+      .update({ status: 'closed', updated_at: now })
+      .eq('status', 'open')
+      .lte('end_time', now)
+      .select('id');
+    if (error) throw new Error(error.message);
+    return data?.length || 0;
+  }
+
   async findByGameAndStart(gameId: string, startTime: string): Promise<RoundEntity | null> {
     const { data, error } = await supabase.from('rounds').select('*')
       .eq('game_id', gameId).eq('start_time', startTime).maybeSingle();
