@@ -281,16 +281,46 @@ class _TransactionTile extends StatelessWidget {
       child: Row(
         children: [
           Container(
-            width: 48,
-            height: 48,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
-              color: transactionColor.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  transactionColor.withValues(alpha: 0.28),
+                  transactionColor.withValues(alpha: 0.10),
+                ],
+              ),
+              border: Border.all(
+                color: transactionColor.withValues(alpha: 0.42),
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: transactionColor.withValues(alpha: 0.12),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
             ),
-            child: Icon(
-              isDeposit ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
-              color: transactionColor,
-              size: 22,
+            child: Center(
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: transactionColor.withValues(alpha: 0.18),
+                ),
+                child: Icon(
+                  isDeposit
+                      ? Icons.south_rounded
+                      : Icons.north_rounded,
+                  color: transactionColor,
+                  size: 23,
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 12),

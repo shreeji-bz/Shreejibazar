@@ -151,13 +151,48 @@ class _TileState extends State<_Tile> {
             Row(
               children: [
                 Container(
-                  width: 40, height: 40,
-                  decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(10)),
-                  child: Icon(
-                    p.status == 'approved' || p.status == 'completed' ? Icons.check_circle_rounded
-                        : isPending ? Icons.hourglass_empty_rounded
-                        : Icons.close_rounded,
-                    color: color,
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        color.withValues(alpha: 0.28),
+                        color.withValues(alpha: 0.10),
+                      ],
+                    ),
+                    border: Border.all(
+                      color: color.withValues(alpha: 0.42),
+                      width: 1,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: color.withValues(alpha: 0.12),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Center(
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: color.withValues(alpha: 0.18),
+                      ),
+                      child: Icon(
+                        p.status == 'approved' || p.status == 'completed'
+                            ? Icons.check_rounded
+                            : isPending
+                                ? Icons.hourglass_top_rounded
+                                : Icons.close_rounded,
+                        color: color,
+                        size: 22,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),

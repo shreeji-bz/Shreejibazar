@@ -42,6 +42,7 @@ class PaymentHistoryPage extends StatelessWidget {
               itemBuilder: (context, index) {
                 final tx = transactions[index];
                 final isDeposit = tx.type == 'deposit';
+                final iconColor = isDeposit ? AppColors.goldText : AppColors.error;
                 final isCompleted = tx.status == 'success' || tx.status == 'completed' || tx.status == 'approved';
                 final displayDate = isDeposit
                     ? (tx.completedAt ?? tx.approvedAt ?? tx.createdAt)
@@ -51,17 +52,44 @@ class PaymentHistoryPage extends StatelessWidget {
                   child: ListTile(
                     contentPadding: const EdgeInsets.all(14),
                     leading: Container(
-                      width: 40,
-                      height: 40,
+                      width: 52,
+                      height: 52,
                       decoration: BoxDecoration(
-                        color: (isDeposit ? AppColors.success : AppColors.error).withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(10),
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            iconColor.withValues(alpha: 0.28),
+                            iconColor.withValues(alpha: 0.10),
+                          ],
+                        ),
+                        border: Border.all(
+                          color: iconColor.withValues(alpha: 0.42),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: iconColor.withValues(alpha: 0.12),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
                       ),
-                      child: Icon(
-                        isDeposit ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded,
-                        color: isDeposit ? AppColors.success : AppColors.error,
+                      child: Center(
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: iconColor.withValues(alpha: 0.18),
+                          ),
+                          child: Icon(
+                            isDeposit ? Icons.south_rounded : Icons.north_rounded,
+                            color: iconColor,
+                            size: 23,
+                          ),
+                        ),
                       ),
-                    ),
                     title: Text(isDeposit ? 'Deposit' : 'Withdrawal', style: AppTextStyles.cardTitle),
                     subtitle: Text('${tx.method} - ${_formatDate(displayDate)}', style: AppTextStyles.bodySmall),
                     trailing: Column(
