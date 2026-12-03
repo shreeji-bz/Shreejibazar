@@ -9,6 +9,8 @@ import type { RootState } from '../../store';
 import { setGames, setCurrentGame } from '../../store/game.slice';
 import type { Game } from '../../types/game.types';
 
+import { uploadBannerImage } from '../../services/banner.service';
+
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All Statuses' },
   { value: 'active', label: 'Active' },
@@ -41,6 +43,7 @@ export const Games = () => {
   const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -81,6 +84,7 @@ export const Games = () => {
   });
 
   const openModal = (game?: Game) => {
+    setError(null);
     if (game) {
       setEditingGame(game);
       setFormData({
@@ -101,18 +105,43 @@ export const Games = () => {
     setIsModalOpen(true);
   };
 
+  const uploadIcon = async (file?: File) => {
+    if (!file) return;
+    setError(null);
+    if (file.size > 5 * 1024 * 1024) {
+      setError('Choose an image up to 5 MB.');
+      return;
+    }
+    setUploading(true);
+    try {
+      const response = await uploadBannerImage(file);
+      const image = response?.data?.imageUrl;
+      if (!response?.success || !image) throw new Error('The upload returned no image URL.');
+      setFormData(current => ({ ...current, image }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Game icon upload failed.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleSubmit = async () => {
     if (!formData.name.trim() || !formData.slug.trim() || !formData.openingTime || !formData.closingTime) {
       setError('Name, slug, opening time, and closing time are required.');
+      return;
+    }
+    const image = formData.image.trim();
+    if (image && !/^https?:\/\/[^\s/]+(?:[/?#][^\s]*)?$/i.test(image)) {
+      setError('Enter a full HTTP or HTTPS image URL.');
       return;
     }
     setSaving(true);
     setError(null);
     try {
       if (editingGame) {
-        await updateGame(editingGame.id, { ...formData, name: formData.name.trim(), slug: formData.slug.trim() });
+        await updateGame(editingGame.id, { ...formData, image, name: formData.name.trim(), slug: formData.slug.trim() });
       } else {
-        await createGame({ ...formData, name: formData.name.trim(), slug: formData.slug.trim() });
+        await createGame({ ...formData, image, name: formData.name.trim(), slug: formData.slug.trim() });
       }
       setIsModalOpen(false);
       await loadGames();
@@ -176,7 +205,7 @@ export const Games = () => {
         <span>{toast.text}</span>
         <button type="button" onClick={() => setToast(null)} className="ml-auto rounded px-2 py-1 text-text-muted hover:bg-card-secondary" aria-label="Dismiss notification">×</button>
       </div>}
-      {error && <div role="alert" className="mb-4 rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error">{error}</div>}
+      {error && !isModalOpen && <div role="alert" className="mb-4 rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error">{error}</div>}
 
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="relative w-full sm:max-w-sm">
@@ -257,7 +286,7 @@ export const Games = () => {
         </div>
       </div>
 
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title={editingGame ? 'Edit Game' : 'Add Game'}>
+      <Modal isOpen={isModalOpen} onClose={() => !uploading && !saving && setIsModalOpen(false)} title={editingGame ? 'Edit Game' : 'Add Game'}>
         <div className="space-y-4">
           <div>
             <label className="block text-sm text-text-secondary mb-1">Name</label>
@@ -272,8 +301,19 @@ export const Games = () => {
             <Input value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} />
           </div>
           <div>
-            <label className="block text-sm text-text-secondary mb-1">Image URL</label>
-            <Input value={formData.image} onChange={(e) => setFormData({...formData, image: e.target.value})} />
+            <label htmlFor="game-icon-file" className="block text-sm text-text-secondary mb-1">Game icon</label>
+            <input id="game-icon-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"
+              disabled={saving || uploading} onChange={e => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                void uploadIcon(file);
+              }} />
+            <label htmlFor="game-icon-url" className="block mt-2 text-sm text-text-secondary">Icon URL</label>
+            <Input id="game-icon-url" value={formData.image} disabled={saving || uploading}
+              onChange={e => setFormData({ ...formData, image: e.target.value })} placeholder="https://…" />
+            {uploading && <p role="status">Uploading icon…</p>}
+            {/^https?:\/\//i.test(formData.image) && <img src={formData.image} alt="Game icon preview"
+              width={48} height={48} className="mt-2 h-12 w-12 rounded-lg object-contain" />}
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -307,7 +347,8 @@ export const Games = () => {
               <option value="maintenance">Maintenance</option>
             </Select>
           </div>
-          <Button onClick={handleSubmit} disabled={saving} className="min-h-10 w-full">{saving ? 'Saving…' : editingGame ? 'Update game' : 'Create game'}</Button>
+          {error && <p role="alert" className="text-sm text-error">{error}</p>}
+          <Button onClick={handleSubmit} disabled={saving || uploading} className="min-h-10 w-full">{saving ? 'Saving…' : editingGame ? 'Update game' : 'Create game'}</Button>
         </div>
       </Modal>
 

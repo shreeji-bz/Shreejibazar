@@ -32,7 +32,9 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    _loadData();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadData();
+    });
     _startTimer();
   }
 
@@ -533,7 +535,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildGameCard(GameEntity game) {
-    final icon = _gameIcon(game.name);
+    final fallbackIcon = Icon(_gameIcon(game.name), color: Colors.white, size: 24);
+    final imageUrl = game.image.trim();
     final isActive = game.status.toLowerCase() == 'active';
     final scheduleMessage = _scheduleMessage(game, DateTime.now());
     final canPlay = isActive && scheduleMessage == null;
@@ -561,7 +564,15 @@ class _HomePageState extends State<HomePage> {
                 ),
                 borderRadius: BorderRadius.all(Radius.circular(12)),
               ),
-              child: Icon(icon, color: Colors.white, size: 24),
+              clipBehavior: Clip.antiAlias,
+              child: imageUrl.isEmpty
+                  ? fallbackIcon
+                  : Image.network(
+                      imageUrl,
+                      fit: BoxFit.contain,
+                      excludeFromSemantics: true,
+                      errorBuilder: (_, __, ___) => fallbackIcon,
+                    ),
             ),
             title: Text(game.name.toUpperCase(), style: AppTextStyles.cardTitle),
             subtitle: Row(
