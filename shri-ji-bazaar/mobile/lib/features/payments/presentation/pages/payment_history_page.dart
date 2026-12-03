@@ -90,6 +90,7 @@ class PaymentHistoryPage extends StatelessWidget {
                           ),
                         ),
                       ),
+                    ),
                     title: Text(isDeposit ? 'Deposit' : 'Withdrawal', style: AppTextStyles.cardTitle),
                     subtitle: Text('${tx.method} - ${_formatDate(displayDate)}', style: AppTextStyles.bodySmall),
                     trailing: Column(
