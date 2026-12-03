@@ -74,15 +74,48 @@ class _NotificationsPageState extends State<NotificationsPage> {
                       child: ListTile(
                         contentPadding: const EdgeInsets.all(14),
                         leading: Container(
-                          width: 40,
-                          height: 40,
+                          width: 52,
+                          height: 52,
                           decoration: BoxDecoration(
-                            color: isRead ? Colors.grey.withValues(alpha: 0.1) : Theme.of(context).colorScheme.primary.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(10),
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                (isRead ? Colors.grey : Theme.of(context).colorScheme.primary)
+                                    .withValues(alpha: 0.28),
+                                (isRead ? Colors.grey : Theme.of(context).colorScheme.primary)
+                                    .withValues(alpha: 0.10),
+                              ],
+                            ),
+                            border: Border.all(
+                              color: (isRead ? Colors.grey : Theme.of(context).colorScheme.primary)
+                                  .withValues(alpha: 0.42),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: (isRead ? Colors.grey : Theme.of(context).colorScheme.primary)
+                                    .withValues(alpha: 0.12),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
                           ),
-                          child: Icon(
-                            isRead ? Icons.notifications_rounded : Icons.markunread_rounded,
-                            color: isRead ? Colors.grey : Theme.of(context).colorScheme.primary,
+                          child: Center(
+                            child: Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: (isRead ? Colors.grey : Theme.of(context).colorScheme.primary)
+                                    .withValues(alpha: 0.18),
+                              ),
+                              child: Icon(
+                                isRead ? Icons.notifications_rounded : Icons.markunread_rounded,
+                                color: isRead ? Colors.grey : Theme.of(context).colorScheme.primary,
+                                size: 21,
+                              ),
+                            ),
                           ),
                         ),
                         title: Text(

@@ -159,15 +159,38 @@ class _SettingsTile extends StatelessWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         leading: Container(
-          width: 40,
-          height: 40,
-          alignment: Alignment.center,
+          width: 52,
+          height: 52,
           decoration: BoxDecoration(
-            color: AppColors.gold.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: AppColors.gold.withValues(alpha: 0.25)),
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                AppColors.gold.withValues(alpha: 0.28),
+                AppColors.gold.withValues(alpha: 0.10),
+              ],
+            ),
+            border: Border.all(color: AppColors.gold.withValues(alpha: 0.42)),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.gold.withValues(alpha: 0.12),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
-          child: Icon(icon, color: AppColors.goldText, size: 21),
+          child: Center(
+            child: Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.gold.withValues(alpha: 0.18),
+              ),
+              child: Icon(icon, color: AppColors.goldText, size: 21),
+            ),
+          ),
         ),
         title: Text(title, style: AppTextStyles.cardTitle),
         subtitle: subtitle != null ? Text(subtitle!, style: AppTextStyles.bodySmall) : null,

@@ -99,15 +99,45 @@ class _MyPlaysPageState extends State<MyPlaysPage> {
                     child: Row(
                       children: [
                         Container(
-                          width: 44,
-                          height: 44,
+                          width: 52,
+                          height: 52,
                           decoration: BoxDecoration(
-                            color: changeColor.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(12),
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                changeColor.withValues(alpha: 0.28),
+                                changeColor.withValues(alpha: 0.10),
+                              ],
+                            ),
+                            border: Border.all(
+                              color: changeColor.withValues(alpha: 0.42),
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: changeColor.withValues(alpha: 0.12),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
                           ),
-                          child: Icon(
-                            isPositive ? Icons.trending_up_rounded : Icons.trending_down_rounded,
-                            color: changeColor,
+                          child: Center(
+                            child: Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: changeColor.withValues(alpha: 0.18),
+                              ),
+                              child: Icon(
+                                isPositive
+                                    ? Icons.trending_up_rounded
+                                    : Icons.trending_down_rounded,
+                                color: changeColor,
+                                size: 22,
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 16),
