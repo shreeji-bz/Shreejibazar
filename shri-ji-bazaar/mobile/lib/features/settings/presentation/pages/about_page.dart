@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
@@ -63,17 +64,29 @@ class _AboutContent extends StatelessWidget {
               const SizedBox(height: 40),
               Center(
                 child: Container(
-                  width: 100,
-                  height: 100,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xFF8A5A00), Color(0xFFD89B18), Color(0xFF8A5A00)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.all(Radius.circular(28)),
+                  width: 112,
+                  height: 112,
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(color: AppColors.goldDark.withValues(alpha: 0.35)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.goldDark.withValues(alpha: 0.12),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
                   ),
-                  child: const Icon(Icons.casino_rounded, size: 48, color: Colors.white),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(23),
+                    child: Image.asset(
+                      'assets/logos/logo.webp',
+                      fit: BoxFit.cover,
+                      semanticLabel: '$appName logo',
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 24),

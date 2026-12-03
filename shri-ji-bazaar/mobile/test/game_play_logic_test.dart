@@ -47,6 +47,20 @@ void main() {
       expect(c.totalStake, 60);
     });
 
+    test('editing and clearing tile amounts updates only that pick', () async {
+      c.setNumberStake('jodi', '07', 10);
+      c.setNumberStake('single', '7', 20);
+      c.setNumberStake('bahar', '7', 30);
+      c.setNumberStake('jodi', '07', 15);
+      expect(c.currentEntries, hasLength(3));
+      expect(c.totalStake, 65);
+      c.setNumberStake('single', '7', null);
+      expect(c.totalStake, 45);
+      c.setNumberStake('bahar', '7', 1);
+      expect(await c.submitAll(), isFalse);
+      expect(c.errorMessage, contains('per number'));
+    });
+
     test('palti flag is stored and distinguishes otherwise-equal entries', () {
       c.addEntry(selection: '14', pointsStaked: 50, palti: true, playType: 'palti');
       c.addEntry(selection: '14', pointsStaked: 50, palti: false, playType: 'palti');

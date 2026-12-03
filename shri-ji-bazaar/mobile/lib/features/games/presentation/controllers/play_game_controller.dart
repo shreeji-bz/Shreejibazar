@@ -249,6 +249,24 @@ class PlayGameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool validStake(int amount) => amount >= config.minStake && amount <= config.maxStake;
+
+  void setNumberStake(String playType, String selection, int? amount) {
+    if (submitting) return;
+    final entries = _entries.putIfAbsent(activeTabIndex, () => []);
+    final index = entries.indexWhere((e) => e.playType == playType && e.selection == selection);
+    if (amount == null) {
+      if (index < 0) return;
+      entries.removeAt(index);
+    } else if (index >= 0) {
+      entries[index] = entries[index].copyWith(pointsStaked: amount);
+    } else {
+      addEntry(selection: selection, pointsStaked: amount, playType: playType);
+      return;
+    }
+    notifyListeners();
+  }
+
   /// Add every ordered two-digit pair from a Crossing digit string.
   /// Each line remains a Crossing wager in the database and user/admin history.
   bool addCrossingDigits(String digits, int pointsStaked) {
@@ -323,6 +341,11 @@ class PlayGameController extends ChangeNotifier {
   Future<bool> submitAll() async {
     final list = List<WagerEntry>.from(currentEntries);
     if (list.isEmpty) return false;
+    if (list.any((entry) => !validStake(entry.pointsStaked))) {
+      errorMessage = 'Enter ₹${config.minStake}–₹${config.maxStake} per number.';
+      notifyListeners();
+      return false;
+    }
     if (submitting) return false; // guard against repeated taps
     if (gameUnavailable) {
       errorMessage = 'This game is not currently available.';

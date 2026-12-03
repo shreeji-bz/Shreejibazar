@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shri_ji_bazaar/core/network/api_service.dart';
@@ -31,7 +32,6 @@ class _PlayGamePageState extends State<PlayGamePage> {
   late final TextEditingController _digitController;
   late final TextEditingController _amountController;
   late final TextEditingController _paltiController;
-  late final TextEditingController _jodiStakeController;
 
   final int _defaultStake = 50;
   Timer? _tick;
@@ -44,7 +44,6 @@ class _PlayGamePageState extends State<PlayGamePage> {
     _amountController = TextEditingController();
     _paltiController = TextEditingController();
     _amountController.text = _defaultStake.toString();
-    _jodiStakeController = TextEditingController(text: _defaultStake.toString());
     _controller = PlayGameController(gameId: widget.gameId, api: ApiService());
     _controller.load();
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -64,7 +63,6 @@ class _PlayGamePageState extends State<PlayGamePage> {
       _digitController.clear();
       _amountController.text = _defaultStake.toString();
       _paltiController.clear();
-      _jodiStakeController.text = _defaultStake.toString();
       _controller.load();
     }
   }
@@ -76,7 +74,6 @@ class _PlayGamePageState extends State<PlayGamePage> {
     _digitController.dispose();
     _amountController.dispose();
     _paltiController.dispose();
-    _jodiStakeController.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -144,20 +141,17 @@ class _PlayGamePageState extends State<PlayGamePage> {
                         else
                           const _MarketMessage(icon: Icons.sync_rounded, message: 'Checking market availability…'),
                         _SavedEntriesTable(controller: c),
-                        const SizedBox(height: 80),
+
                       ],
                     ),
                   ),
                 ),
+                _SubmitBar(controller: c, onSubmitted: _onSubmitted),
               ],
             ),
           );
         },
       ),
-        bottomNavigationBar: _SubmitBar(
-          controller: _controller,
-          onSubmitted: _onSubmitted,
-        ),
       ),
     );
   }
@@ -181,7 +175,7 @@ class _PlayGamePageState extends State<PlayGamePage> {
         );
       case 'jodi':
       default:
-        return _JodiPanel(controller: c, stakeController: _jodiStakeController);
+        return _JodiPanel(controller: c);
     }
   }
 
@@ -485,141 +479,119 @@ class _TabBar extends StatelessWidget {
 // ---------------------------------------------------------------------------
 class _JodiPanel extends StatelessWidget {
   final PlayGameController controller;
-  final TextEditingController stakeController;
-  const _JodiPanel({required this.controller, required this.stakeController});
-
-  Set<String> get _selectedJodi =>
-      controller.currentEntries.where((e) => e.playType == 'jodi').map((e) => e.selection).toSet();
-  Set<String> get _selectedSingle =>
-      controller.currentEntries.where((e) => e.playType == 'single').map((e) => e.selection).toSet();
-
-  void _toggle(BuildContext context, String selection, String playType, Set<String> selected) {
-    if (selected.contains(selection)) {
-      controller.removeSelection(playType, selection);
-    } else {
-      final stake = int.tryParse(stakeController.text.trim());
-      if (stake == null || stake < controller.config.minStake || stake > controller.config.maxStake) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Stake must be between ₹${controller.config.minStake} and ₹${controller.config.maxStake}.'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-        return;
-      }
-      // Pass the explicit play type so the Andar Haruf row creates a `single`
-      // bet even though it lives inside the Jodi tab.
-      controller.addEntry(selection: selection, pointsStaked: stake, palti: false, playType: playType);
-    }
-  }
+  const _JodiPanel({required this.controller});
 
   @override
   Widget build(BuildContext context) {
-    final jodiSelected = _selectedJodi;
-    final singleSelected = _selectedSingle;
-    final baharSelected = controller.currentEntries.where((e) => e.playType == 'bahar').map((e) => e.selection).toSet();
+    final amounts = {
+      for (final entry in controller.currentEntries)
+        '${entry.playType}:${entry.selection}': entry.pointsStaked,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TextField(
-          controller: stakeController,
-          keyboardType: TextInputType.number,
-          style: AppTextStyles.cardTitle.copyWith(color: AppColors.textPrimary),
-          decoration: InputDecoration(
-            labelText: 'Stake per number (₹${controller.config.minStake}–₹${controller.config.maxStake})',
-            prefixIcon: const Icon(Icons.currency_rupee_rounded),
-            labelStyle: TextStyle(color: AppColors.textSecondary),
-            enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.border)),
-            focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: AppColors.goldDark)),
+        Text('Enter ₹${controller.config.minStake}–₹${controller.config.maxStake} below each number.',
+            style: AppTextStyles.cardTitle),
+        for (final section in const {
+          'jodi': 'Jodi Numbers (00–99)',
+          'single': 'Andar Haruf (अंदर)',
+          'bahar': 'Bahar Haruf (बाहर)',
+        }.entries) ...[
+          const SizedBox(height: 12),
+          Text(section.value, style: AppTextStyles.sectionHeading),
+          const SizedBox(height: 8),
+          GridView.builder(
+            primary: false,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 10, mainAxisExtent: 64, crossAxisSpacing: 1, mainAxisSpacing: 4,
+            ),
+            itemCount: section.key == 'jodi' ? 100 : 10,
+            itemBuilder: (context, index) {
+              final number = section.key == 'jodi' ? index.toString().padLeft(2, '0') : '$index';
+              final amount = amounts['${section.key}:$number'];
+              return _StakeCell(
+                key: ValueKey('${section.key}:$number'),
+                number: number,
+                description: '${section.value}, $number, amount in rupees',
+                amount: amount,
+                invalid: amount != null && !controller.validStake(amount),
+                enabled: !controller.submitting,
+                maxDigits: controller.config.maxStake.toString().length,
+                onChanged: (text) => controller.setNumberStake(section.key, number, int.tryParse(text)),
+              );
+            },
           ),
-        ),
-        const SizedBox(height: 14),
-        Text('Jodi Numbers (00 - 99)', style: AppTextStyles.sectionHeading),
-        const SizedBox(height: 10),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 10,
-            mainAxisSpacing: 6,
-            crossAxisSpacing: 6,
-            childAspectRatio: 1.5,
-          ),
-          itemCount: 100,
-          itemBuilder: (context, i) {
-            final label = i.toString().padLeft(2, '0');
-            return _NumberChip(
-              label: label,
-              selected: jodiSelected.contains(label),
-              onTap: () => _toggle(context, label, 'jodi', jodiSelected),
-            );
-          },
-        ),
-        const SizedBox(height: 16),
-        Text('Andar Haruf (अंदर)', style: AppTextStyles.sectionHeading),
-        const SizedBox(height: 10),
-        Row(
-          children: List.generate(10, (i) {
-            final label = '$i';
-            return Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: _NumberChip(
-                  label: label,
-                  selected: singleSelected.contains(label),
-                  onTap: () => _toggle(context, label, 'single', singleSelected),
-                ),
-              ),
-            );
-          }),
-        ),
-        Text('Bahar Haruf (बाहर)', style: AppTextStyles.sectionHeading),
-        const SizedBox(height: 10),
-        Row(
-          children: List.generate(10, (i) {
-            final label = '$i';
-            return Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                child: _NumberChip(
-                  label: label,
-                  selected: baharSelected.contains(label),
-                  onTap: () => _toggle(context, label, 'bahar', baharSelected),
-                ),
-              ),
-            );
-          }),
-        ),
+        ],
       ],
     );
   }
 }
 
-class _NumberChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback? onTap;
-  const _NumberChip({required this.label, this.selected = false, this.onTap});
+class _StakeCell extends StatefulWidget {
+  final String number, description;
+  final int? amount;
+  final int maxDigits;
+  final bool enabled, invalid;
+  final ValueChanged<String> onChanged;
+
+  const _StakeCell({super.key, required this.number, required this.description,
+    required this.amount, required this.maxDigits, required this.enabled,
+    required this.invalid, required this.onChanged});
+
+  @override
+  State<_StakeCell> createState() => _StakeCellState();
+}
+
+class _StakeCellState extends State<_StakeCell> {
+  late final _text = TextEditingController(text: widget.amount?.toString() ?? '');
+
+  @override
+  void didUpdateWidget(_StakeCell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (int.tryParse(_text.text) != widget.amount) {
+      _text.text = widget.amount?.toString() ?? '';
+    }
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.goldDark : AppColors.cardTertiary,
-      borderRadius: BorderRadius.circular(6),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(6),
-        onTap: onTap,
-        child: Center(
-          child: Text(
-            label,
-            style: TextStyle(
-              color: selected ? Colors.white : AppColors.textPrimary,
-              fontSize: 13,
-              fontWeight: FontWeight.w800,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          alignment: Alignment.center,
+          color: AppColors.goldDark,
+          child: Text(widget.number, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        ),
+        Expanded(
+          child: Semantics(
+            label: widget.description,
+            child: TextField(
+              controller: _text,
+              enabled: widget.enabled,
+              keyboardType: TextInputType.number,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: AppColors.textPrimary),
+              decoration: InputDecoration(
+                isDense: true, filled: true, fillColor: AppColors.cardTertiary,
+                contentPadding: const EdgeInsets.symmetric(vertical: 7),
+                enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: widget.invalid ? AppColors.error : AppColors.border)),
+                focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: widget.invalid ? AppColors.error : AppColors.goldDark)),
+              ),
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(widget.maxDigits)],
+              onChanged: widget.onChanged,
             ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -991,7 +963,7 @@ class _SubmitBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       child: Consumer<PlayGameController>(
         builder: (context, c, _) {
-          final canSubmit = c.currentEntries.isNotEmpty && c.canBet && !c.submitting;
+          final canSubmit = c.currentEntries.isNotEmpty && c.currentEntries.every((entry) => c.validStake(entry.pointsStaked)) && c.canBet && !c.submitting;
           return Row(
             children: [
               Text('₹${c.totalStake}', style: TextStyle(color: AppColors.textPrimary, fontSize: 22, fontWeight: FontWeight.w800)),
