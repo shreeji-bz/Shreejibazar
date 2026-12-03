@@ -22,6 +22,8 @@ export interface IPaymentsRepository {
    * decided withdrawal can never be processed twice.
    */
   claimDecision(id: string, nextStatus: string, extra?: Record<string, any>): Promise<PaymentEntity | null>;
+  /** Restore a claimed withdrawal to pending after a failed wallet operation. */
+  rollbackDecision(id: string, claimedStatus: string): Promise<void>;
   approve(id: string, adminId: string, adminNotes?: string): Promise<PaymentEntity>;
   reject(id: string, adminId: string, adminNotes: string): Promise<PaymentEntity>;
   /** Mark a completed deposit as rejected (revert) after the wallet has been debited. */

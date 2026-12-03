@@ -43,6 +43,9 @@ class PaymentHistoryPage extends StatelessWidget {
                 final tx = transactions[index];
                 final isDeposit = tx.type == 'deposit';
                 final isCompleted = tx.status == 'success' || tx.status == 'completed' || tx.status == 'approved';
+                final displayDate = isDeposit
+                    ? (tx.completedAt ?? tx.approvedAt ?? tx.createdAt)
+                    : (tx.updatedAt ?? tx.completedAt ?? tx.createdAt);
                 return Card(
                   margin: const EdgeInsets.only(bottom: 10),
                   child: ListTile(
@@ -60,7 +63,7 @@ class PaymentHistoryPage extends StatelessWidget {
                       ),
                     ),
                     title: Text(isDeposit ? 'Deposit' : 'Withdrawal', style: AppTextStyles.cardTitle),
-                    subtitle: Text('${tx.method} - ${_formatDate(tx.createdAt)}', style: AppTextStyles.bodySmall),
+                    subtitle: Text('${tx.method} - ${_formatDate(displayDate)}', style: AppTextStyles.bodySmall),
                     trailing: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
@@ -98,12 +101,9 @@ class PaymentHistoryPage extends StatelessWidget {
   }
 
   String _formatDate(DateTime date) {
-    final indiaNow = Formatters.indiaTime(DateTime.now());
     final indiaDate = Formatters.indiaTime(date);
-    final diff = indiaNow.difference(indiaDate);
-    if (diff.inDays == 0) return 'Today';
-    if (diff.inDays == 1) return 'Yesterday';
-    if (diff.inDays < 7) return '${diff.inDays} days ago';
-    return '${indiaDate.day}/${indiaDate.month}/${indiaDate.year}';
+    final day = indiaDate.day.toString().padLeft(2, '0');
+    final month = indiaDate.month.toString().padLeft(2, '0');
+    return '$day/$month/${indiaDate.year}';
   }
 }

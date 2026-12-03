@@ -266,6 +266,9 @@ class _TransactionTile extends StatelessWidget {
     final isDeposit = tx.type == 'deposit';
     final amount = (tx.amount as num?)?.toDouble() ?? 0.0;
     final transactionColor = isDeposit ? AppColors.goldText : AppColors.error;
+    final displayDate = isDeposit
+        ? (tx.completedAt ?? tx.approvedAt ?? tx.createdAt)
+        : (tx.updatedAt ?? tx.completedAt ?? tx.createdAt);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -300,7 +303,7 @@ class _TransactionTile extends StatelessWidget {
                   style: AppTextStyles.cardTitle.copyWith(fontSize: 14),
                 ),
                 const SizedBox(height: 4),
-                Text(_formatDate(tx.createdAt), style: AppTextStyles.bodySmall),
+                Text(_formatDate(displayDate), style: AppTextStyles.bodySmall),
               ],
             ),
           ),

@@ -4,9 +4,8 @@ import { PaymentsRepository } from '../modules/payments/repositories/payments.re
 /**
  * Scheduled job: expire idle withdrawal requests.
  *
- * Every check interval the job expires every PENDING withdrawal whose request
- * is older than the configured admin response timeout (default 24h, editable
- * in settings as `withdrawal_admin_timeout_hours`). Expiry releases the
+ * Every check interval after 1:00 PM India time, the job expires every PENDING
+ * withdrawal created before that day's cutoff. Expiry releases the
  * reserved amount back to the user's available balance, marks the request
  * 'expired', notifies the user, and writes an audit row.
  *
@@ -36,6 +35,9 @@ export function startWithdrawalExpiryJob(checkIntervalMs = 60_000): void {
   };
 
   const timer = setInterval(tick, checkIntervalMs);
+  // Run immediately too, so a process restarted after the daily cutoff does
+  // not leave yesterday's pending requests locked until the next timer tick.
+  void tick();
   // Let a plain `node` shutdown stay clean even while the timer is live.
   (timer as any).unref?.();
 

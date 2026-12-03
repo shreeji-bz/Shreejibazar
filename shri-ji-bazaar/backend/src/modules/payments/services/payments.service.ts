@@ -363,7 +363,18 @@ export class PaymentsService {
     });
     if (!claimed) return null;
 
-    await this.paymentsRepo.releaseWithdrawal(payment.userId, payment.amount, id, `Withdrawal expired ${id}`);
+    const release = await this.paymentsRepo.releaseWithdrawal(
+      payment.userId,
+      payment.amount,
+      id,
+      `Withdrawal expired ${id}`,
+    );
+    if (!release.ok && !release.missing) {
+      // Keep the request retryable by the next scheduled pass instead of
+      // leaving an expired request with its wallet amount still reserved.
+      await this.paymentsRepo.rollbackDecision(id, 'expired');
+      throw new Error(release.error || 'Failed to release expired withdrawal amount');
+    }
 
     await this.notifyWithdrawalDecision(payment, 'expired');
     await this.paymentsRepo.logAudit({
@@ -377,13 +388,23 @@ export class PaymentsService {
   }
 
   /**
-   * One expiry pass: expire every pending withdrawal older than the window.
-   * Runs per-row so a single failing request (e.g. the live DB not yet
-   * allowing 'expired') never aborts the rest of the batch.
+   * Expire pending requests after the daily 1:00 PM India-time withdrawal
+   * window. Requests made before the cutoff (including any left from earlier
+   * days) have their reservation released back to the user's available wallet.
+   * Runs per-row so one failing request never aborts the rest of the batch.
    */
   async runWithdrawalExpiry(): Promise<{ expired: number; skipped: number; reason?: string }> {
-    const timeoutHours = parseFloat(await this.paymentsRepo.getSetting('withdrawal_admin_timeout_hours', '24'));
-    const cutoff = new Date(Date.now() - timeoutHours * 3600 * 1000).toISOString();
+    const indiaNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+    if (indiaNow.getUTCHours() < 13) return { expired: 0, skipped: 0 };
+
+    // Construct 1:00 PM on today's IST calendar date, then convert it to UTC
+    // for the database timestamp comparison (IST is UTC+05:30).
+    const cutoff = new Date(Date.UTC(
+      indiaNow.getUTCFullYear(),
+      indiaNow.getUTCMonth(),
+      indiaNow.getUTCDate(),
+      13,
+    ) - 5.5 * 60 * 60 * 1000).toISOString();
     const overdue = await this.paymentsRepo.findPendingWithdrawalsOverdue(cutoff);
     let expired = 0;
     let skipped = 0;

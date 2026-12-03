@@ -14,8 +14,7 @@ server.listen(config.port, () => {
   // Persist each market as closed once its configured game closing time passes.
   startRoundClosureJob(30_000);
 
-  // Admin-approved withdrawals: expire idle requests after the configured
-  // response window (default 24h, settings: withdrawal_admin_timeout_hours).
+  // Expire pending withdrawals after the daily 1:00 PM India-time cutoff.
   // Disable with env WITHDRAWAL_EXPIRY_DISABLED=1 if an external cron calls
   // POST /admin/payments/withdrawals/run-expiry instead.
   if (process.env.WITHDRAWAL_EXPIRY_DISABLED !== '1') {

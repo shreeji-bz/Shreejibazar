@@ -34,36 +34,49 @@ class PaymentModel extends PaymentEntity {
   });
 
   factory PaymentModel.fromJson(Map<String, dynamic> json) {
+    dynamic field(String snakeCase, String camelCase) =>
+        json[snakeCase] ?? json[camelCase];
+    DateTime? dateField(String snakeCase, String camelCase) {
+      final value = field(snakeCase, camelCase);
+      return value == null ? null : DateTime.parse(value.toString());
+    }
+
     return PaymentModel(
       id: json['id'] as String? ?? '',
-      userId: json['user_id'] as String? ?? '',
-      processedBy: json['processed_by'] as String?,
+      userId: field('user_id', 'userId') as String? ?? '',
+      processedBy: field('processed_by', 'processedBy') as String?,
       type: (json['type'] as String? ?? 'deposit'),
       amount: (json['amount'] as num?)?.toDouble() ?? 0.0,
       currency: json['currency'] as String? ?? 'INR',
       method: (json['method'] as String? ?? 'upi'),
       status: (json['status'] as String? ?? 'pending'),
-      referenceId: json['reference_id'] as String?,
-      referenceType: json['reference_type'] as String?,
+      referenceId: field('reference_id', 'referenceId') as String?,
+      referenceType: field('reference_type', 'referenceType') as String?,
       notes: json['notes'] as String?,
-      adminNotes: json['admin_notes'] as String?,
-      balanceBefore: json['balance_before'] != null ? (json['balance_before'] as num).toDouble() : null,
-      balanceAfter: json['balance_after'] != null ? (json['balance_after'] as num).toDouble() : null,
-      approvedAt: json['approved_at'] != null ? DateTime.parse(json['approved_at'] as String) : null,
-      completedAt: json['completed_at'] != null ? DateTime.parse(json['completed_at'] as String) : null,
-      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at'] as String) : DateTime.now(),
-      updatedAt: json['updated_at'] != null ? DateTime.parse(json['updated_at'] as String) : null,
-      txnId: json['txn_id'] as String?,
-      utrNumber: json['utr_number'] as String?,
-      screenshotUrl: json['screenshot_url'] as String?,
+      adminNotes: field('admin_notes', 'adminNotes') as String?,
+      balanceBefore: (field('balance_before', 'balanceBefore') as num?)?.toDouble(),
+      balanceAfter: (field('balance_after', 'balanceAfter') as num?)?.toDouble(),
+      approvedAt: dateField('approved_at', 'approvedAt'),
+      completedAt: dateField('completed_at', 'completedAt'),
+      // Preserve the original transaction timestamp from either the API's
+      // camelCase entity or a snake_case database row. Don't silently replace
+      // old history dates with the current time.
+      createdAt: dateField('created_at', 'createdAt') ??
+          dateField('completed_at', 'completedAt') ??
+          dateField('approved_at', 'approvedAt') ??
+          DateTime.fromMillisecondsSinceEpoch(0),
+      updatedAt: dateField('updated_at', 'updatedAt'),
+      txnId: field('txn_id', 'txnId') as String?,
+      utrNumber: field('utr_number', 'utrNumber') as String?,
+      screenshotUrl: field('screenshot_url', 'screenshotUrl') as String?,
       provider: json['provider'] as String? ?? 'manual',
-      rejectionReason: json['rejection_reason'] as String?,
-      bankName: json['bank_name'] as String?,
-      accountNumber: json['account_number'] as String?,
-      ifscCode: json['ifsc_code'] as String?,
-      accountHolderName: json['account_holder_name'] as String?,
-      upiId: json['upi_id'] as String?,
-      qrImageUrl: json['qr_image_url'] as String?,
+      rejectionReason: field('rejection_reason', 'rejectionReason') as String?,
+      bankName: field('bank_name', 'bankName') as String?,
+      accountNumber: field('account_number', 'accountNumber') as String?,
+      ifscCode: field('ifsc_code', 'ifscCode') as String?,
+      accountHolderName: field('account_holder_name', 'accountHolderName') as String?,
+      upiId: field('upi_id', 'upiId') as String?,
+      qrImageUrl: field('qr_image_url', 'qrImageUrl') as String?,
     );
   }
 

@@ -402,6 +402,16 @@ export class PaymentsRepository {
     return data ? this.mapRow(data) : null;
   }
 
+  /** Restore a claimed withdrawal to pending when its wallet RPC fails. */
+  async rollbackDecision(id: string, claimedStatus: string): Promise<void> {
+    const { error } = await supabase
+      .from('payments')
+      .update({ status: 'pending', updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .eq('status', claimedStatus);
+    if (error) throw new Error(`Failed to restore withdrawal request: ${error.message}`);
+  }
+
   /**
    * Wallet reservation moves via Postgres RPCs (sync 018). Each returns
    * `{ ok, missing }`:
@@ -512,8 +522,18 @@ export class PaymentsRepository {
       balanceAfter: row.balance_after,
       approvedAt: row.approved_at ? new Date(row.approved_at).toISOString() : null,
       completedAt: row.completed_at ? new Date(row.completed_at).toISOString() : null,
-      createdAt: row.created_at ? new Date(row.created_at).toISOString() : new Date().toISOString(),
-      updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : new Date().toISOString(),
+      createdAt: row.created_at
+        ? new Date(row.created_at).toISOString()
+        : row.completed_at
+          ? new Date(row.completed_at).toISOString()
+          : row.approved_at
+            ? new Date(row.approved_at).toISOString()
+            : new Date(0).toISOString(),
+      // Never substitute the current time for a missing update timestamp.
+      // That made old withdrawals appear as if they expired today. For older
+      // rows without updated_at, the request creation time is the best known
+      // date and the mobile history can safely fall back to createdAt.
+      updatedAt: row.updated_at ? new Date(row.updated_at).toISOString() : (row.created_at ? new Date(row.created_at).toISOString() : new Date(0).toISOString()),
       txnId: row.txn_id ?? null,
       utrNumber: row.utr_number ?? null,
       screenshotUrl: row.screenshot_url ?? null,

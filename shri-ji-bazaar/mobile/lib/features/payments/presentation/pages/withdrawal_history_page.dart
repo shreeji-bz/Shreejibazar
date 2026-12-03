@@ -112,7 +112,14 @@ class _TileState extends State<_Tile> {
     if (p.method.isNotEmpty) bits.add(p.method.toLowerCase());
     final ref = p.accountNumber ?? p.ifscCode ?? p.referenceId;
     if (ref != null && ref.isNotEmpty) bits.add(ref);
-    bits.add(_format(p.createdAt));
+    // For completed/expired/rejected requests, show when the decision happened;
+    // pending requests still show when the user submitted the request.
+    final eventDate = switch (p.status) {
+      'approved' || 'completed' || 'rejected' || 'expired' =>
+        p.updatedAt ?? p.completedAt ?? p.createdAt,
+      _ => p.createdAt,
+    };
+    bits.add(_format(eventDate));
     return bits.join(' · ');
   }
 

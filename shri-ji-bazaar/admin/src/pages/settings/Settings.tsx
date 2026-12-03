@@ -9,7 +9,6 @@ const BONUS_KEYS = ['signup_bonus_points'];
 const WITHDRAWAL_KEY = 'min_withdrawal_amount';
 
 /** Admin-approved withdrawal module — all of these drive the user/admin UX. */
-const WITHDRAWAL_TIMEOUT_KEY = 'withdrawal_admin_timeout_hours';
 const WITHDRAWAL_NOTICE_KEY = 'withdrawal_pending_notice_delay_ms';
 const MSG_KEYS = ['msg_withdrawal_pending', 'msg_withdrawal_approved', 'msg_withdrawal_rejected', 'msg_withdrawal_expired'] as const;
 const MSG_LABELS: Record<string, string> = {
@@ -94,26 +93,12 @@ export const Settings = () => {
         <option value="first">Andar first digit · Bahar last digit</option>
         <option value="last">Andar last digit · Bahar first digit</option>
       </select></label>
-      {/* ---- Admin-approved withdrawals: response window + user-facing copy ---- */}
+      {/* ---- Admin-approved withdrawals: daily cutoff + user-facing copy ---- */}
       <h2 className="text-lg font-semibold mb-4">Withdrawal Rules</h2>
       <div className="bg-card border border-border rounded-xl divide-y divide-border mb-8">
-        <div className="p-4 flex items-center justify-between">
-          <div>
-            <p className="text-text-primary font-medium">Admin Response Timeout</p>
-            <p className="text-text-muted text-sm">Pending requests idle this long are expired automatically and released</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Input
-              label=""
-              type="number"
-              min="1"
-              className="w-24"
-              value={settings.find((s) => s.key === WITHDRAWAL_TIMEOUT_KEY)?.value || '24'}
-              onChange={(e) => updateSetting(WITHDRAWAL_TIMEOUT_KEY, e.target.value)}
-              onBlur={() => load()}
-            />
-            <span className="text-text-muted text-sm">hours</span>
-          </div>
+        <div className="p-4">
+          <p className="text-text-primary font-medium">Automatic expiry</p>
+          <p className="text-text-muted text-sm">Pending withdrawal requests expire after 1:00 PM India time each day. Their reserved amount is released back to the user’s available wallet balance.</p>
         </div>
         <div className="p-4 flex items-center justify-between">
           <div>
@@ -151,7 +136,7 @@ export const Settings = () => {
       <div className="bg-card border border-border rounded-xl divide-y divide-border">
         {settings
           .filter((s) => !BONUS_KEYS.includes(s.key))
-          .filter((s) => ![WITHDRAWAL_TIMEOUT_KEY, WITHDRAWAL_NOTICE_KEY, ...MSG_KEYS].includes(s.key))
+          .filter((s) => !['withdrawal_admin_timeout_hours', WITHDRAWAL_NOTICE_KEY, ...MSG_KEYS].includes(s.key))
           .map((s) => (
           <div key={s.key} className="p-4 flex items-center justify-between">
             <div><p className="text-text-primary font-medium">{s.key}</p><p className="text-text-muted text-sm">{s.type}</p></div>
