@@ -70,7 +70,7 @@ export class AdminService {
 
       const [usersTotal, usersInRange, usersRangeCount, walletRows, depositRows, acceptedWithdrawals] = await Promise.all([
         supabase.from('users').select('id', { count: 'exact', head: true }),
-        supabase.from('users').select('id,name,mobile,created_at').gte('created_at', start).lt('created_at', end).order('created_at', { ascending: false }).limit(500),
+        this.readAllRows('users', 'id,name,mobile,created_at', (query: any) => query.gte('created_at', start).lt('created_at', end).order('created_at', { ascending: false })),
         supabase.from('users').select('id', { count: 'exact', head: true }).gte('created_at', start).lt('created_at', end),
         this.readAllRows('point_wallets', 'balance'),
         this.readAllRows('payments', 'id,user_id,amount,status,method,reference_id,created_at', (query: any) => query.eq('type', 'deposit').gte('created_at', start).lt('created_at', end)),
@@ -93,7 +93,6 @@ export class AdminService {
       const userMap = new Map((userRows || []).map((user: any) => [user.id, user]));
       const deposits = [...depositRows]
         .sort((a: any, b: any) => b.created_at.localeCompare(a.created_at))
-        .slice(0, 50)
         .map((row: any) => ({
           id: row.id,
           name: userMap.get(row.user_id)?.name || 'User',
