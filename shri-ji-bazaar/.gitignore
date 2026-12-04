@@ -15,6 +15,9 @@ build/
 .env.*.local
 backend/env
 
+# Firebase Admin service-account credentials
+docs/*firebase*adminsdk*.json
+
 # IDE
 .idea/
 .vscode/

@@ -6,6 +6,7 @@ export interface NotificationPayload {
   title: string;
   message: string;
   type?: string;
+  image?: string;
 }
 
 /** Persists notifications for the in-app inbox and sends FCM when configured. */
@@ -22,6 +23,7 @@ export class NotificationDeliveryService {
       p_message: payload.message.trim(),
       p_type: this.inboxType(payload.type),
       p_users: userIds,
+      p_image: payload.image || null,
     });
     if (error) throw new Error(error.message);
 
@@ -80,6 +82,17 @@ export class NotificationDeliveryService {
     if (error) throw new Error(error.message);
   }
 
+  async getPushStatus() {
+    const { count, error } = await supabase
+      .from('notification_devices')
+      .select('token', { count: 'exact', head: true });
+    if (error) throw new Error(error.message);
+    return {
+      configured: this.isConfigured(),
+      registeredDevices: count || 0,
+    };
+  }
+
   private inboxType(type?: string) {
     if (type === 'alert') return 'error';
     if (type === 'promotion') return 'info';
@@ -87,12 +100,15 @@ export class NotificationDeliveryService {
   }
 
   private isConfigured() {
-    return Boolean(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+    return Boolean(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || process.env.FIREBASE_SERVICE_ACCOUNT_BASE64);
   }
 
   private firebase() {
     if (this.firebaseApp) return this.firebaseApp;
-    const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON ||
+      (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64
+        ? Buffer.from(process.env.FIREBASE_SERVICE_ACCOUNT_BASE64, 'base64').toString('utf8')
+        : undefined);
     if (!raw) return null;
     const credentials = JSON.parse(raw);
     this.firebaseApp = getApps()[0] || initializeApp({ credential: cert(credentials) });
@@ -110,8 +126,12 @@ export class NotificationDeliveryService {
       const batch = tokens.slice(offset, offset + 500);
       const response = await getMessaging(app).sendEachForMulticast({
         tokens: batch,
-        notification: { title: payload.title, body: payload.message },
-        data: { type: this.inboxType(payload.type) },
+        notification: {
+          title: payload.title,
+          body: payload.message,
+          ...(payload.image ? { imageUrl: payload.image } : {}),
+        },
+        data: { type: this.inboxType(payload.type), ...(payload.image ? { image: payload.image } : {}) },
         android: { priority: 'high', notification: { channelId: 'shri_ji_bazaar_alerts' } },
       });
       sent += response.successCount;

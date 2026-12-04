@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Loader2, Plus, Trash2, CheckCheck, X, Bell } from 'lucide-react';
-import { fetchNotifications, sendNotification, markAllRead } from '../../services/notification.service';
+import { Loader2, Plus, Trash2, CheckCheck, X, Bell, ImagePlus } from 'lucide-react';
+import { fetchNotifications, fetchPushStatus, sendNotification, uploadNotificationImage, markAllRead } from '../../services/notification.service';
 import { del } from '../../services/api';
 
 interface Notification {
@@ -10,10 +10,16 @@ interface Notification {
   type: 'info' | 'warning' | 'alert';
   user_id?: string | null;
   created_at: string;
+  image?: string | null;
 }
 
 type NotificationType = 'info' | 'warning' | 'alert';
 type NotificationTarget = 'all' | 'users';
+
+interface PushStatus {
+  configured: boolean;
+  registeredDevices: number;
+}
 
 export const NotificationsPage = () => {
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -29,8 +35,12 @@ export const NotificationsPage = () => {
   const [formType, setFormType] = useState<NotificationType>('info');
   const [formTarget, setFormTarget] = useState<NotificationTarget>('all');
   const [formUserIds, setFormUserIds] = useState('');
+  const [formImage, setFormImage] = useState('');
+  const [uploadingImage, setUploadingImage] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [sendStatus, setSendStatus] = useState<string | null>(null);
+  const [sendStatusIsWarning, setSendStatusIsWarning] = useState(false);
+  const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
 
   const loadNotifications = async () => {
     setLoading(true);
@@ -47,6 +57,17 @@ export const NotificationsPage = () => {
 
   useEffect(() => { loadNotifications(); }, []);
 
+  const loadPushStatus = async () => {
+    try {
+      const result: any = await fetchPushStatus();
+      setPushStatus(result.data || null);
+    } catch {
+      setPushStatus(null);
+    }
+  };
+
+  useEffect(() => { loadPushStatus(); }, []);
+
   const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
     setSending(true);
@@ -57,6 +78,7 @@ export const NotificationsPage = () => {
         message: formMessage.trim(),
         type: formType,
         target: formTarget,
+        image: formImage || undefined,
       };
       if (formTarget === 'users') {
         payload.userIds = formUserIds
@@ -67,10 +89,12 @@ export const NotificationsPage = () => {
       const result: any = await sendNotification(payload);
       setShowModal(false);
       resetForm();
+      setSendStatusIsWarning(!result.pushConfigured || result.pushFailed > 0);
       setSendStatus(result.pushConfigured
-        ? `Saved for ${result.inboxSent} users. Sent ${result.pushSent} Android notifications${result.pushFailed ? `, ${result.pushFailed} failed` : ''}${result.pushError ? `. ${result.pushError}` : '.'}`
-        : `Saved for ${result.inboxSent} users. Android push needs Firebase server configuration.`);
+        ? `Delivered to ${result.inboxSent} in-app inboxes. Sent ${result.pushSent} Android push notifications${result.pushFailed ? `; ${result.pushFailed} failed` : ''}${result.pushError ? `. ${result.pushError}` : '.'}`
+        : `Saved in ${result.inboxSent} in-app inboxes, but no Android push was sent. Configure the Firebase service account on the backend.`);
       await loadNotifications();
+      await loadPushStatus();
     } catch (e: any) {
       setSendError(e.message || 'Failed to send notification');
     } finally {
@@ -105,6 +129,7 @@ export const NotificationsPage = () => {
     setFormType('info');
     setFormTarget('all');
     setFormUserIds('');
+    setFormImage('');
     setSendError(null);
   };
 
@@ -142,7 +167,17 @@ export const NotificationsPage = () => {
   return (
     <div className="min-h-screen bg-background">
       <div className="p-6">
-        {sendStatus && <div className="mb-4 rounded-lg border border-success bg-success/10 p-3 text-sm text-success">{sendStatus}</div>}
+        {sendStatus && <div className={`mb-4 rounded-lg border p-3 text-sm ${sendStatusIsWarning ? 'border-gold/40 bg-gold/10 text-text-primary' : 'border-success bg-success/10 text-success'}`}>{sendStatus}</div>}
+        <div className={`mb-5 rounded-lg border p-4 text-sm ${pushStatus?.configured && pushStatus.registeredDevices > 0 ? 'border-success bg-success/10 text-success' : 'border-gold/40 bg-gold/10 text-text-primary'}`}>
+          <div className="font-semibold">Android push: {pushStatus?.configured ? 'Firebase configured' : 'Not configured'}</div>
+          <div className="mt-1">
+            {pushStatus?.configured
+              ? pushStatus.registeredDevices > 0
+                ? `${pushStatus.registeredDevices} device${pushStatus.registeredDevices === 1 ? '' : 's'} registered. Admin sends are saved to the app inbox and sent to registered Android devices.`
+                : 'Firebase is configured, but no devices have registered yet. Users must sign in to the app and allow notifications before Android push can reach them.'
+              : 'Admin sends are currently saved to the app inbox only. Add FIREBASE_SERVICE_ACCOUNT_JSON or FIREBASE_SERVICE_ACCOUNT_BASE64 to the backend environment to enable Android push.'}
+          </div>
+        </div>
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-text-primary">Notifications Management</h1>
           <div className="flex items-center gap-3">
@@ -212,6 +247,7 @@ export const NotificationsPage = () => {
                         {n.title}
                       </td>
                       <td className="px-4 py-4 text-sm text-text-secondary max-w-xs truncate">
+                        {n.image && <img src={n.image} alt="" className="mr-2 inline-block h-9 w-12 rounded object-cover align-middle" />}
                         {n.message}
                       </td>
                       <td className="px-4 py-4 whitespace-nowrap">
@@ -267,7 +303,7 @@ export const NotificationsPage = () => {
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="absolute inset-0 bg-black/40" onClick={closeModal} />
-          <div className="relative bg-card border border-border rounded-xl w-full max-w-lg mx-4">
+          <div className="relative bg-card border border-border rounded-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between p-6 border-b border-border">
               <h2 className="text-lg font-semibold text-text-primary">Send Notification</h2>
               <button
@@ -313,6 +349,44 @@ export const NotificationsPage = () => {
                   placeholder="Enter notification message"
                   className="w-full px-3 py-2 border border-border bg-card-secondary rounded-lg text-sm text-text-primary focus:outline-none focus:border-gold resize-none"
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-text-primary mb-1">Image (optional)</label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card-secondary px-3 py-2 text-sm text-text-primary hover:border-gold">
+                    {uploadingImage ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />}
+                    {uploadingImage ? 'Uploading…' : 'Choose image'}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      className="hidden"
+                      disabled={uploadingImage || sending}
+                      onChange={async (event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = '';
+                        if (!file) return;
+                        if (file.size > 5 * 1024 * 1024) {
+                          setSendError('Image must be 5 MB or smaller.');
+                          return;
+                        }
+                        setUploadingImage(true);
+                        setSendError(null);
+                        try {
+                          const result: any = await uploadNotificationImage(file);
+                          setFormImage(result.data?.imageUrl || '');
+                        } catch (error: any) {
+                          setSendError(error.message || 'Image upload failed');
+                        } finally {
+                          setUploadingImage(false);
+                        }
+                      }}
+                    />
+                  </label>
+                  <span className="text-xs text-text-muted">JPG, PNG, WebP or GIF · up to 5 MB</span>
+                  {formImage && <button type="button" onClick={() => setFormImage('')} className="text-sm text-error hover:underline">Remove image</button>}
+                </div>
+                {formImage && <img src={formImage} alt="Notification preview" className="mt-3 max-h-48 max-w-full rounded-lg border border-border object-contain" />}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -369,14 +443,14 @@ export const NotificationsPage = () => {
                 <button
                   type="button"
                   onClick={closeModal}
-                  disabled={sending}
+                  disabled={sending || uploadingImage}
                   className="px-4 py-2 text-sm font-medium text-text-primary bg-card border border-border rounded-lg hover:bg-card-secondary transition-colors disabled:opacity-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  disabled={sending}
+                  disabled={sending || uploadingImage}
                   className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-text-primary bg-gold rounded-lg hover:bg-gold-bright transition-colors disabled:opacity-50"
                 >
                   {sending ? (

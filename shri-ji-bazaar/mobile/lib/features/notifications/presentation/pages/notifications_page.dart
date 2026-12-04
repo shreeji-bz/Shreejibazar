@@ -68,6 +68,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   itemBuilder: (context, index) {
                     final notification = notifications[index];
                     final isRead = notification.isRead;
+                    final imageUrl = notification.image?.trim();
                     return Card(
                       margin: const EdgeInsets.only(bottom: 10),
                       color: isRead ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
@@ -126,6 +127,20 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const SizedBox(height: 4),
+                            if (imageUrl != null && imageUrl.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.network(
+                                  imageUrl,
+                                  width: double.infinity,
+                                  height: 170,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
                             Text(notification.message, style: AppTextStyles.bodySmall),
                             const SizedBox(height: 4),
                             Text(_formatDate(notification.createdAt), style: AppTextStyles.caption),

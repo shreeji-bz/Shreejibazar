@@ -174,3 +174,13 @@ cd mobile && flutter run
 Proprietary — Shri Ji Bazaar
 
 cdcon
+# Admin push notifications (Android)
+
+The admin **Notifications** page writes each message to the app inbox and sends an Android push through Firebase Cloud Messaging. Android `google-services.json` configures the app; the backend separately needs a Firebase service account from the **same Firebase project**.
+
+1. In Firebase Console, open **Project settings → Service accounts** and generate a private key.
+2. In the backend deployment environment (for example Dokploy), set `FIREBASE_SERVICE_ACCOUNT_BASE64` to the output of `base64 < service-account.json | tr -d '\n'` (macOS). Alternatively, set `FIREBASE_SERVICE_ACCOUNT_JSON` to the complete JSON value. Keep this credential only in the backend secret environment; do not commit it or add it to the mobile app.
+3. Restart/redeploy the backend. In Admin → **Notifications**, confirm the status says **Android push: Connected**. The page also shows how many app devices have registered.
+4. Users need to sign in to the app and allow notifications so the app can register their device token. Then send from Admin → **Notifications → Send Notification**.
+
+If Firebase is not configured, the admin page reports that the message was saved to the in-app inbox but that no Android push was sent. A device must have registered with the backend to receive a push.

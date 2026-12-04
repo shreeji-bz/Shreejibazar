@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
 import { supabase } from '../../../config/database.config';
 import { notificationDelivery } from '../services/notification-delivery.service';
+import { bannerImageUpload } from '../../banners/banner-upload.middleware';
+import { randomUUID } from 'crypto';
 
 export class NotificationsController {
   private isAdmin: boolean;
@@ -12,6 +14,8 @@ export class NotificationsController {
   initializeRoutes() {
     if (this.isAdmin) {
       this.router.get('/', this.listAllNotifications.bind(this));
+      this.router.get('/push-status', this.getPushStatus.bind(this));
+      this.router.post('/upload-image', bannerImageUpload.single('image'), this.uploadImage.bind(this));
       this.router.post('/send', this.sendNotification.bind(this));
       this.router.patch('/mark-all-read', this.markAllRead.bind(this));
       this.router.delete('/:id', this.deleteNotification.bind(this));
@@ -150,7 +154,7 @@ export class NotificationsController {
 
   async sendNotification(req: Request, res: Response) {
     try {
-      const { title, message, type, target, userIds } = req.body;
+      const { title, message, type, target, userIds, image } = req.body;
       if (typeof title !== 'string' || typeof message !== 'string') {
         return res.status(400).json({ success: false, message: 'Title and message are required' });
       }
@@ -158,14 +162,41 @@ export class NotificationsController {
       if (selected && selected.length === 0) {
         return res.status(400).json({ success: false, message: 'Select at least one user' });
       }
-      const result = await notificationDelivery.sendToUsers({ title, message, type }, selected);
+      const result = await notificationDelivery.sendToUsers({ title, message, type, image }, selected);
 
       const { io } = require('../../../config/websocket.config');
       if (io) {
-        io.emit('notification:new', { title, message, type });
+        io.emit('notification:new', { title, message, type, image });
       }
 
       res.json({ success: true, message: 'Notification sent', ...result });
+    } catch (error: any) {
+      res.status(500).json({ success: false, message: error.message });
+    }
+  }
+
+  async uploadImage(req: Request, res: Response) {
+    try {
+      if (!req.file) return res.status(400).json({ success: false, message: 'Choose an image to upload' });
+      const extensionByMime: Record<string, string> = {
+        'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif',
+      };
+      const filePath = `notifications/${randomUUID()}.${extensionByMime[req.file.mimetype]}`;
+      const { error } = await supabase.storage.from('banners').upload(filePath, req.file.buffer, {
+        contentType: req.file.mimetype, cacheControl: '3600', upsert: false,
+      });
+      if (error) throw new Error(error.message);
+      const imageUrl = supabase.storage.from('banners').getPublicUrl(filePath).data.publicUrl;
+      res.status(201).json({ success: true, data: { imageUrl } });
+    } catch (error: any) {
+      res.status(400).json({ success: false, message: error.message || 'Notification image upload failed' });
+    }
+  }
+
+  async getPushStatus(_req: Request, res: Response) {
+    try {
+      const status = await notificationDelivery.getPushStatus();
+      res.json({ success: true, data: status });
     } catch (error: any) {
       res.status(500).json({ success: false, message: error.message });
     }
