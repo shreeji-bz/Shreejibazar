@@ -16,6 +16,9 @@ const PLAY_RATES = [
 // Rates are configured and stored as payout per ₹1 by the API. The admin
 // shows the easier-to-read payout for a ₹10 stake and converts on save.
 const RATE_DISPLAY_STAKE = 10;
+const PREVIEW_STAKES = [10, 100] as const;
+
+const formatRupees = (amount: number) => `₹${amount.toLocaleString('en-IN')}`;
 
 interface RateDraft {
   minStake: string;
@@ -145,6 +148,45 @@ export const GameRatesPage = () => {
                         className="mt-1 w-full rounded-lg border border-border bg-card-secondary px-3 py-2 text-text-primary" />
                     </label>
                   ))}
+                </div>
+                <div className="mt-5 overflow-hidden rounded-lg border border-border">
+                  <div className="border-b border-border bg-card-secondary px-3 py-2">
+                    <h3 className="text-sm font-semibold text-text-primary">Payout calculation preview</h3>
+                    <p className="mt-1 text-xs text-text-muted">Calculated from your current edits. Net winnings = payout − stake. Payout rounds down to whole rupees.</p>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[620px] text-left text-xs">
+                      <thead className="text-text-muted">
+                        <tr>
+                          <th className="px-3 py-2 font-medium">Play type</th>
+                          <th className="px-3 py-2 text-right font-medium">Rate / ₹10</th>
+                          {PREVIEW_STAKES.map((stake) => (
+                            <th key={stake} className="px-3 py-2 text-right font-medium">₹{stake} bet: payout / net</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {PLAY_RATES.map(([type, label]) => {
+                          const rate = Number(draft.multipliers[type]);
+                          const validRate = Number.isFinite(rate) && rate > 0;
+                          return (
+                            <tr key={type} className="border-t border-border text-text-secondary">
+                              <td className="px-3 py-2 font-medium text-text-primary">{label}</td>
+                              <td className="px-3 py-2 text-right">{validRate ? formatRupees(rate) : '—'}</td>
+                              {PREVIEW_STAKES.map((stake) => {
+                                const payout = validRate ? Math.floor(stake * rate / RATE_DISPLAY_STAKE) : null;
+                                return (
+                                  <td key={stake} className="px-3 py-2 text-right">
+                                    {payout === null ? '—' : `${formatRupees(payout)} / ${formatRupees(payout - stake)}`}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
                 {error && <p className="mt-3 text-sm text-error">{error}</p>}
                 {savedSlug === game.slug && <p className="mt-3 text-sm text-success">Rates saved. New bets will use these values.</p>}
