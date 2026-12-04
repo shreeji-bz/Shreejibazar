@@ -389,13 +389,13 @@ export class PaymentsRepository {
    * Returns the updated row, or null when someone else already acted — the
    * backstop that a terminal request can never be processed twice.
    */
-  async claimDecision(id: string, nextStatus: string, extra: Record<string, any> = {}): Promise<PaymentEntity | null> {
+  async claimDecision(id: string, nextStatus: string, extra: Record<string, any> = {}, fromStatuses: string[] = ['pending']): Promise<PaymentEntity | null> {
     const update: any = { status: nextStatus, updated_at: new Date().toISOString(), ...extra };
     const { data, error } = await supabase
       .from('payments')
       .update(update)
       .eq('id', id)
-      .eq('status', 'pending')
+      .in('status', fromStatuses)
       .select()
       .maybeSingle();
     if (error) throw new Error(`Failed to update payment status: ${error.message}`);
@@ -403,10 +403,10 @@ export class PaymentsRepository {
   }
 
   /** Restore a claimed withdrawal to pending when its wallet RPC fails. */
-  async rollbackDecision(id: string, claimedStatus: string): Promise<void> {
+  async rollbackDecision(id: string, claimedStatus: string, restoreStatus = 'pending'): Promise<void> {
     const { error } = await supabase
       .from('payments')
-      .update({ status: 'pending', updated_at: new Date().toISOString() })
+      .update({ status: restoreStatus, updated_at: new Date().toISOString() })
       .eq('id', id)
       .eq('status', claimedStatus);
     if (error) throw new Error(`Failed to restore withdrawal request: ${error.message}`);

@@ -85,9 +85,10 @@ export async function post<T = any>(path: string, body: any): Promise<T> {
   return (await res.json()) as T;
 }
 
-export async function uploadFile<T = any>(path: string, file: File, fieldName = 'image'): Promise<T> {
+export async function uploadFile<T = any>(path: string, file: File, fieldName = 'image', fields?: Record<string, string>): Promise<T> {
   const body = new FormData();
   body.append(fieldName, file);
+  Object.entries(fields || {}).forEach(([key, value]) => body.append(key, value));
   const res = await fetch(`${API_BASE}${path}`, {
     method: 'POST',
     headers: getAuthHeaders(),

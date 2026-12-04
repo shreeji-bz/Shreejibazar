@@ -96,16 +96,19 @@ class _TileState extends State<_Tile> {
   Color _statusColor(String status) {
     switch (status) {
       case 'pending': return AppColors.warning;
-      case 'approved':
       case 'completed': return AppColors.success;
+      case 'approved': return AppColors.warning;
       case 'rejected':
       case 'expired': return AppColors.error;
       default: return AppColors.textMuted;
     }
   }
 
-  String _label(String status) =>
-      status == 'completed' ? 'Approved' : status.toUpperCase();
+  String _label(String status) => switch (status) {
+        'pending' || 'approved' => 'PROCESSING',
+        'completed' => 'COMPLETED',
+        _ => status.toUpperCase(),
+      };
 
   String _subline(PaymentEntity p) {
     final bits = <String>[];
@@ -134,7 +137,7 @@ class _TileState extends State<_Tile> {
     final color = _statusColor(p.status);
     final isPending = p.status == 'pending';
     // After 3-4s of pending, the user sees the "money is safe" note.
-    final showPendingNotice = isPending && p.createdAt.difference(DateTime.now()) < const Duration(minutes: 30);
+    final showPendingNotice = isPending && DateTime.now().difference(p.createdAt) < const Duration(minutes: 30);
 
     // Rejection/decision reason (admin note or rejection reason).
     final reason = p.rejectionReason ?? p.adminNotes;
@@ -184,9 +187,9 @@ class _TileState extends State<_Tile> {
                         color: color.withValues(alpha: 0.18),
                       ),
                       child: Icon(
-                        p.status == 'approved' || p.status == 'completed'
+                        p.status == 'completed'
                             ? Icons.check_rounded
-                            : isPending
+                            : isPending || p.status == 'approved'
                                 ? Icons.hourglass_top_rounded
                                 : Icons.close_rounded,
                         color: color,
@@ -223,10 +226,13 @@ class _TileState extends State<_Tile> {
               ],
             ),
             // Status-specific helper lines.
-            if (showPendingNotice)
+            if (showPendingNotice || p.status == 'approved')
               Padding(
                 padding: const EdgeInsets.only(top: 10),
-                child: Text('Pending admin approval. Your money is safe in your wallet.',
+                child: Text(
+                    p.status == 'approved'
+                        ? 'Approved and awaiting payout.'
+                        : 'Pending admin approval. Your money is safe in your wallet.',
                     style: AppTextStyles.bodySmall.copyWith(color: AppColors.warning)),
               ),
             if (showReason && reason != null && reason.isNotEmpty)

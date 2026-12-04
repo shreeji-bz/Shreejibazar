@@ -246,15 +246,7 @@ export class PaymentsService {
     return approved;
   }
 
-  /**
-   * Admin ACCEPTS a withdrawal: atomically move the reserved amount out of
-   * the wallet (settle RPC), flip the request to a terminal "paid" state,
-   * notify the user, and audit-log the decision.
-   *
-   * The guarded claim makes this safe against double-processing: two admins
-   * (or admin + expiry job) racing on the same request -> only the first
-   * claim succeeds; the rest get null and abort.
-   */
+  /** Approve the request for payout. Funds stay reserved until manual transfer is confirmed. */
   async approveWithdrawal(id: string, adminId: string, adminNotes?: string): Promise<PaymentEntity> {
     const payment = await this.paymentsRepo.findById(id);
     if (!payment) throw new Error('Payment not found');
@@ -272,32 +264,8 @@ export class PaymentsService {
       throw new Error(`Withdrawal can no longer be approved (status: ${now?.status})`);
     }
 
-    // Settle the hold: balance -= amount, pending -= amount, ledger row —
-    // all in one Postgres transaction (the 018 RPC). 'approved' is the
-    // terminal "paid" state for a withdrawal.
-    const settle = await this.paymentsRepo.settleWithdrawal(
-      payment.userId,
-      payment.amount,
-      id,
-      `Withdrawal approved${adminNotes ? `: ${adminNotes}` : ''}`,
-    );
-    if (!settle.ok && !settle.missing) {
-      // Real failure (e.g. hold already released) -> roll the status back.
-      await this.paymentsRepo.claimDecision(id, 'pending');
-      throw new Error(settle.error || 'Failed to settle the withdrawal');
-    }
-    if (settle.missing) {
-      // Pre-018 fallback: settle via the plain ledger debit. If even that
-      // fails, roll the status back to pending so it can be retried.
-      try {
-        await this.paymentsRepo.debitWallet(payment.userId, payment.amount, id, `Withdrawal approved${adminNotes ? `: ${adminNotes}` : ''}`);
-      } catch (e) {
-        await this.paymentsRepo.claimDecision(id, 'pending');
-        throw e;
-      }
-    }
-
-    // Notify the user (configured message) and audit-log who decided.
+    // Approval is only an admin decision. The reserved amount is debited only
+    // after an administrator records that the external transfer was sent.
     await this.notifyWithdrawalDecision(payment, 'approved');
     await this.paymentsRepo.logAudit({
       adminId: UUID_RE.test(adminId) ? adminId : null,
@@ -309,6 +277,34 @@ export class PaymentsService {
     return claimed;
   }
 
+  /** Finalize a manually paid withdrawal and record private settlement proof atomically. */
+  async completeWithdrawal(id: string, adminId: string, utrNumber?: string, proofPath?: string, adminNotes?: string): Promise<PaymentEntity> {
+    const payment = await this.paymentsRepo.findById(id);
+    if (!payment) throw new Error('Payment not found');
+    if (payment.type !== 'withdrawal') throw new Error('Payment is not a withdrawal');
+    if (!utrNumber?.trim() && !proofPath) throw new Error('Enter a UTR number or upload transfer proof');
+
+    const { error } = await supabase.rpc('complete_withdrawal_with_proof', {
+      p_payment_id: id,
+      p_processed_by: UUID_RE.test(adminId) ? adminId : null,
+      p_settlement_utr: utrNumber?.trim() || null,
+      p_settlement_proof_path: proofPath || null,
+      p_admin_notes: adminNotes?.trim() || null,
+    });
+    if (error) throw new Error(`Failed to complete withdrawal: ${error.message}`);
+
+    const completed = await this.paymentsRepo.findById(id);
+    if (!completed) throw new Error('Withdrawal completed but its payment record could not be loaded');
+    await this.notifyWithdrawalDecision(completed, 'completed');
+    await this.paymentsRepo.logAudit({
+      adminId: UUID_RE.test(adminId) ? adminId : null,
+      action: 'withdrawal_completed',
+      entityId: id,
+      metadata: { source: 'admin_manual_transfer', userId: payment.userId, amount: payment.amount, utrRecorded: !!utrNumber?.trim(), proofUploaded: !!proofPath },
+    });
+    return completed;
+  }
+
   /**
    * Admin REJECTS a withdrawal: release the reservation (money was never
    * spent), mark it rejected with an optional reason, notify + audit.
@@ -318,22 +314,24 @@ export class PaymentsService {
     if (!payment) throw new Error('Payment not found');
     if (payment.type !== 'withdrawal') throw new Error('Payment is not a withdrawal');
 
+    if (!['pending', 'approved'].includes(payment.status)) throw new Error(`Withdrawal can no longer be rejected (status: ${payment.status})`);
+    const previousStatus = payment.status;
     const claimed = await this.paymentsRepo.claimDecision(id, 'rejected', {
       processed_by: UUID_RE.test(adminId) ? adminId : null,
       admin_notes: adminNotes || null,
       rejection_reason: adminNotes || null,
-    });
+    }, [previousStatus]);
     if (!claimed) {
       const now = await this.paymentsRepo.findById(id);
       throw new Error(`Withdrawal can no longer be rejected (status: ${now?.status})`);
     }
 
-    // Give the hold back; balance untouched. Pre-018 there is no hold to
-    // release (missing=true); a real release failure is logged but never
-    // blocks the decision (the request is already terminal).
+    // Give the hold back; balance untouched. Restore its prior status if the
+    // release fails so no request is rejected while its money remains held.
     const release = await this.paymentsRepo.releaseWithdrawal(payment.userId, payment.amount, id, `Withdrawal rejected${adminNotes ? `: ${adminNotes}` : ''}`);
     if (!release.ok && !release.missing) {
-      console.error(`withdrawal ${id}: release failed: ${release.error}`);
+      await this.paymentsRepo.rollbackDecision(id, 'rejected', previousStatus);
+      throw new Error(release.error || 'Failed to release reserved withdrawal amount');
     }
 
     await this.notifyWithdrawalDecision(payment, 'rejected', adminNotes);
@@ -431,7 +429,7 @@ export class PaymentsService {
     minAmount: number;
     adminTimeoutHours: number;
     pendingNoticeDelayMs: number;
-    messages: { pending: string; approved: string; rejected: string; expired: string };
+    messages: { pending: string; approved: string; completed: string; rejected: string; expired: string };
   }> {
     const get = (k: string, f: string) => this.paymentsRepo.getSetting(k, f);
     return {
@@ -440,7 +438,8 @@ export class PaymentsService {
       pendingNoticeDelayMs: parseInt(await get('withdrawal_pending_notice_delay_ms', '3500'), 10),
       messages: {
         pending: await get('msg_withdrawal_pending', 'Your withdrawal request has been sent. It is pending admin approval. Your money is safe in your wallet.'),
-        approved: await get('msg_withdrawal_approved', 'Your withdrawal of {amount} has been approved.'),
+        approved: await get('msg_withdrawal_approved', 'Your withdrawal of {amount} was approved and is awaiting manual payout.'),
+        completed: await get('msg_withdrawal_completed', 'Your withdrawal of {amount} has been paid.'),
         rejected: await get('msg_withdrawal_rejected', 'Your withdrawal request was not processed. Your {amount} is safe in your wallet.'),
         expired: await get('msg_withdrawal_expired', 'Your withdrawal request could not be processed in time. Your {amount} is safe in your wallet. You can request again.'),
       },
@@ -448,17 +447,20 @@ export class PaymentsService {
   }
 
   /** Fill a configured message template with {amount} and deliver it. */
-  private async notifyWithdrawalDecision(payment: PaymentEntity, outcome: 'approved' | 'rejected' | 'expired', reason?: string): Promise<void> {
+  private async notifyWithdrawalDecision(payment: PaymentEntity, outcome: 'approved' | 'completed' | 'rejected' | 'expired', reason?: string): Promise<void> {
     const cfg = await this.getWithdrawalConfig();
     const inr = `₹${payment.amount}`;
     const fill = (m: string) => m.replace(/\{amount\}/g, inr);
     const titles: Record<string, string> = {
       approved: 'Withdrawal Approved',
+      completed: 'Withdrawal Completed',
       rejected: 'Withdrawal Not Processed',
       expired: 'Withdrawal Expired',
     };
     let message: string;
-    if (outcome === 'approved') {
+    if (outcome === 'completed') {
+      message = fill(cfg.messages.completed);
+    } else if (outcome === 'approved') {
       message = fill(cfg.messages.approved);
     } else if (outcome === 'expired') {
       message = fill(cfg.messages.expired);
@@ -569,7 +571,28 @@ export class PaymentsService {
     // Pending queue: oldest first (nearest expiry first); any other status: newest first.
     const base = status === 'pending'
       ? await this.paymentsRepo.findPendingWithdrawals(limit)
-      : (await this.paymentsRepo.getAll(1, limit, 'withdrawal', status)).data;
+      : (await this.paymentsRepo.getAll(1, limit, 'withdrawal', status === 'all' ? undefined : status)).data;
+
+    // Settlement details are admin-only. Keep them out of PaymentEntity so
+    // user history and user-facing payment APIs can never expose UTR/proof.
+    const settlementById = new Map<string, { utr: string | null; proofUrl: string | null }>();
+    if (base.length) {
+      const { data: settlementRows, error } = await supabase
+        .from('payments')
+        .select('id, settlement_utr_number, settlement_proof_path')
+        .in('id', base.map((payment) => payment.id));
+      if (error) throw new Error(`Could not load private settlement details: ${error.message}`);
+      await Promise.all((settlementRows || []).map(async (row: any) => {
+        let proofUrl: string | null = null;
+        if (row.settlement_proof_path) {
+          const { data: signed, error: signError } = await supabase.storage
+            .from('withdrawal-settlement-proofs')
+            .createSignedUrl(row.settlement_proof_path, 300);
+          if (!signError) proofUrl = signed?.signedUrl || null;
+        }
+        settlementById.set(row.id, { utr: row.settlement_utr_number || null, proofUrl });
+      }));
+    }
 
     // `base` rows are already-mapped PaymentEntity (camelCase). Attach the
     // requester's identity (name/mobile) — do NOT re-run enrichWithUser,
@@ -599,6 +622,8 @@ export class PaymentsService {
         walletBalance: wallet.balance,
         pendingWithdrawal: wallet.pendingWithdrawal,
         availableBalance: wallet.available,
+        settlementUtrNumber: settlementById.get(p.id)?.utr || null,
+        settlementProofUrl: settlementById.get(p.id)?.proofUrl || null,
         // Rejected/expired decisions may carry a reason.
         rejectionReason: p.rejectionReason ?? p.adminNotes ?? null,
       };

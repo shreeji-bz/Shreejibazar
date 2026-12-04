@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, Check, Clock, Loader2, RefreshCw, Timer, X } from 'lucide-react';
+import { AlertCircle, Check, Clock, ExternalLink, Loader2, RefreshCw, Timer, Upload, X } from 'lucide-react';
 import { paymentService } from '../../services/payment.service';
 import { Button } from '../../components/common/Button';
 import { Modal, Input } from '../../components/common';
 import { Table, TableRow, TableCell } from '../../components/common/Table';
 import type { Payment } from '../../types/payment.types';
 
-const TABS = ['pending', 'rejected', 'expired'] as const;
+const TABS = ['pending', 'approved', 'completed', 'rejected', 'expired'] as const;
 type Tab = (typeof TABS)[number] | 'all';
 
 const TAB_LABELS: Record<string, string> = {
   all: 'All',
-  pending: 'Pending',
+  pending: 'Processing',
+  approved: 'Awaiting payout',
+  completed: 'Completed',
   rejected: 'Rejected',
   expired: 'Expired',
 };
@@ -32,6 +34,10 @@ export const WithdrawalRequestsPage = () => {
   const [actionId, setActionId] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<Payment | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [completing, setCompleting] = useState<Payment | null>(null);
+  const [utrNumber, setUtrNumber] = useState('');
+  const [proofImage, setProofImage] = useState<File | null>(null);
+  const [completionNote, setCompletionNote] = useState('');
   const [newAlert, setNewAlert] = useState<string | null>(null);
   const [expireBusy, setExpireBusy] = useState(false);
   const seenIds = useRef<Set<string> | null>(null); // null until first load
@@ -42,9 +48,8 @@ export const WithdrawalRequestsPage = () => {
       setError(null);
       try {
       // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const status = tab === 'all' ? 'pending' : tab;
+        const status = tab;
         const rows = await paymentService.getWithdrawalRequests(status, 100);
-        const list = tab === 'all' ? rows : rows; // backend filters per tab
         // New-request alert: any id not seen on a previous poll.
         const prev = seenIds.current;
         if (prev) {
@@ -55,7 +60,7 @@ export const WithdrawalRequestsPage = () => {
           }
         }
         seenIds.current = new Set(rows.map((r) => r.id));
-        setData(list);
+        setData(rows);
       } catch (e: any) {
         setError(e?.message || 'Failed to load withdrawal requests');
       } finally {
@@ -102,6 +107,32 @@ export const WithdrawalRequestsPage = () => {
       await load(true);
     } catch (e: any) {
       setError(e?.message || 'Failed to reject withdrawal');
+    } finally {
+      setActionId(null);
+    }
+  };
+
+  const handleComplete = async () => {
+    if (!completing) return;
+    if (!utrNumber.trim() && !proofImage) {
+      setError('Enter the transfer UTR or attach a payment screenshot.');
+      return;
+    }
+    setActionId(completing.id);
+    setError(null);
+    try {
+      await paymentService.completeWithdrawal(completing.id, {
+        utrNumber: utrNumber.trim() || undefined,
+        proofImage: proofImage || undefined,
+        adminNote: completionNote.trim() || undefined,
+      });
+      setCompleting(null);
+      setUtrNumber('');
+      setProofImage(null);
+      setCompletionNote('');
+      await load(true);
+    } catch (e: any) {
+      setError(e?.message || 'Failed to complete withdrawal');
     } finally {
       setActionId(null);
     }
@@ -171,7 +202,7 @@ export const WithdrawalRequestsPage = () => {
           ))}
         </div>
 
-        <Table headers={['User', 'Amount', 'Method / Details', 'Wallet', 'Requested', 'Decision']}>
+        <Table headers={['User', 'Amount', 'Method / Details', 'Wallet', 'Requested', 'Status / Actions']}>
           {rows.length === 0 && (
             <TableRow>
               <TableCell colSpan={6} className="text-center text-text-muted py-8">
@@ -216,11 +247,32 @@ export const WithdrawalRequestsPage = () => {
                       {actionId === p.id ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />} Reject
                     </Button>
                   </div>
+                ) : p.status === 'approved' ? (
+                  <div className="flex flex-col items-start gap-2">
+                    <span className="text-xs text-warning">Approved · awaiting manual payout</span>
+                    <div className="flex items-center gap-2">
+                      <Button size="sm" disabled={actionId !== null} onClick={() => {
+                        setCompleting(p); setUtrNumber(''); setProofImage(null); setCompletionNote(''); setError(null);
+                      }}>
+                        <Check size={12} /> Mark paid
+                      </Button>
+                      <Button variant="outline" size="sm" disabled={actionId !== null}
+                        onClick={() => { setRejecting(p); setRejectReason(''); }} className="!border-error/40 !text-error">
+                        <X size={12} /> Reject
+                      </Button>
+                    </div>
+                  </div>
                 ) : (
                   <div className="text-xs text-text-muted">
-                    <span className="capitalize">{p.status}</span>
+                    <span className="capitalize">{p.status === 'completed' ? 'Paid' : p.status}</span>
                     {p.adminNotes ?? p.adminNote ? <div>{p.adminNotes ?? p.adminNote}</div> : null}
                     {p.rejectionReason && p.status === 'rejected' ? <div>Reason: {p.rejectionReason}</div> : null}
+                    {p.status === 'completed' && p.settlementUtrNumber ? <div>UTR: {p.settlementUtrNumber}</div> : null}
+                    {p.status === 'completed' && p.settlementProofUrl ? (
+                      <a className="mt-1 inline-flex items-center gap-1 text-gold-bright hover:underline" href={p.settlementProofUrl} target="_blank" rel="noreferrer">
+                        <ExternalLink size={12} /> View transfer proof
+                      </a>
+                    ) : null}
                   </div>
                 )}
               </TableCell>
@@ -241,6 +293,33 @@ export const WithdrawalRequestsPage = () => {
             <Button variant="secondary" onClick={() => setRejecting(null)}>Cancel</Button>
             <Button onClick={handleReject} disabled={actionId !== null} className="!bg-error !text-white hover:!bg-error/80">
               {actionId !== null ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />} Reject
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Admin-only manual payout settlement; proof is never sent to app history. */}
+      <Modal isOpen={!!completing} onClose={() => { if (!actionId) setCompleting(null); }} title={`Confirm manual payout — ${completing?.userName || completing?.userMobile || ''}`}>
+        <div className="space-y-4">
+          <p className="text-sm text-text-secondary">
+            Only continue after transferring ₹{completing?.amount} to the user. Completing this step settles the reserved amount from their wallet.
+          </p>
+          <Input label="UTR / transfer reference (optional if screenshot attached)" placeholder="Enter bank UTR number"
+            value={utrNumber} onChange={(e) => setUtrNumber(e.target.value)} />
+          <div>
+            <label className="block text-sm text-text-secondary mb-1">Transfer screenshot (optional if UTR entered)</label>
+            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-card-secondary px-4 py-3 text-sm text-text-secondary hover:border-gold">
+              <Upload size={16} /> {proofImage ? proofImage.name : 'Choose screenshot'}
+              <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => setProofImage(e.target.files?.[0] || null)} />
+            </label>
+            <p className="mt-1 text-xs text-text-muted">JPG, PNG, WebP, or GIF · maximum 5 MB. Proof is private and admin-only.</p>
+          </div>
+          <Input label="Admin note (optional)" placeholder="Internal note"
+            value={completionNote} onChange={(e) => setCompletionNote(e.target.value)} />
+          <div className="flex gap-2 justify-end">
+            <Button variant="secondary" disabled={actionId !== null} onClick={() => setCompleting(null)}>Cancel</Button>
+            <Button disabled={actionId !== null || (!utrNumber.trim() && !proofImage)} onClick={handleComplete}>
+              {actionId === completing?.id ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Confirm paid
             </Button>
           </div>
         </div>

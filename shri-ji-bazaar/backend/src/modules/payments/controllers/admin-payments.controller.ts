@@ -1,6 +1,8 @@
 import { supabase } from '../../../config/database.config';
 import { Request, Response } from 'express';
 import { PaymentsService } from '../services/payments.service';
+import { randomUUID } from 'crypto';
+import { bannerImageUpload } from '../../banners/banner-upload.middleware';
 
 export class AdminPaymentsController {
   constructor(private paymentsService: PaymentsService, private router: any) {
@@ -31,6 +33,7 @@ export class AdminPaymentsController {
     this.router.get('/:id', this.getPaymentById.bind(this));
     this.router.post('/:id/approve', this.approvePayment.bind(this));
     this.router.post('/:id/reject', this.rejectPayment.bind(this));
+    this.router.post('/:id/complete-withdrawal', bannerImageUpload.single('proof_image'), this.completeWithdrawal.bind(this));
     this.router.post('/:id/revert', this.revertPayment.bind(this));
   }
 
@@ -145,6 +148,41 @@ export class AdminPaymentsController {
     } catch (error: any) {
       const statusCode = error.message === 'Payment not found' ? 404 : 400;
       res.status(statusCode).json({ success: false, message: error.message });
+    }
+  }
+
+  /** Record proof only after an administrator has manually sent the payout. */
+  async completeWithdrawal(req: Request, res: Response) {
+    let uploadedPath: string | null = null;
+    try {
+      const file = (req as any).file as any;
+      if (file) {
+        const extensionByMime: Record<string, string> = {
+          'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif',
+        };
+        const extension = extensionByMime[file.mimetype];
+        if (!extension) return res.status(400).json({ success: false, message: 'Upload a JPG, PNG, WebP, or GIF proof image' });
+        uploadedPath = `${req.params.id}/${randomUUID()}.${extension}`;
+        const { error } = await supabase.storage.from('withdrawal-settlement-proofs').upload(uploadedPath, file.buffer, {
+          contentType: file.mimetype, cacheControl: '300', upsert: false,
+        });
+        if (error) throw new Error(`Could not upload settlement proof: ${error.message}`);
+      }
+
+      const payment = await this.paymentsService.completeWithdrawal(
+        req.params.id,
+        req.admin!.id,
+        req.body.utrNumber,
+        uploadedPath || undefined,
+        req.body.adminNotes ?? req.body.adminNote,
+      );
+      return res.json({ success: true, data: payment, message: 'Withdrawal marked paid and wallet settlement completed' });
+    } catch (error: any) {
+      if (uploadedPath) {
+        try { await supabase.storage.from('withdrawal-settlement-proofs').remove([uploadedPath]); } catch { /* best-effort cleanup */ }
+      }
+      const statusCode = error.message === 'Payment not found' ? 404 : 400;
+      return res.status(statusCode).json({ success: false, message: error.message });
     }
   }
 

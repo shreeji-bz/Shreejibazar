@@ -1,4 +1,4 @@
-import { get, post } from './api';
+import { get, post, uploadFile } from './api';
 import type { Payment, PaginatedPaymentsResponse, PaymentFilters } from '../types/payment.types';
 
 export const paymentService = {
@@ -32,6 +32,19 @@ export const paymentService = {
     return res.data;
   },
 
+  /** Record a manual withdrawal transfer. UTR or screenshot is required by the backend. */
+  async completeWithdrawal(id: string, values: { utrNumber?: string; proofImage?: File; adminNote?: string }): Promise<Payment> {
+    const path = `/v1/admin/payments/${id}/complete-withdrawal`;
+    const fields: Record<string, string> = {};
+    if (values.utrNumber?.trim()) fields.utrNumber = values.utrNumber.trim();
+    if (values.adminNote?.trim()) fields.adminNote = values.adminNote.trim();
+    const res = values.proofImage
+      ? await uploadFile<{ success: boolean; data: Payment; message?: string }>(path, values.proofImage, 'proof_image', fields)
+      : await post<{ success: boolean; data: Payment; message?: string }>(path, fields);
+    if (!res?.success) throw new Error(res?.message || 'Failed to complete withdrawal');
+    return res.data;
+  },
+
   /** Remove a COMPLETED deposit: cuts the points back out of the user's wallet. */
   async revertPayment(id: string, adminNote?: string): Promise<Payment> {
     const res = await post<{ success: boolean; data: Payment }>(`/v1/admin/payments/${id}/revert`, { adminNote });
@@ -45,7 +58,7 @@ export const paymentService = {
    */
   async getWithdrawalRequests(status?: string, limit = 50): Promise<Payment[]> {
     const params: Record<string, string> = { limit: String(limit) };
-    if (status && status !== 'all') params.status = status;
+    if (status) params.status = status;
     const res = await get<{ success: boolean; data: Payment[] }>(
       '/v1/admin/payments/withdrawals', params,
     );

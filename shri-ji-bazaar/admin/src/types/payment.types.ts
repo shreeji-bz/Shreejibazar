@@ -1,5 +1,5 @@
 export type PaymentType = 'deposit' | 'withdrawal';
-// A withdrawal's lifecycle: pending -> approved | rejected | expired.
+// Withdrawals remain reserved: pending -> approved (awaiting payout) -> completed, or rejected/expired.
 export type PaymentStatus = 'pending' | 'approved' | 'rejected' | 'completed' | 'expired';
 
 export interface Payment {
@@ -36,6 +36,9 @@ export interface Payment {
   walletBalance?: number;
   pendingWithdrawal?: number;
   availableBalance?: number;
+  /** Private settlement data returned only by the admin withdrawal queue. */
+  settlementUtrNumber?: string | null;
+  settlementProofUrl?: string | null;
 }
 
 export interface PaymentFilters {

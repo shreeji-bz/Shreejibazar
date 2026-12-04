@@ -43,7 +43,12 @@ class PaymentHistoryPage extends StatelessWidget {
                 final tx = transactions[index];
                 final isDeposit = tx.type == 'deposit';
                 final iconColor = isDeposit ? AppColors.goldText : AppColors.error;
-                final isCompleted = tx.status == 'success' || tx.status == 'completed' || tx.status == 'approved';
+                final isCompleted = tx.status == 'success' || tx.status == 'completed';
+                final statusLabel = switch (tx.status) {
+                  'pending' || 'approved' => 'PROCESSING',
+                  'success' || 'completed' => 'COMPLETED',
+                  _ => tx.status.toUpperCase(),
+                };
                 final displayDate = isDeposit
                     ? (tx.completedAt ?? tx.approvedAt ?? tx.createdAt)
                     : (tx.updatedAt ?? tx.completedAt ?? tx.createdAt);
@@ -110,7 +115,7 @@ class PaymentHistoryPage extends StatelessWidget {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            tx.status.toUpperCase(),
+                            statusLabel,
                             style: AppTextStyles.caption.copyWith(
                               color: isCompleted ? AppColors.success : AppColors.warning,
                               fontSize: 10,
