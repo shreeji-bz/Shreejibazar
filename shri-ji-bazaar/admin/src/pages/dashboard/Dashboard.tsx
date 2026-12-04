@@ -42,7 +42,8 @@ export const Dashboard = () => {
   const [depositMethod, setDepositMethod] = useState('all');
   const [depositPage, setDepositPage] = useState(1);
   const [userPage, setUserPage] = useState(1);
-  const pageSize = 10;
+  const [depositPageSize, setDepositPageSize] = useState(10);
+  const [userPageSize, setUserPageSize] = useState(10);
 
   const load = useCallback(async (selected = range) => {
     setLoading(true);
@@ -89,10 +90,10 @@ export const Dashboard = () => {
     (depositMethod === 'all' || row.method === depositMethod),
   );
   const matchingUsers = (data?.depositors || []).filter((row) => matches(row.name, row.mobile, userSearch));
-  const depositPageCount = Math.max(1, Math.ceil(matchingDeposits.length / pageSize));
-  const userPageCount = Math.max(1, Math.ceil(matchingUsers.length / pageSize));
-  const visibleDeposits = matchingDeposits.slice((depositPage - 1) * pageSize, depositPage * pageSize);
-  const visibleUsers = matchingUsers.slice((userPage - 1) * pageSize, userPage * pageSize);
+  const depositPageCount = Math.max(1, Math.ceil(matchingDeposits.length / depositPageSize));
+  const userPageCount = Math.max(1, Math.ceil(matchingUsers.length / userPageSize));
+  const visibleDeposits = matchingDeposits.slice((depositPage - 1) * depositPageSize, depositPage * depositPageSize);
+  const visibleUsers = matchingUsers.slice((userPage - 1) * userPageSize, userPage * userPageSize);
   const rangeTitle = range.from === range.to ? dateTime(`${range.from}T12:00:00+05:30`).split(',')[0] : `${range.from} – ${range.to}`;
 
   return (
@@ -148,19 +149,19 @@ export const Dashboard = () => {
         }>
           <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm">
             <thead className="bg-card-secondary text-xs uppercase tracking-wide text-text-muted"><tr><th className="px-4 py-3">#</th><th className="px-4 py-3">User</th><th className="px-4 py-3">Deposit</th><th className="px-4 py-3">Date (IST)</th><th className="px-4 py-3">Status</th></tr></thead>
-            <tbody className="divide-y divide-border">{visibleDeposits.map((row, index) => <tr key={row.id} className="hover:bg-card-secondary/70"><td className="px-4 py-3 text-text-muted">{(depositPage - 1) * pageSize + index + 1}</td><td className="px-4 py-3"><div className="font-semibold text-text-primary">{row.name}</div><div className="text-xs text-text-muted">{row.mobile}</div></td><td className="px-4 py-3 font-semibold text-text-primary">{currency(row.amount)}</td><td className="whitespace-nowrap px-4 py-3 text-text-secondary">{dateTime(row.createdAt)}</td><td className="px-4 py-3"><Status value={row.status} /></td></tr>)}</tbody>
+            <tbody className="divide-y divide-border">{visibleDeposits.map((row, index) => <tr key={row.id} className="hover:bg-card-secondary/70"><td className="px-4 py-3 text-text-muted">{(depositPage - 1) * depositPageSize + index + 1}</td><td className="px-4 py-3"><div className="font-semibold text-text-primary">{row.name}</div><div className="text-xs text-text-muted">{row.mobile}</div></td><td className="px-4 py-3 font-semibold text-text-primary">{currency(row.amount)}</td><td className="whitespace-nowrap px-4 py-3 text-text-secondary">{dateTime(row.createdAt)}</td><td className="px-4 py-3"><Status value={row.status} /></td></tr>)}</tbody>
           </table></div>
         </DashboardTable>
-        <Pagination page={depositPage} pages={depositPageCount} total={matchingDeposits.length} pageSize={pageSize} onChange={setDepositPage} />
+        <Pagination page={depositPage} pages={depositPageCount} total={matchingDeposits.length} pageSize={depositPageSize} onChange={setDepositPage} onPageSizeChange={(size) => { setDepositPageSize(size); setDepositPage(1); }} />
         </div>
 
         <div className="min-w-0"><DashboardTable title={`Registered + deposited users · ${rangeTitle}`} total={matchingUsers.length} search={userSearch} onSearch={(value) => { setUserSearch(value); setUserPage(1); }} loading={loading} empty="No users match this search in the selected date range">
           <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm">
             <thead className="bg-card-secondary text-xs uppercase tracking-wide text-text-muted"><tr><th className="px-4 py-3">#</th><th className="px-4 py-3">User</th><th className="px-4 py-3">Deposited (range)</th><th className="px-4 py-3">Registered (IST)</th></tr></thead>
-            <tbody className="divide-y divide-border">{visibleUsers.map((row, index) => <tr key={row.id} className="hover:bg-card-secondary/70"><td className="px-4 py-3 text-text-muted">{(userPage - 1) * pageSize + index + 1}</td><td className="px-4 py-3"><div className="font-semibold text-text-primary">{row.name}</div><div className="text-xs text-text-muted">{row.mobile}</div></td><td className="px-4 py-3 font-semibold text-text-primary">{currency(row.depositTotal)}</td><td className="whitespace-nowrap px-4 py-3 text-text-secondary">{dateTime(row.registeredAt)}</td></tr>)}</tbody>
+            <tbody className="divide-y divide-border">{visibleUsers.map((row, index) => <tr key={row.id} className="hover:bg-card-secondary/70"><td className="px-4 py-3 text-text-muted">{(userPage - 1) * userPageSize + index + 1}</td><td className="px-4 py-3"><div className="font-semibold text-text-primary">{row.name}</div><div className="text-xs text-text-muted">{row.mobile}</div></td><td className="px-4 py-3 font-semibold text-text-primary">{currency(row.depositTotal)}</td><td className="whitespace-nowrap px-4 py-3 text-text-secondary">{dateTime(row.registeredAt)}</td></tr>)}</tbody>
           </table></div>
         </DashboardTable>
-        <Pagination page={userPage} pages={userPageCount} total={matchingUsers.length} pageSize={pageSize} onChange={setUserPage} />
+        <Pagination page={userPage} pages={userPageCount} total={matchingUsers.length} pageSize={userPageSize} onChange={setUserPage} onPageSizeChange={(size) => { setUserPageSize(size); setUserPage(1); }} />
         </div>
       </section>
     </main>
@@ -178,12 +179,20 @@ function DashboardTable({ title, total, search, onSearch, loading, empty, filter
   </article>;
 }
 
-function Pagination({ page, pages, total, pageSize, onChange }: { page: number; pages: number; total: number; pageSize: number; onChange: (page: number) => void }) {
-  if (total <= pageSize) return null;
+function Pagination({ page, pages, total, pageSize, onChange, onPageSizeChange }: { page: number; pages: number; total: number; pageSize: number; onChange: (page: number) => void; onPageSizeChange: (size: number) => void }) {
+  if (total === 0) return null;
   const start = (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, total);
-  return <nav aria-label="Table pagination" className="mt-2 flex min-w-0 items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-text-muted">
-    <span>Showing {start}–{end} of {total}</span>
+  return <nav aria-label="Table pagination" className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-text-muted">
+    <div className="flex flex-wrap items-center gap-3">
+      <span>Showing {start}–{end} of {total}</span>
+      <label className="flex items-center gap-2">Rows
+        <select aria-label="Rows per page" value={pageSize} onChange={(event) => onPageSizeChange(Number(event.target.value))} className="h-8 rounded-lg border border-border bg-card-secondary px-2 text-text-primary">
+          {[10, 25, 50].map((size) => <option key={size} value={size}>{size}</option>)}
+        </select>
+        per page
+      </label>
+    </div>
     <div className="flex items-center gap-2">
       <button type="button" onClick={() => onChange(page - 1)} disabled={page <= 1} className="rounded-lg border border-border px-3 py-1.5 text-text-secondary hover:bg-card-secondary disabled:cursor-not-allowed disabled:opacity-50">Previous</button>
       <span className="whitespace-nowrap">Page {page} of {pages}</span>
