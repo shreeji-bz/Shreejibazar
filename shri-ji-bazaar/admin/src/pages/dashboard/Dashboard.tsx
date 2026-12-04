@@ -182,7 +182,7 @@ function Pagination({ page, pages, total, pageSize, onChange }: { page: number; 
   if (total <= pageSize) return null;
   const start = (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, total);
-  return <nav aria-label="Table pagination" className="-mt-5 flex min-w-0 items-center justify-between gap-3 rounded-b-xl border border-t-0 border-border bg-card px-4 py-3 text-sm text-text-muted">
+  return <nav aria-label="Table pagination" className="mt-2 flex min-w-0 items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-sm text-text-muted">
     <span>Showing {start}–{end} of {total}</span>
     <div className="flex items-center gap-2">
       <button type="button" onClick={() => onChange(page - 1)} disabled={page <= 1} className="rounded-lg border border-border px-3 py-1.5 text-text-secondary hover:bg-card-secondary disabled:cursor-not-allowed disabled:opacity-50">Previous</button>
