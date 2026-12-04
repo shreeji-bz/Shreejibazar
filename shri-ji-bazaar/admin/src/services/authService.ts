@@ -20,8 +20,8 @@ export const loginAdmin = async (data: { email: string; password: string }) => {
   return post('/v1/admin/auth/login', data);
 };
 
-export const getDashboard = async () => {
-  return get('/v1/admin/dashboard');
+export const getDashboard = async (params?: { from?: string; to?: string }) => {
+  return get('/v1/admin/dashboard', params);
 };
 
 export const getAuditLogs = async (params?: any) => {

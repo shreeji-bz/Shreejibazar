@@ -1,37 +1,152 @@
-import { useEffect, useState } from 'react';
-import { Users, Gamepad2, Wallet, Ticket, TrendingUp } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { CalendarDays, Users, UserRoundPlus, Wallet, IndianRupee, ArrowDownToLine, RefreshCw, Search, Loader2 } from 'lucide-react';
 import { getDashboard } from '../../services/authService';
-import { AdminStatsCard } from '../../components/common/StatsCard';
 
-interface DashboardStats {
-  totalUsers: number;
-  activeUsers: number;
-  totalGames: number;
-  todayPlays: number;
-  pointsDistributed: number;
-  openTickets: number;
-}
+type DepositRow = { id: string; name: string; mobile: string; amount: number; status: string; method: string; referenceId: string; createdAt: string };
+type DepositorRow = { id: string; name: string; mobile: string; registeredAt: string; depositTotal: number };
+type DashboardData = {
+  totalUsers: number; registeredUsers: number; depositedUsers: number; collection: number;
+  allUsersBalance: number; todayWithdrawals: number; depositsTotal: number; deposits: DepositRow[]; depositors: DepositorRow[];
+};
+
+const istDate = (date = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(date);
+const initialRange = () => {
+  const to = istDate();
+  const fromDate = new Date(`${to}T00:00:00Z`);
+  fromDate.setUTCDate(fromDate.getUTCDate() - 6);
+  return { from: fromDate.toISOString().slice(0, 10), to };
+};
+const currency = (value: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value || 0);
+const dateTime = (value: string) => new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(value));
+
+const metrics = (data: DashboardData) => [
+  { label: 'Total users (all time)', value: data.totalUsers.toLocaleString('en-IN'), icon: Users, tone: 'bg-cyan-600' },
+  { label: 'Registered (in range)', value: data.registeredUsers.toLocaleString('en-IN'), icon: UserRoundPlus, tone: 'bg-emerald-700' },
+  { label: 'Deposited users (in range)', value: data.depositedUsers.toLocaleString('en-IN'), icon: ArrowDownToLine, tone: 'bg-amber-500' },
+  { label: 'Collection (in range)', value: currency(data.collection), icon: IndianRupee, tone: 'bg-rose-600' },
+  { label: 'All users balance (all time)', value: currency(data.allUsersBalance), icon: Wallet, tone: 'bg-violet-700' },
+  { label: 'Today withdrawal (accepted)', value: currency(data.todayWithdrawals), icon: ArrowDownToLine, tone: 'bg-cyan-600' },
+];
 
 export const Dashboard = () => {
-  const [stats, setStats] = useState<DashboardStats>({ totalUsers: 0, activeUsers: 0, totalGames: 0, todayPlays: 0, pointsDistributed: 0, openTickets: 0 });
+  const [fromInput, setFromInput] = useState(() => initialRange().from);
+  const [toInput, setToInput] = useState(() => initialRange().to);
+  const [range, setRange] = useState(initialRange);
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [depositSearch, setDepositSearch] = useState('');
+  const [userSearch, setUserSearch] = useState('');
 
-  useEffect(() => {
-    getDashboard().then((data: any) => { if (data.success) setStats(data.data); });
-  }, []);
+  const load = useCallback(async (selected = range) => {
+    setLoading(true);
+    setError('');
+    try {
+      const result: any = await getDashboard(selected);
+      if (!result?.success) throw new Error(result?.message || 'Could not load dashboard');
+      setData(result.data);
+    } catch (e: any) {
+      setError(e?.message || 'Could not load dashboard data');
+    } finally {
+      setLoading(false);
+    }
+  }, [range]);
+
+  useEffect(() => { void load(); }, []);
+
+  const applyRange = () => {
+    if (!fromInput || !toInput || fromInput > toInput) {
+      setError('Choose a valid date range. “From” must be on or before “To”.');
+      return;
+    }
+    const next = { from: fromInput, to: toInput };
+    setRange(next);
+    void load(next);
+  };
+
+  const showToday = () => {
+    const today = istDate();
+    setFromInput(today); setToInput(today);
+    const next = { from: today, to: today };
+    setRange(next);
+    void load(next);
+  };
+
+  const matches = (name: string, mobile: string, search: string) => `${name} ${mobile}`.toLowerCase().includes(search.trim().toLowerCase());
+  const visibleDeposits = (data?.deposits || []).filter((row) => matches(row.name, row.mobile, depositSearch)).slice(0, 50);
+  const visibleUsers = (data?.depositors || []).filter((row) => matches(row.name, row.mobile, userSearch)).slice(0, 50);
+  const rangeTitle = range.from === range.to ? dateTime(`${range.from}T12:00:00+05:30`).split(',')[0] : `${range.from} – ${range.to}`;
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold text-text-primary mb-6">Dashboard</h1>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <AdminStatsCard title="Total Users" value={stats.totalUsers.toLocaleString('en-IN')} icon={Users} />
-        <AdminStatsCard title="Active Users" value={stats.activeUsers.toLocaleString('en-IN')} icon={TrendingUp} />
-        <AdminStatsCard title="Total Games" value={stats.totalGames} icon={Gamepad2} />
-        <AdminStatsCard title="Today's Plays" value={stats.todayPlays.toLocaleString('en-IN')} icon={Wallet} />
-        <AdminStatsCard title="Referral Points Awarded" value={stats.pointsDistributed.toLocaleString('en-IN')} icon={TrendingUp} />
-        <AdminStatsCard title="Open Tickets" value={stats.openTickets} icon={Ticket} />
+    <main className="min-h-full bg-background p-4 sm:p-6 lg:p-8">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-text-primary">Dashboard</h1>
+          <p className="mt-1 text-sm text-text-muted">Business overview · India Standard Time</p>
+        </div>
+        <button onClick={() => void load()} disabled={loading} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-text-secondary hover:bg-card-secondary disabled:opacity-60">
+          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} /> Refresh
+        </button>
       </div>
-    </div>
+
+      <section className="mb-6 rounded-xl border border-border bg-card p-4 sm:p-5">
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="grid min-w-[150px] flex-1 gap-1.5 text-xs font-semibold text-text-muted">From
+            <input type="date" value={fromInput} onChange={(e) => setFromInput(e.target.value)} className="h-11 rounded-lg border border-border bg-card-secondary px-3 text-sm text-text-primary" />
+          </label>
+          <label className="grid min-w-[150px] flex-1 gap-1.5 text-xs font-semibold text-text-muted">To
+            <input type="date" value={toInput} onChange={(e) => setToInput(e.target.value)} className="h-11 rounded-lg border border-border bg-card-secondary px-3 text-sm text-text-primary" />
+          </label>
+          <button onClick={applyRange} disabled={loading} className="inline-flex h-11 items-center gap-2 rounded-lg bg-gold px-5 text-sm font-semibold text-white hover:bg-gold-bright disabled:opacity-60"><CalendarDays size={16} /> Apply</button>
+          <button onClick={showToday} disabled={loading} className="h-11 rounded-lg border border-border px-4 text-sm font-medium text-text-secondary hover:bg-card-secondary">Today</button>
+        </div>
+      </section>
+
+      {error && <div role="alert" className="mb-5 rounded-lg border border-error/30 bg-error/10 px-4 py-3 text-sm text-error">{error}</div>}
+
+      <section className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {metrics(data || { totalUsers: 0, registeredUsers: 0, depositedUsers: 0, collection: 0, allUsersBalance: 0, todayWithdrawals: 0, depositsTotal: 0, deposits: [], depositors: [] }).map(({ label, value, icon: Icon, tone }) => (
+          <article key={label} className="flex min-h-[92px] items-center gap-3 rounded-xl border border-border bg-card p-4 shadow-sm">
+            <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-lg text-white ${tone}`}><Icon size={21} /></span>
+            <div className="min-w-0"><p className="text-xs font-medium text-text-muted">{label}</p><p className="mt-1 truncate text-xl font-bold text-text-primary">{loading && !data ? '—' : value}</p></div>
+          </article>
+        ))}
+      </section>
+
+      <section className="grid grid-cols-1 items-start gap-5 2xl:grid-cols-2">
+        <DashboardTable title={`Deposits · ${rangeTitle}`} total={data?.depositsTotal ?? 0} search={depositSearch} onSearch={setDepositSearch} loading={loading} empty="No deposits in this date range">
+          <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm">
+            <thead className="bg-card-secondary text-xs uppercase tracking-wide text-text-muted"><tr><th className="px-4 py-3">#</th><th className="px-4 py-3">User</th><th className="px-4 py-3">Deposit</th><th className="px-4 py-3">Date (IST)</th><th className="px-4 py-3">Status</th></tr></thead>
+            <tbody className="divide-y divide-border">{visibleDeposits.map((row, index) => <tr key={row.id} className="hover:bg-card-secondary/70"><td className="px-4 py-3 text-text-muted">{index + 1}</td><td className="px-4 py-3"><div className="font-semibold text-text-primary">{row.name}</div><div className="text-xs text-text-muted">{row.mobile}</div></td><td className="px-4 py-3 font-semibold text-text-primary">{currency(row.amount)}</td><td className="whitespace-nowrap px-4 py-3 text-text-secondary">{dateTime(row.createdAt)}</td><td className="px-4 py-3"><Status value={row.status} /></td></tr>)}</tbody>
+          </table></div>
+        </DashboardTable>
+
+        <DashboardTable title={`Registered + deposited users · ${rangeTitle}`} total={data?.depositors.length ?? 0} search={userSearch} onSearch={setUserSearch} loading={loading} empty="No registered users with successful deposits in this range">
+          <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm">
+            <thead className="bg-card-secondary text-xs uppercase tracking-wide text-text-muted"><tr><th className="px-4 py-3">#</th><th className="px-4 py-3">User</th><th className="px-4 py-3">Deposited (range)</th><th className="px-4 py-3">Registered (IST)</th></tr></thead>
+            <tbody className="divide-y divide-border">{visibleUsers.map((row, index) => <tr key={row.id} className="hover:bg-card-secondary/70"><td className="px-4 py-3 text-text-muted">{index + 1}</td><td className="px-4 py-3"><div className="font-semibold text-text-primary">{row.name}</div><div className="text-xs text-text-muted">{row.mobile}</div></td><td className="px-4 py-3 font-semibold text-text-primary">{currency(row.depositTotal)}</td><td className="whitespace-nowrap px-4 py-3 text-text-secondary">{dateTime(row.registeredAt)}</td></tr>)}</tbody>
+          </table></div>
+        </DashboardTable>
+      </section>
+    </main>
   );
 };
+
+function DashboardTable({ title, total, search, onSearch, loading, empty, children }: { title: string; total: number; search: string; onSearch: (value: string) => void; loading: boolean; empty: string; children: ReactNode }) {
+  return <article className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
+    <header className="border-b border-border p-4 sm:p-5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold text-text-primary">{title}</h2><span className="rounded-full bg-gold/10 px-2.5 py-1 text-xs font-semibold text-gold">{total} records</span></div>
+      <label className="flex h-10 items-center gap-2 rounded-lg border border-border bg-card-secondary px-3"><Search size={16} className="shrink-0 text-text-muted" /><input aria-label={`Search ${title}`} value={search} onChange={(e) => onSearch(e.target.value)} placeholder="Search by name or mobile" className="w-full bg-transparent text-sm text-text-primary outline-none placeholder:text-text-muted" /></label>
+    </header>
+    {loading && !total ? <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-text-muted"><Loader2 size={18} className="animate-spin" /> Loading dashboard data…</div> : total === 0 ? <div className="px-4 py-12 text-center text-sm text-text-muted">{empty}</div> : children}
+    {total > 50 && <p className="border-t border-border px-4 py-3 text-xs text-text-muted">Showing the latest 50 records. Use Payments for the full transaction history.</p>}
+  </article>;
+}
+
+function Status({ value }: { value: string }) {
+  const className = ['completed', 'approved'].includes(value) ? 'bg-success/15 text-success' : value === 'pending' ? 'bg-gold/15 text-gold' : 'bg-error/10 text-error';
+  return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${className}`}>{value}</span>;
+}
 
 export default Dashboard;

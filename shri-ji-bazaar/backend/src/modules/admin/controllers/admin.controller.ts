@@ -36,7 +36,14 @@ export class AdminController {
 
   async getDashboard(req: Request, res: Response) {
     try {
-      const stats = await this.adminService.getDashboard();
+      const from = typeof req.query.from === 'string' ? req.query.from : undefined;
+      const to = typeof req.query.to === 'string' ? req.query.to : undefined;
+      const isDate = (value?: string) => !value || /^\d{4}-\d{2}-\d{2}$/.test(value);
+      if (!isDate(from) || !isDate(to)) {
+        res.status(400).json({ success: false, message: 'Dates must use YYYY-MM-DD format' });
+        return;
+      }
+      const stats = await this.adminService.getDashboard({ from, to });
       res.json({ success: true, data: stats });
     } catch (error: any) { res.status(500).json({ success: false, message: error.message }); }
   }
