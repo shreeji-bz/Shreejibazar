@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -68,9 +69,16 @@ final navigatorKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final firebaseOptions = FirebasePushConfig.currentPlatform;
-  if (firebaseOptions != null) {
+  // Android reads its Firebase options from android/app/google-services.json
+  // through the Google Services Gradle plugin. Keep dart-define options as a
+  // fallback for builds that intentionally provide them.
+  if (firebaseOptions != null || defaultTargetPlatform == TargetPlatform.android) {
     try {
-      await Firebase.initializeApp(options: firebaseOptions);
+      if (firebaseOptions != null) {
+        await Firebase.initializeApp(options: firebaseOptions);
+      } else {
+        await Firebase.initializeApp();
+      }
     } catch (error) {
       debugPrint('Firebase notifications are unavailable: $error');
     }
