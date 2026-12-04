@@ -1,5 +1,7 @@
 import { getApps, initializeApp, cert, App } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
+import { readFileSync } from 'node:fs';
+import { isAbsolute, resolve } from 'node:path';
 import { supabase } from '../../../config/database.config';
 
 export interface NotificationPayload {
@@ -100,15 +102,22 @@ export class NotificationDeliveryService {
   }
 
   private isConfigured() {
-    return Boolean(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || process.env.FIREBASE_SERVICE_ACCOUNT_BASE64);
+    return Boolean(
+      process.env.FIREBASE_SERVICE_ACCOUNT_JSON ||
+      process.env.FIREBASE_SERVICE_ACCOUNT_BASE64 ||
+      process.env.FIREBASE_SERVICE_ACCOUNT_PATH,
+    );
   }
 
   private firebase() {
     if (this.firebaseApp) return this.firebaseApp;
+    const keyPath = process.env.FIREBASE_SERVICE_ACCOUNT_PATH;
     const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON ||
       (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64
         ? Buffer.from(process.env.FIREBASE_SERVICE_ACCOUNT_BASE64, 'base64').toString('utf8')
-        : undefined);
+        : keyPath
+          ? readFileSync(isAbsolute(keyPath) ? keyPath : resolve(process.cwd(), keyPath), 'utf8')
+          : undefined);
     if (!raw) return null;
     const credentials = JSON.parse(raw);
     this.firebaseApp = getApps()[0] || initializeApp({ credential: cert(credentials) });

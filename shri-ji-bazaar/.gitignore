@@ -68,3 +68,6 @@ docker/data/
 *.pid
 *.seed
 *.pid.lock
+
+# Local backend credentials
+backend/.secrets/
