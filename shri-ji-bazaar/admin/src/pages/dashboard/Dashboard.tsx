@@ -38,6 +38,8 @@ export const Dashboard = () => {
   const [error, setError] = useState('');
   const [depositSearch, setDepositSearch] = useState('');
   const [userSearch, setUserSearch] = useState('');
+  const [depositStatus, setDepositStatus] = useState('all');
+  const [depositMethod, setDepositMethod] = useState('all');
 
   const load = useCallback(async (selected = range) => {
     setLoading(true);
@@ -74,8 +76,16 @@ export const Dashboard = () => {
   };
 
   const matches = (name: string, mobile: string, search: string) => `${name} ${mobile}`.toLowerCase().includes(search.trim().toLowerCase());
-  const visibleDeposits = (data?.deposits || []).filter((row) => matches(row.name, row.mobile, depositSearch)).slice(0, 50);
+  const allDeposits = data?.deposits || [];
+  const depositMethods = [...new Set(allDeposits.map((row) => row.method).filter(Boolean))].sort();
+  const matchingDeposits = allDeposits.filter((row) =>
+    matches(row.name, row.mobile, depositSearch) &&
+    (depositStatus === 'all' || row.status.toLowerCase() === depositStatus) &&
+    (depositMethod === 'all' || row.method === depositMethod),
+  );
+  const visibleDeposits = matchingDeposits.slice(0, 50);
   const visibleUsers = (data?.depositors || []).filter((row) => matches(row.name, row.mobile, userSearch)).slice(0, 50);
+  const matchingUsers = (data?.depositors || []).filter((row) => matches(row.name, row.mobile, userSearch));
   const rangeTitle = range.from === range.to ? dateTime(`${range.from}T12:00:00+05:30`).split(',')[0] : `${range.from} – ${range.to}`;
 
   return (
@@ -115,14 +125,27 @@ export const Dashboard = () => {
       </section>
 
       <section className="grid grid-cols-1 items-start gap-5 2xl:grid-cols-2">
-        <DashboardTable title={`Deposits · ${rangeTitle}`} total={data?.depositsTotal ?? 0} search={depositSearch} onSearch={setDepositSearch} loading={loading} empty="No deposits in this date range">
+        <DashboardTable title={`Deposits · ${rangeTitle}`} total={matchingDeposits.length} search={depositSearch} onSearch={setDepositSearch} loading={loading} empty="No deposits match these filters" filters={
+          <div className="flex flex-wrap gap-2 pt-3">
+            <label className="sr-only" htmlFor="dashboard-deposit-status">Filter deposits by status</label>
+            <select id="dashboard-deposit-status" value={depositStatus} onChange={(e) => setDepositStatus(e.target.value)} className="h-9 rounded-lg border border-border bg-card-secondary px-3 text-sm text-text-primary">
+              <option value="all">All statuses</option>
+              {[...new Set(allDeposits.map((row) => row.status.toLowerCase()).filter(Boolean))].sort().map((status) => <option key={status} value={status}>{status.charAt(0).toUpperCase() + status.slice(1)}</option>)}
+            </select>
+            <label className="sr-only" htmlFor="dashboard-deposit-method">Filter deposits by method</label>
+            <select id="dashboard-deposit-method" value={depositMethod} onChange={(e) => setDepositMethod(e.target.value)} className="h-9 rounded-lg border border-border bg-card-secondary px-3 text-sm text-text-primary">
+              <option value="all">All methods</option>
+              {depositMethods.map((method) => <option key={method} value={method}>{method}</option>)}
+            </select>
+          </div>
+        }>
           <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm">
             <thead className="bg-card-secondary text-xs uppercase tracking-wide text-text-muted"><tr><th className="px-4 py-3">#</th><th className="px-4 py-3">User</th><th className="px-4 py-3">Deposit</th><th className="px-4 py-3">Date (IST)</th><th className="px-4 py-3">Status</th></tr></thead>
             <tbody className="divide-y divide-border">{visibleDeposits.map((row, index) => <tr key={row.id} className="hover:bg-card-secondary/70"><td className="px-4 py-3 text-text-muted">{index + 1}</td><td className="px-4 py-3"><div className="font-semibold text-text-primary">{row.name}</div><div className="text-xs text-text-muted">{row.mobile}</div></td><td className="px-4 py-3 font-semibold text-text-primary">{currency(row.amount)}</td><td className="whitespace-nowrap px-4 py-3 text-text-secondary">{dateTime(row.createdAt)}</td><td className="px-4 py-3"><Status value={row.status} /></td></tr>)}</tbody>
           </table></div>
         </DashboardTable>
 
-        <DashboardTable title={`Registered + deposited users · ${rangeTitle}`} total={data?.depositors.length ?? 0} search={userSearch} onSearch={setUserSearch} loading={loading} empty="No registered users with successful deposits in this range">
+        <DashboardTable title={`Registered + deposited users · ${rangeTitle}`} total={matchingUsers.length} search={userSearch} onSearch={setUserSearch} loading={loading} empty="No users match this search in the selected date range">
           <div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm">
             <thead className="bg-card-secondary text-xs uppercase tracking-wide text-text-muted"><tr><th className="px-4 py-3">#</th><th className="px-4 py-3">User</th><th className="px-4 py-3">Deposited (range)</th><th className="px-4 py-3">Registered (IST)</th></tr></thead>
             <tbody className="divide-y divide-border">{visibleUsers.map((row, index) => <tr key={row.id} className="hover:bg-card-secondary/70"><td className="px-4 py-3 text-text-muted">{index + 1}</td><td className="px-4 py-3"><div className="font-semibold text-text-primary">{row.name}</div><div className="text-xs text-text-muted">{row.mobile}</div></td><td className="px-4 py-3 font-semibold text-text-primary">{currency(row.depositTotal)}</td><td className="whitespace-nowrap px-4 py-3 text-text-secondary">{dateTime(row.registeredAt)}</td></tr>)}</tbody>
@@ -133,11 +156,12 @@ export const Dashboard = () => {
   );
 };
 
-function DashboardTable({ title, total, search, onSearch, loading, empty, children }: { title: string; total: number; search: string; onSearch: (value: string) => void; loading: boolean; empty: string; children: ReactNode }) {
+function DashboardTable({ title, total, search, onSearch, loading, empty, filters, children }: { title: string; total: number; search: string; onSearch: (value: string) => void; loading: boolean; empty: string; filters?: ReactNode; children: ReactNode }) {
   return <article className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
     <header className="border-b border-border p-4 sm:p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold text-text-primary">{title}</h2><span className="rounded-full bg-gold/10 px-2.5 py-1 text-xs font-semibold text-gold">{total} records</span></div>
       <label className="flex h-10 items-center gap-2 rounded-lg border border-border bg-card-secondary px-3"><Search size={16} className="shrink-0 text-text-muted" /><input aria-label={`Search ${title}`} value={search} onChange={(e) => onSearch(e.target.value)} placeholder="Search by name or mobile" className="w-full bg-transparent text-sm text-text-primary outline-none placeholder:text-text-muted" /></label>
+      {filters}
     </header>
     {loading && !total ? <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-text-muted"><Loader2 size={18} className="animate-spin" /> Loading dashboard data…</div> : total === 0 ? <div className="px-4 py-12 text-center text-sm text-text-muted">{empty}</div> : children}
     {total > 50 && <p className="border-t border-border px-4 py-3 text-xs text-text-muted">Showing the latest 50 records. Use Payments for the full transaction history.</p>}

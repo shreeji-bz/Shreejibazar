@@ -121,8 +121,9 @@ export class WagersService {
       }
     }
 
-    // Potential payout: data-driven (wager_types table) when a wager type is
-    // supplied, otherwise fall back to the per-play-type multiplier table.
+    // Game Rates is the source of truth for every play type. The legacy
+    // wager_types multiplier is global and would silently override the rate
+    // configured for this game (or the standard fallback for a new game).
     let potentialPayout = Math.floor(data.pointsStaked * (PLAY_TYPE_MULTIPLIERS[data.playType as PlayType] ?? 1.8));
     const configuredMultipliers = playConfig?.multipliers ?? playConfig?.payoutMultipliers ?? playConfig?.rates;
     const configuredMultiplier = Number(
@@ -133,18 +134,6 @@ export class WagersService {
     if (Number.isFinite(configuredMultiplier) && configuredMultiplier > 0) {
       potentialPayout = Math.floor(data.pointsStaked * configuredMultiplier);
     }
-    if (data.wagerTypeId) {
-      const { data: wagerType, error: wagerTypeError } = await supabase
-        .from('wager_types')
-        .select('id, payout_multiplier')
-        .eq('id', data.wagerTypeId)
-        .single();
-
-      if (!wagerTypeError && wagerType) {
-        potentialPayout = Math.floor(data.pointsStaked * Number(wagerType.payout_multiplier));
-      }
-    }
-
     // Validate play type and selection (pure, testable rules).
     assertSelectionValid(data.playType as PlayType, data.selection);
 

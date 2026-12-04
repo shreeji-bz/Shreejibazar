@@ -17,12 +17,12 @@ class GamePlayConfig {
     this.minStake = 5,
     this.maxStake = 1000,
     this.multipliers = const {
-      'single': 9,
-      'bahar': 9,
-      'jodi': 96,
+      'single': 9.7,
+      'bahar': 9.7,
+      'jodi': 97,
       'double': 18,
       'panel': 150,
-      'crossing': 9,
+      'crossing': 9.7,
       'palti': 90,
     },
   });

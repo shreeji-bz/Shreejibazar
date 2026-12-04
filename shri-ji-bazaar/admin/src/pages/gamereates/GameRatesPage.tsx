@@ -13,6 +13,10 @@ const PLAY_RATES = [
   ['palti', 'Copy Paste'],
 ] as const;
 
+// Rates are configured and stored as payout per ₹1 by the API. The admin
+// shows the easier-to-read payout for a ₹10 stake and converts on save.
+const RATE_DISPLAY_STAKE = 10;
+
 interface RateDraft {
   minStake: string;
   maxStake: string;
@@ -20,12 +24,12 @@ interface RateDraft {
 }
 
 const DEFAULT_MULTIPLIERS: Record<string, number> = {
-  single: 9,
-  bahar: 9,
-  jodi: 96,
+  single: 9.7,
+  bahar: 9.7,
+  jodi: 97,
   double: 18,
   panel: 150,
-  crossing: 9,
+  crossing: 9.7,
   palti: 90,
 };
 
@@ -34,7 +38,7 @@ function createDraft(config: Record<string, any> | null): RateDraft {
   const multipliers: Record<string, string> = {};
   for (const [type] of PLAY_RATES) {
     const saved = savedRates[type] ?? config?.[`${type}Multiplier`] ?? config?.[type] ?? DEFAULT_MULTIPLIERS[type];
-    multipliers[type] = String(saved);
+    multipliers[type] = String(Number(saved) * RATE_DISPLAY_STAKE);
   }
   return {
     minStake: String(config?.minStake ?? config?.min_stake ?? 5),
@@ -79,12 +83,12 @@ export const GameRatesPage = () => {
     const draft = drafts[game.slug];
     const minimum = Number(draft?.minStake);
     const maximum = Number(draft?.maxStake);
-    const multipliers = Object.fromEntries(Object.entries(draft?.multipliers || {}).map(([type, value]) => [type, Number(value)]));
+    const displayedRates = Object.fromEntries(Object.entries(draft?.multipliers || {}).map(([type, value]) => [type, Number(value)]));
     if (!Number.isInteger(minimum) || minimum < 1 || !Number.isInteger(maximum) || maximum < minimum) {
       setErrors((current) => ({ ...current, [game.slug]: 'Enter a valid minimum and maximum bet.' }));
       return;
     }
-    if (Object.values(multipliers).some((rate) => !Number.isFinite(rate) || rate <= 0)) {
+    if (Object.values(displayedRates).some((rate) => !Number.isFinite(rate) || rate <= 0)) {
       setErrors((current) => ({ ...current, [game.slug]: 'Every payout rate must be greater than zero.' }));
       return;
     }
@@ -93,6 +97,7 @@ export const GameRatesPage = () => {
     setErrors((current) => ({ ...current, [game.slug]: '' }));
     setSavedSlug(null);
     try {
+      const multipliers = Object.fromEntries(Object.entries(displayedRates).map(([type, rate]) => [type, rate / RATE_DISPLAY_STAKE]));
       const config = { ...(game.config || {}), minStake: minimum, maxStake: maximum, multipliers };
       await gameratesService.savePlayConfig(game.slug, config);
       setConfigs((current) => current.map((item) => item.slug === game.slug ? { ...item, config } : item));
@@ -115,7 +120,7 @@ export const GameRatesPage = () => {
   return (
     <div>
       <div className="mb-2 flex items-center gap-2"><SlidersHorizontal size={22} className="text-gold-bright" /><h1 className="text-2xl font-bold text-text-primary">Games Rate</h1></div>
-      <p className="mb-6 text-sm text-text-muted">Set the minimum bet and the payout for each ₹1 staked on a winning selection.</p>
+      <p className="mb-6 text-sm text-text-muted">Set the stake limits and winning payout for every play type. Rates are shown per ₹10 bet.</p>
       {configs.length === 0 ? <div className="rounded-xl border border-border bg-card p-5 py-12 text-center text-text-muted">No games found</div> : (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {configs.map((game) => {
@@ -132,7 +137,7 @@ export const GameRatesPage = () => {
                     </label>
                   ))}
                 </div>
-                <h3 className="mb-2 text-sm font-semibold text-text-primary">Payout for each ₹1 bet</h3>
+                <h3 className="mb-2 text-sm font-semibold text-text-primary">Winning payout for each ₹10 bet</h3>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                   {PLAY_RATES.map(([type, label]) => (
                     <label key={type} className="text-sm text-text-secondary">{label} (₹)
