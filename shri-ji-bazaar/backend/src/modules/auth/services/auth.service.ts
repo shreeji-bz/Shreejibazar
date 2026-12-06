@@ -1,3 +1,4 @@
+import { BonusesRepository, isAvailable } from '../../bonuses/repositories/bonuses.repository';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
@@ -298,9 +299,11 @@ export class AuthService {
   }
 
   private async applySignupBonus(userId: string): Promise<void> {
-    const raw = await this.authRepository.getSetting('signup_bonus_points');
-    const amount = raw ? parseInt(raw, 10) : 0;
-    if (!amount || amount <= 0) return;
+    const bonuses = await new BonusesRepository().findAll({ type: 'signup', status: 'active' });
+    // Apply the newest eligible welcome campaign once during account creation.
+    const bonus = bonuses.find(candidate => isAvailable(candidate));
+    const amount = bonus?.points ?? 0;
+    if (!Number.isInteger(amount) || amount <= 0) return;
 
     await this.authRepository.creditPoints(userId, amount, 'signup_bonus', `Welcome bonus: ${amount} points`);
   }

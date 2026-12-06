@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { BonusesService } from '../services/bonuses.service';
 
 export class BonusesController {
-  constructor(private bonusesService: BonusesService, private router: any) {
+  constructor(private bonusesService: BonusesService, private router: any, private admin = false) {
     this.initializeRoutes();
   }
 
@@ -13,6 +13,7 @@ export class BonusesController {
     this.router.get('/:id', this.getById.bind(this));
     this.router.post('/claim/:id', this.claim.bind(this));
     this.router.post('/:id/claim', this.claim.bind(this));
+    if (!this.admin) return;
     this.router.post('/', this.create.bind(this));
     this.router.patch('/:id', this.update.bind(this));
     this.router.put('/:id', this.update.bind(this));
@@ -20,7 +21,7 @@ export class BonusesController {
 
   async getAll(req: Request, res: Response) {
     try {
-      const data = await this.bonusesService.getAll(req.query);
+      const data = await this.bonusesService.getAll(req.query, !this.admin);
       res.json({ success: true, data });
     } catch (error: any) {
       res.status(500).json({ success: false, message: error.message });
@@ -51,7 +52,7 @@ export class BonusesController {
 
   async getById(req: Request, res: Response) {
     try {
-      const data = await this.bonusesService.getById(req.params.id);
+      const data = await this.bonusesService.getById(req.params.id, !this.admin);
       res.json({ success: true, data });
     } catch (error: any) {
       res.status(404).json({ success: false, message: error.message });

@@ -28,23 +28,6 @@ export const Settings = () => {
 
   const handleUpdate = async (key: string) => { await updateSetting(key, editValue); setEditingKey(null); load(); };
 
-  const bonusPoints = settings.find((s) => s.key === 'signup_bonus_points')?.value || '0';
-  const [bonusDraft, setBonusDraft] = useState<string | null>(null);
-  const [bonusSaving, setBonusSaving] = useState(false);
-  async function saveBonus() {
-    if (bonusDraft === null || !/^\d+$/.test(bonusDraft) || bonusSaving) return;
-    setBonusSaving(true);
-    setSettingError('');
-    try {
-      await updateSetting('signup_bonus_points', bonusDraft);
-      await load();
-      setBonusDraft(null);
-    } catch (error) {
-      setSettingError(String(error));
-    } finally {
-      setBonusSaving(false);
-    }
-  }
   const [minimumDraft, setMinimumDraft] = useState<string | null>(null);
   const [settingError, setSettingError] = useState('');
   const haruf = settings.find(s => s.key === 'andar_position')?.value || 'first';
@@ -61,31 +44,6 @@ export const Settings = () => {
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6">Settings</h1>
-
-      <div className="bg-card border border-border rounded-xl divide-y divide-border mb-8">
-        <div className="p-4 flex items-center justify-between">
-          <div>
-            <p className="text-text-primary font-medium">Signup Bonus</p>
-            <p className="text-text-muted text-sm">Points credited to new users on registration (0 = off)</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Input
-              label=""
-              type="number"
-              min="0"
-              className="w-28"
-              aria-label="Signup bonus points"
-              disabled={bonusSaving}
-              value={bonusDraft ?? bonusPoints}
-              onChange={(e) => setBonusDraft(e.target.value)}
-            />
-            <span className="text-text-muted text-sm">pts</span>
-            <Button aria-label="Save signup bonus" disabled={bonusSaving || !/^\d+$/.test(bonusDraft ?? '')} onClick={saveBonus}>
-              {bonusSaving ? 'Saving…' : 'Save'}
-            </Button>
-          </div>
-        </div>
-      </div>
 
       <div className="bg-card border border-border rounded-xl divide-y divide-border mb-8">
         <div className="p-4 flex items-center justify-between">

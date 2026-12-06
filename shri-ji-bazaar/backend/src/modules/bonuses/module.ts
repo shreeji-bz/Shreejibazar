@@ -12,6 +12,6 @@ export class BonusesModule {
     const service = new BonusesService(repository);
     new BonusesController(service, this.router);
     this.adminRouter.use(authenticateAdmin);
-    new BonusesController(service, this.adminRouter);
+    new BonusesController(service, this.adminRouter, true);
   }
 }

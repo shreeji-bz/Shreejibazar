@@ -9,6 +9,12 @@ function slugify(name: string): string {
     .slice(0, 60);
 }
 
+export function isAvailable(bonus: BonusEntity, now = Date.now()) {
+  return bonus.status === 'active'
+    && (!bonus.startDate || Date.parse(bonus.startDate) <= now)
+    && (!bonus.endDate || now < Date.parse(bonus.endDate));
+}
+
 export class BonusesRepository {
   async findAll(options: any = {}): Promise<BonusEntity[]> {
     let query = supabase.from('bonuses').select('*');
@@ -20,7 +26,8 @@ export class BonusesRepository {
     if (options.status) query = query.eq('status', options.status);
     if (options.type) query = query.eq('type', options.type);
 
-    const { data } = await query.order('created_at', { ascending: false });
+    const { data, error } = await query.order('created_at', { ascending: false });
+    if (error) throw new Error(error.message);
     return (data || []).map(this.mapRow);
   }
 
@@ -31,7 +38,7 @@ export class BonusesRepository {
 
   async claimBonus(userId: string, bonusId: string): Promise<any> {
     const bonus = await this.findById(bonusId);
-    if (!bonus || bonus.status !== 'active') throw new Error('Bonus not available');
+    if (!bonus || !isAvailable(bonus)) throw new Error('Bonus not available');
 
     // Live DB has no user_bonuses table; the claim table was never migrated.
     // Return the bonus detail so the client can proceed; no per-user ledger.

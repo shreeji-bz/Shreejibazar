@@ -23,7 +23,6 @@ INSERT INTO settings (key, value, type) VALUES
   ('privacy_url', '', 'string'),
   ('min_play_points', '10', 'number'),
   ('referral_bonus_points', '100', 'number'),
-  ('signup_bonus_points', '0', 'number'),
   ('maintenance_mode', 'false', 'boolean'),
   ('allow_registration', 'true', 'boolean')
 ON CONFLICT (key) DO NOTHING;
