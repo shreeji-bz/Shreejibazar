@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDownToLine, ArrowUpFromLine, Clock } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Clock, RefreshCw } from 'lucide-react';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState, AppDispatch } from '../../store';
 import { fetchPayments, setFilters, clearError } from '../../store/payment.slice';
@@ -52,6 +52,10 @@ export const Payments = () => {
     dispatch(setFilters({ status: status || undefined, page: 1 }));
   };
 
+  const handleMethodChange = (method: string) => {
+    dispatch(setFilters({ method: method || undefined, page: 1 }));
+  };
+
   const handleDateFromChange = (dateFrom: string) => {
     dispatch(setFilters({ dateFrom: dateFrom || undefined, page: 1 }));
   };
@@ -67,19 +71,23 @@ export const Payments = () => {
     .filter((p) => p.type === 'withdrawal' && (p.status === 'approved' || p.status === 'completed'))
     .reduce((sum, p) => sum + p.amount, 0);
   const pendingApprovals = (list || []).filter((p) => p.status === 'pending').length;
+  const completedOnPage = (list || []).filter((p) => p.status === 'completed').length;
+  const rejectedOnPage = (list || []).filter((p) => p.status === 'rejected').length;
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-bold mb-6">Payments</h1>
+      <div className="mb-6"><h1 className="text-2xl font-bold text-text-primary">Payments</h1><p className="mt-1 text-sm text-text-muted">Review deposits and withdrawals, approval status, references, and transaction records.</p></div>
 
       {error && (
         <div className="mb-4 px-4 py-3 bg-error/15 text-error rounded-lg text-sm">{error}</div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <AdminStatsCard title="Total Deposits" value={`${totalDeposits.toLocaleString('en-IN')}`} icon={ArrowDownToLine} />
-        <AdminStatsCard title="Total Withdrawals" value={`${totalWithdrawals.toLocaleString('en-IN')}`} icon={ArrowUpFromLine} />
-        <AdminStatsCard title="Pending Approvals" value={pendingApprovals} icon={Clock} />
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-4 mb-6">
+        <AdminStatsCard title="Deposits on This Page" value={`₹${totalDeposits.toLocaleString('en-IN')}`} icon={ArrowDownToLine} />
+        <AdminStatsCard title="Withdrawals on This Page" value={`₹${totalWithdrawals.toLocaleString('en-IN')}`} icon={ArrowUpFromLine} />
+        <AdminStatsCard title="Pending on This Page" value={pendingApprovals} icon={Clock} />
+        <AdminStatsCard title="Completed on This Page" value={completedOnPage} icon={ArrowDownToLine} />
+        <AdminStatsCard title="Rejected on This Page" value={rejectedOnPage} icon={ArrowUpFromLine} />
       </div>
 
       <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -101,6 +109,11 @@ export const Payments = () => {
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>
             <option value="completed">Completed</option>
+            <option value="expired">Expired</option>
+          </Select>
+          <Select value={filters.method || 'all'} onChange={(e) => handleMethodChange(e.target.value)} className="w-44">
+            <option value="all">All Methods</option>
+            {['upi', 'bank_transfer', 'imps', 'qr', 'paytm', 'phonepe', 'cash', 'points', 'admin', 'imb'].map((method) => <option key={method} value={method}>{method.replace(/_/g, ' ')}</option>)}
           </Select>
           <input
             type="date"
@@ -116,11 +129,14 @@ export const Payments = () => {
             className="w-40 px-3 py-2 bg-card-secondary border border-border rounded-lg text-text-primary text-sm"
             placeholder="To"
           />
-          {(filters.type || filters.status || filters.dateFrom || filters.dateTo || filters.search) && (
+          <Button variant="outline" onClick={() => dispatch(fetchPayments(filters as PaymentFilters))} disabled={loading}>
+            <RefreshCw size={15} className={`mr-2 ${loading ? 'animate-spin' : ''}`} />Refresh
+          </Button>
+          {(filters.type || filters.status || filters.method || filters.dateFrom || filters.dateTo || filters.search) && (
             <Button
               variant="outline"
               onClick={() => {
-                dispatch(setFilters({ type: undefined, status: undefined, dateFrom: undefined, dateTo: undefined, search: undefined, page: 1 }));
+                dispatch(setFilters({ type: undefined, status: undefined, method: undefined, dateFrom: undefined, dateTo: undefined, search: undefined, page: 1 }));
                 setLocalSearch('');
               }}
             >
@@ -129,7 +145,7 @@ export const Payments = () => {
           )}
         </div>
 
-        <Table headers={['ID', 'User', 'Type', 'Amount', 'Method', 'Status', 'Reference ID', 'Date', 'Actions']}>
+        <Table headers={['ID', 'User', 'Type', 'Amount', 'Method', 'Status', 'Reference / UTR', 'Created At (IST)', 'Actions']}>
           {loading ? (
             <TableRow>
               <TableCell colSpan={9}>
@@ -164,8 +180,8 @@ export const Payments = () => {
                     {p.status || '-'}
                   </span>
                 </TableCell>
-                <TableCell className="font-mono text-xs">{p.referenceId || '-'}</TableCell>
-                <TableCell className="text-xs text-text-muted">{p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : '-'}</TableCell>
+                <TableCell className="font-mono text-xs">{p.utrNumber || p.txnId || p.referenceId || '-'}</TableCell>
+                <TableCell className="text-xs text-text-muted whitespace-nowrap">{p.createdAt ? new Date(p.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : '-'}</TableCell>
                 <TableCell>
                   <div className="flex gap-2">
                     {p.id ? (

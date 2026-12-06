@@ -44,6 +44,7 @@ export interface Payment {
 export interface PaymentFilters {
   type?: string;
   status?: string;
+  method?: string;
   dateFrom?: string;
   dateTo?: string;
   search?: string;

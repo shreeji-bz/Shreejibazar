@@ -674,8 +674,19 @@ export class PaymentsService {
 
     if (type) query = query.eq('type', type);
     if (status) query = query.eq('status', status);
-    if (dateFrom) query = query.gte('created_at', dateFrom);
-    if (dateTo) query = query.lte('created_at', dateTo);
+    if (dateFrom) {
+      const start = /^\d{4}-\d{2}-\d{2}$/.test(dateFrom) ? `${dateFrom}T00:00:00+05:30` : dateFrom;
+      query = query.gte('created_at', start);
+    }
+    if (dateTo) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateTo)) {
+        const endExclusive = new Date(`${dateTo}T00:00:00+05:30`);
+        endExclusive.setUTCDate(endExclusive.getUTCDate() + 1);
+        query = query.lt('created_at', endExclusive.toISOString());
+      } else {
+        query = query.lte('created_at', dateTo);
+      }
+    }
     if (methods) {
       const list = methods.split(',').map((m) => m.trim()).filter(Boolean);
       if (list.length) query = query.in('method', list);
