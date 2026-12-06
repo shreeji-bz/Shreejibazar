@@ -75,6 +75,14 @@ export const Wagers = () => {
     dispatch(setFilters({ status: status || undefined, page: 1 }));
   };
 
+  const handlePlayTypeChange = (playType: string) => {
+    dispatch(setFilters({ playType: playType || undefined, page: 1 }));
+  };
+
+  const handleResultStatusChange = (resultStatus: string) => {
+    dispatch(setFilters({ resultStatus: resultStatus || undefined, page: 1 }));
+  };
+
   const handleDateFromChange = (dateFrom: string) => {
     dispatch(setFilters({ dateFrom: dateFrom || undefined, page: 1 }));
   };
@@ -91,20 +99,24 @@ export const Wagers = () => {
   const totalStaked = list.reduce((sum, w) => sum + w.stake, 0);
   const totalPayouts = list.reduce((sum, w) => sum + w.potentialPayout, 0);
   const pendingSettlements = list.filter((w) => w.status === 'active' || w.status === 'pending').length;
+  const wonOnPage = list.filter((w) => w.resultStatus === 'won' || w.status === 'won').length;
+  const lostOnPage = list.filter((w) => w.resultStatus === 'lost' || w.status === 'lost').length;
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-bold mb-6">Wagers</h1>
+      <div className="mb-6"><h1 className="text-2xl font-bold text-text-primary">Wagers</h1><p className="mt-1 text-sm text-text-muted">Review individual plays, stakes, potential payouts, settlement outcomes, and user details.</p></div>
 
       {error && (
         <div className="mb-4 px-4 py-3 bg-error/15 text-error rounded-lg text-sm">{error}</div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-6 gap-4 mb-6">
         <AdminStatsCard title="Total Wagers" value={pagination.total} icon={DollarSign} />
         <AdminStatsCard title="Stake on This Page" value={`₹${totalStaked.toLocaleString('en-IN')}`} icon={TrendingUp} />
         <AdminStatsCard title="Potential Payout on This Page" value={`₹${totalPayouts.toLocaleString('en-IN')}`} icon={TrendingUp} />
         <AdminStatsCard title="Pending on This Page" value={pendingSettlements} icon={Clock} />
+        <AdminStatsCard title="Won on This Page" value={wonOnPage} icon={TrendingUp} />
+        <AdminStatsCard title="Lost on This Page" value={lostOnPage} icon={Clock} />
       </div>
 
       <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -129,6 +141,13 @@ export const Wagers = () => {
             <option value="lost">Lost</option>
             <option value="void">Void</option>
           </Select>
+          <Select value={filters.playType || ''} onChange={(e) => handlePlayTypeChange(e.target.value)} className="w-40">
+            <option value="">All Play Types</option>
+            {['single', 'jodi', 'panel', 'double', 'crossing', 'palti', 'bahar'].map((type) => <option key={type} value={type}>{type.charAt(0).toUpperCase() + type.slice(1)}</option>)}
+          </Select>
+          <Select value={filters.resultStatus || ''} onChange={(e) => handleResultStatusChange(e.target.value)} className="w-40">
+            <option value="">All Outcomes</option><option value="pending">Awaiting result</option><option value="won">Won</option><option value="lost">Lost</option><option value="void">Void</option>
+          </Select>
           <input
             type="date"
             value={filters.dateFrom || ''}
@@ -147,11 +166,11 @@ export const Wagers = () => {
             <RefreshCw size={15} className="mr-2" /> Refresh
           </Button>
           {lastUpdated && <span className="text-xs text-text-muted">Updated {lastUpdated.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata' })}</span>}
-          {(filters.status || filters.gameId || filters.dateFrom || filters.dateTo || filters.search) && (
+          {(filters.status || filters.playType || filters.resultStatus || filters.gameId || filters.dateFrom || filters.dateTo || filters.search) && (
             <Button
               variant="outline"
               onClick={() => {
-                dispatch(setFilters({ status: undefined, gameId: undefined, dateFrom: undefined, dateTo: undefined, search: undefined, page: 1 }));
+                dispatch(setFilters({ status: undefined, playType: undefined, resultStatus: undefined, gameId: undefined, dateFrom: undefined, dateTo: undefined, search: undefined, page: 1 }));
                 setLocalSearch('');
               }}
             >
@@ -160,7 +179,7 @@ export const Wagers = () => {
           )}
         </div>
 
-        <Table headers={['ID', 'User', 'Game', 'Round / Market', 'Play Type', 'Selection', 'Stake', 'Potential Payout', 'Status', 'Result', 'Date', 'Actions']}>
+        <Table headers={['ID', 'User', 'Game', 'Round / Market', 'Play Type', 'Selection', 'Stake', 'Potential Payout', 'Status', 'Result', 'Played At (IST)', 'Actions']}>
           {loading ? (
             <TableRow>
               <TableCell colSpan={12}>
@@ -203,7 +222,7 @@ export const Wagers = () => {
                   </span>
                 </TableCell>
                 <TableCell className="text-sm">{w.resultText || w.resultStatus || '-'}</TableCell>
-                <TableCell className="text-xs text-text-muted">{new Date(w.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}</TableCell>
+                <TableCell className="text-xs text-text-muted whitespace-nowrap">{new Date(w.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })}</TableCell>
                 <TableCell>
                   <Link to={`/wagers/${w.id}`}>
                     <Button variant="outline" className="text-xs px-3 py-1.5">View</Button>

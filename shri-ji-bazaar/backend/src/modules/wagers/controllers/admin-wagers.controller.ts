@@ -12,6 +12,7 @@ export class AdminWagersController {
       const limit = Math.min(100, parseInt(req.query.limit as string) || 20);
       const filters: any = {};
       if (req.query.status) filters.status = req.query.status as string;
+      if (req.query.resultStatus) filters.resultStatus = req.query.resultStatus as string;
       if (req.query.gameId) filters.gameId = req.query.gameId as string;
       if (req.query.roundId) filters.roundId = req.query.roundId as string;
       if (req.query.playType) filters.playType = req.query.playType as string;
@@ -22,6 +23,7 @@ export class AdminWagersController {
         .select('*, users(name, mobile), games(name, slug), rounds(round_number, start_time, end_time)', { count: 'exact' });
 
       if (filters.status) query = query.eq('status', filters.status);
+      if (filters.resultStatus) query = query.eq('result_status', filters.resultStatus);
       if (filters.gameId) query = query.eq('game_id', filters.gameId);
       if (filters.roundId) query = query.eq('round_id', filters.roundId);
       if (filters.playType) query = query.eq('play_type', filters.playType);
@@ -45,12 +47,12 @@ export class AdminWagersController {
 
       if (req.query.dateFrom) {
         const dateFrom = String(req.query.dateFrom);
-        if (/^\d{4}-\d{2}-\d{2}$/.test(dateFrom)) query = query.gte('created_at', `${dateFrom}T00:00:00.000Z`);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateFrom)) query = query.gte('created_at', `${dateFrom}T00:00:00+05:30`);
       }
       if (req.query.dateTo) {
         const dateTo = String(req.query.dateTo);
         if (/^\d{4}-\d{2}-\d{2}$/.test(dateTo)) {
-          const nextDate = new Date(`${dateTo}T00:00:00.000Z`);
+          const nextDate = new Date(`${dateTo}T00:00:00+05:30`);
           nextDate.setUTCDate(nextDate.getUTCDate() + 1);
           query = query.lt('created_at', nextDate.toISOString());
         }

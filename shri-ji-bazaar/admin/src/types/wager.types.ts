@@ -27,6 +27,8 @@ export interface Wager {
 export interface WagerFilters {
   gameId?: string;
   status?: string;
+  playType?: string;
+  resultStatus?: string;
   dateFrom?: string;
   dateTo?: string;
   search?: string;
