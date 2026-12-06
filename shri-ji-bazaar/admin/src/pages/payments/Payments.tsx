@@ -75,7 +75,7 @@ export const Payments = () => {
   const rejectedOnPage = (list || []).filter((p) => p.status === 'rejected').length;
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <div className="mb-6"><h1 className="text-2xl font-bold text-text-primary">Payments</h1><p className="mt-1 text-sm text-text-muted">Review deposits and withdrawals, approval status, references, and transaction records.</p></div>
 
       {error && (

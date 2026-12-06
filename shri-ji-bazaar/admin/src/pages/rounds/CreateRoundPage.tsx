@@ -47,7 +47,7 @@ export const CreateRoundPage = () => {
   };
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <div className="max-w-xl">
         <h1 className="text-2xl font-bold mb-6">Create Round</h1>
 
@@ -55,7 +55,7 @@ export const CreateRoundPage = () => {
           <div className="mb-4 px-4 py-3 bg-error/15 text-error rounded-lg text-sm">{error}</div>
         )}
 
-        <form onSubmit={handleSubmit} className="bg-card border border-border rounded-xl p-6 space-y-5">
+        <form onSubmit={handleSubmit} className="bg-card border border-border rounded-xl p-4 sm:p-6 space-y-5">
           <Select
             label="Game"
             value={gameId}

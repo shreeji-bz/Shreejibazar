@@ -77,10 +77,11 @@ const itemIndex = new Map(menuItems.map((item, i) => [item.to, i]));
 
 export const Sidebar = () => {
   const sidebarOpen = useAppStore((s) => s.sidebarOpen);
+  const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
   const { logout } = useAuthStore();
 
   return (
-    <aside className={`fixed top-0 left-0 h-screen bg-card border-r border-border transition-all duration-300 z-40 ${sidebarOpen ? 'w-64' : 'w-16'}`}>
+    <aside className={`fixed inset-y-0 left-0 z-50 h-dvh w-64 border-r border-border bg-card transition-transform duration-300 md:translate-x-0 md:transition-[width] ${sidebarOpen ? 'translate-x-0 md:w-64' : '-translate-x-full md:w-16'}`}>
       <div className="p-4 border-b border-border flex items-center gap-3">
         <div className="w-10 h-10 shrink-0 rounded-xl overflow-hidden">
           <img src="/assets/logo.webp" alt="Shri Ji Bazaar" className="w-full h-full object-cover" />
@@ -92,7 +93,7 @@ export const Sidebar = () => {
           </div>
         )}
       </div>
-      <nav className="p-2 space-y-1 overflow-y-auto h-[calc(100vh-60px)]">
+      <nav className="h-[calc(100dvh-60px)] space-y-1 overflow-y-auto overscroll-contain p-2">
         {sections.map((section) => (
           <div key={section.title} className="space-y-1">
             {sidebarOpen && (
@@ -101,7 +102,7 @@ export const Sidebar = () => {
             {section.items.map((to) => {
               const item = menuItems[itemIndex.get(to)!];
               return (
-                <NavLink key={to} to={to} className={({ isActive }) => `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive ? 'bg-card-tertiary text-gold-bright' : 'text-text-secondary hover:bg-card-secondary hover:text-text-primary'}`}>
+                <NavLink key={to} to={to} onClick={() => { if (window.innerWidth < 768) setSidebarOpen(false); }} className={({ isActive }) => `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive ? 'bg-card-tertiary text-gold-bright' : 'text-text-secondary hover:bg-card-secondary hover:text-text-primary'}`}>
                   <item.icon size={18} />
                   {sidebarOpen && <span>{item.label}</span>}
                 </NavLink>
@@ -109,7 +110,7 @@ export const Sidebar = () => {
             })}
           </div>
         ))}
-        <button onClick={logout} className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-error hover:bg-card-secondary w-full">
+        <button onClick={() => { setSidebarOpen(false); logout(); }} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-error hover:bg-card-secondary">
           <LogOut size={18} />
           {sidebarOpen && <span>Logout</span>}
         </button>

@@ -27,13 +27,14 @@ export const Referrals = () => {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Referral Rewards</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-bold sm:text-2xl">Referral Rewards</h1>
         <Button onClick={() => void load()} disabled={loading}><RefreshCw size={14} className="mr-1.5" />Refresh</Button>
       </div>
       {error && <div className="mb-4 rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error">{error}</div>}
       <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[680px] text-sm">
           <thead className="bg-card-secondary"><tr><th className="px-4 py-3 text-left text-text-muted">Referrer</th><th className="px-4 py-3 text-left text-text-muted">Referred User</th><th className="px-4 py-3 text-left text-text-muted">Referral Reward Points</th><th className="px-4 py-3 text-left text-text-muted">Status</th><th className="px-4 py-3 text-left text-text-muted">Date</th></tr></thead>
           <tbody className="divide-y divide-border">
             {loading ? <TableRow><TableCell colSpan={5} className="py-8 text-center text-text-muted">Loading referrals...</TableCell></TableRow> : null}
@@ -49,6 +50,7 @@ export const Referrals = () => {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

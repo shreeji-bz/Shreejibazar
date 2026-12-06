@@ -5,13 +5,14 @@ import { useAppStore } from '../store/appStore';
 
 export const AdminLayout = () => {
   const sidebarOpen = useAppStore((s) => s.sidebarOpen);
+  const setSidebarOpen = useAppStore((s) => s.setSidebarOpen);
   return (
-    <div className="min-h-screen bg-background flex">
+    <div className="flex min-h-dvh min-w-0 bg-background">
       <Sidebar />
-      {/* Track the fixed sidebar width so content clears it in both states. */}
-      <div className={`flex-1 transition-all duration-300 ${sidebarOpen ? 'ml-64' : 'ml-16'}`}>
+      {sidebarOpen && <button aria-label="Close navigation menu" className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={() => setSidebarOpen(false)} />}
+      <div className={`min-w-0 w-full flex-1 transition-[margin] duration-300 ${sidebarOpen ? 'md:ml-64' : 'md:ml-16'}`}>
         <TopBar title="Shri Ji Bazaar" />
-        <main className="p-6">
+        <main className="min-w-0 p-3 sm:p-4 lg:p-6">
           <Outlet />
         </main>
       </div>

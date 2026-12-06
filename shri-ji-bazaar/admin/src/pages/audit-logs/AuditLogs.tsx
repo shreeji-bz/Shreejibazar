@@ -34,8 +34,8 @@ export const AuditLogs = () => {
   }, [filters, page, refresh]);
   return (
     <div>
-      <div className="mb-6 flex justify-between gap-4">
-        <h1 className="text-2xl font-bold">Audit Logs</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-bold sm:text-2xl">Audit Logs</h1>
         <Button onClick={() => setRefresh(value => value + 1)} disabled={loading}>Refresh</Button>
       </div>
       <form className="mb-5 flex flex-wrap items-end gap-3" onSubmit={e => {
@@ -62,7 +62,7 @@ export const AuditLogs = () => {
             {['Admin', 'Action', 'Entity', 'Date (IST)', 'Details'].map(title => <th key={title} className="px-4 py-3 text-left">{title}</th>)}
           </tr></thead>
           <tbody className="divide-y divide-border">
-            {loading ? <tr><td colSpan={5} className="p-6">Loading…</td></tr> : logs.map(log => (
+            {loading ? <tr><td colSpan={5} className="p-4 sm:p-6">Loading…</td></tr> : logs.map(log => (
               <tr key={log.id}>
                 <td className="p-4">{log.adminName}<div className="text-text-muted">{log.adminEmail}</div></td>
                 <td className="p-4 break-all">{log.action}</td>
@@ -75,11 +75,11 @@ export const AuditLogs = () => {
                 </details></td>
               </tr>
             ))}
-            {!loading && !error && logs.length === 0 && <tr><td colSpan={5} className="p-6">No audit logs for these filters.</td></tr>}
+            {!loading && !error && logs.length === 0 && <tr><td colSpan={5} className="p-4 sm:p-6">No audit logs for these filters.</td></tr>}
           </tbody>
         </table>
       </div>
-      <div className="mt-4 flex items-center justify-between">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <Button disabled={loading || page === 0} onClick={() => setPage(value => value - 1)}>Previous</Button>
         <span>Page {page + 1} · {logs.length} entries</span>
         <Button disabled={loading || logs.length < 50} onClick={() => setPage(value => value + 1)}>Next</Button>

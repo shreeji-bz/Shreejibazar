@@ -60,7 +60,7 @@ export const PointsPage = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-text-primary">Points Management</h1>
           <button
@@ -79,7 +79,7 @@ export const PointsPage = () => {
           </div>
         )}
 
-        <div className="bg-card border border-border rounded-xl p-6">
+        <div className="bg-card border border-border rounded-xl p-4 sm:p-6">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-4">
             <div className="relative w-full sm:max-w-md">
               <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-muted" />
@@ -151,7 +151,7 @@ export const PointsPage = () => {
         {selectedUser && (
           <div className="fixed inset-0 bg-black/55 flex items-center justify-center z-50 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) handleCloseAdjust(); }}>
             <div role="dialog" aria-modal="true" aria-labelledby="adjust-points-title" className="bg-card border border-border rounded-xl w-full max-w-lg max-h-[90dvh] overflow-y-auto shadow-2xl">
-              <div className="p-6">
+              <div className="p-4 sm:p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h2 id="adjust-points-title" className="text-lg font-bold text-text-primary">Adjust referral points</h2>
                   <button

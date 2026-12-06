@@ -54,7 +54,7 @@ const GamesPage = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-text-primary">Games Management</h1>

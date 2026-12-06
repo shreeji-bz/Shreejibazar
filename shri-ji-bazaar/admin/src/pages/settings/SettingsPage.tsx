@@ -189,7 +189,7 @@ export default function SettingsPage() {
   if (error) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="max-w-md rounded-xl border border-error/30 bg-error/10 p-6 text-center">
+        <div className="max-w-md rounded-xl border border-error/30 bg-error/10 p-4 sm:p-6 text-center">
           <p className="text-sm font-medium text-error">{error}</p>
           <button
             onClick={fetchSettings}
@@ -205,7 +205,7 @@ export default function SettingsPage() {
   const hasChanges = JSON.stringify(settings) !== JSON.stringify(formData);
 
   return (
-    <div className="min-h-screen bg-background p-6">
+    <div className="min-h-screen bg-background p-4 sm:p-6">
       <div className="mx-auto max-w-5xl">
         <div className="mb-6 flex items-center justify-between">
           <div>
@@ -233,7 +233,7 @@ export default function SettingsPage() {
           </div>
         )}
 
-        <div className="mb-6 bg-card border border-border rounded-xl p-6">
+        <div className="mb-6 bg-card border border-border rounded-xl p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-text-primary mb-4">Appearance</h2>
           <div className="flex items-center justify-between">
             <div>
@@ -260,7 +260,7 @@ export default function SettingsPage() {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {SETTING_CATEGORIES.map((category) => (
-            <div key={category.title} className="bg-card border border-border rounded-xl p-6">
+            <div key={category.title} className="bg-card border border-border rounded-xl p-4 sm:p-6">
               <h2 className="text-lg font-semibold text-text-primary mb-4">{category.title}</h2>
               <div className="space-y-5">
                 {category.keys.map((key) => (

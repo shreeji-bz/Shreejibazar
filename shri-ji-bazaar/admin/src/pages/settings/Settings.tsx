@@ -46,12 +46,12 @@ export const Settings = () => {
       <h1 className="text-2xl font-bold mb-6">Settings</h1>
 
       <div className="bg-card border border-border rounded-xl divide-y divide-border mb-8">
-        <div className="p-4 flex items-center justify-between">
+        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-text-primary font-medium">Minimum Withdrawal</p>
             <p className="text-text-muted text-sm">Minimum amount a user can request to withdraw</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Input
               label=""
               type="number"
@@ -78,12 +78,12 @@ export const Settings = () => {
           <p className="text-text-primary font-medium">Automatic expiry</p>
           <p className="text-text-muted text-sm">Pending withdrawal requests expire after 1:00 PM India time each day. Their reserved amount is released back to the user’s available wallet balance.</p>
         </div>
-        <div className="p-4 flex items-center justify-between">
+        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-text-primary font-medium">Pending Notice Delay</p>
             <p className="text-text-muted text-sm">After this delay the app tells the user their request is pending and safe</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Input
               label=""
               type="number"
@@ -116,10 +116,10 @@ export const Settings = () => {
           .filter((s) => !BONUS_KEYS.includes(s.key))
           .filter((s) => !['withdrawal_admin_timeout_hours', WITHDRAWAL_NOTICE_KEY, ...MSG_KEYS].includes(s.key))
           .map((s) => (
-          <div key={s.key} className="p-4 flex items-center justify-between">
+          <div key={s.key} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div><p className="text-text-primary font-medium">{s.key}</p><p className="text-text-muted text-sm">{s.type}</p></div>
             {editingKey === s.key ? (
-              <div className="flex gap-2"><Input value={editValue} onChange={(e) => setEditValue(e.target.value)} className="w-48" /><Button onClick={() => handleUpdate(s.key)}>Save</Button></div>
+              <div className="flex w-full gap-2 sm:w-auto"><Input value={editValue} onChange={(e) => setEditValue(e.target.value)} className="min-w-0 flex-1 sm:w-48" /><Button onClick={() => handleUpdate(s.key)}>Save</Button></div>
             ) : (
               <div className="flex items-center gap-2">
                 <span className="text-sm text-text-secondary">{s.value}</span>

@@ -93,7 +93,7 @@ export const PaymentsPage = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-text-primary">Payments Management</h1>
         </div>
@@ -104,7 +104,7 @@ export const PaymentsPage = () => {
           </div>
         )}
 
-        <div className="bg-card border border-border rounded-xl p-6">
+        <div className="bg-card border border-border rounded-xl p-4 sm:p-6">
           {loading ? (
             <div className="flex items-center justify-center py-16">
               <Loader2 className="w-8 h-8 text-text-muted animate-spin" />

@@ -76,7 +76,7 @@ const BannersPage = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-text-primary">Banners Management</h1>
@@ -133,7 +133,7 @@ const BannersPage = () => {
               banners.map((banner) => (
                 <div
                   key={banner.id}
-                  className={`bg-card border rounded-xl p-6 ${
+                  className={`bg-card border rounded-xl p-4 sm:p-6 ${
                     banner.status === 'active'
                       ? 'border-success'
                       : 'border-border'

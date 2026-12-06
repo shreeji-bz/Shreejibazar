@@ -78,15 +78,16 @@ export const TicketsPage = () => {
 
   return (
     <div>
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-text-primary">Support Tickets</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Support Tickets</h1>
         <Button onClick={() => load()}><RefreshCw size={14} className="mr-1.5" />Refresh</Button>
       </div>
 
       {error && <div className="mb-4 rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error">{error}</div>}
 
       <div className="bg-card border border-border rounded-xl overflow-hidden">
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[680px] text-sm">
           <thead className="bg-card-secondary">
             <tr>
               <th className="px-4 py-3 text-left text-text-muted">Subject</th>
@@ -132,6 +133,7 @@ export const TicketsPage = () => {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       <Modal isOpen={!!replyFor} onClose={() => setReplyFor(null)} title={`Reply to "${replyFor?.subject ?? ''}"`}>

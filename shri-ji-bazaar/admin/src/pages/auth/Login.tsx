@@ -48,7 +48,7 @@ export const Login = () => {
           <h1 className="text-2xl font-bold text-gold-bright">Admin Panel</h1>
           <p className="text-text-muted mt-1">Shri Ji Bazaar</p>
         </div>
-        <form onSubmit={handleSubmit} className="bg-card border border-border rounded-2xl p-6 space-y-5">
+        <form onSubmit={handleSubmit} className="bg-card border border-border rounded-2xl p-4 sm:p-6 space-y-5">
           {error && <div className="bg-error/10 border border-error/30 text-error text-sm px-4 py-2.5 rounded-lg">{error}</div>}
           <div>
             <label className="block text-sm text-text-secondary mb-1.5">Email</label>

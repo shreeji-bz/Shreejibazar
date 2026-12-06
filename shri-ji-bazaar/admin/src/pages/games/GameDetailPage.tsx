@@ -20,7 +20,7 @@ export const GameDetailPage = () => {
 
   if (!current) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <button onClick={() => navigate(-1)} className="flex items-center text-text-muted hover:text-text-primary mb-4">
           <ArrowLeft size={18} className="mr-2" /> Back to Games
         </button>
@@ -30,14 +30,14 @@ export const GameDetailPage = () => {
   }
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <button onClick={() => navigate(-1)} className="flex items-center text-text-muted hover:text-text-primary mb-6">
         <ArrowLeft size={18} className="mr-2" /> Back to Games
       </button>
 
       <h1 className="text-2xl font-bold mb-6">Game Detail</h1>
 
-      <div className="bg-card border border-border rounded-xl p-6 space-y-4">
+      <div className="bg-card border border-border rounded-xl p-4 sm:p-6 space-y-4">
         <div className="grid grid-cols-2 gap-4">
           <div>
             <p className="text-sm text-text-muted mb-1">Name</p>

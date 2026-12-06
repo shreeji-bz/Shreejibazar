@@ -61,7 +61,7 @@ export const RoundsPage = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-text-primary">Rounds Management</h1>
           <Link
@@ -73,7 +73,7 @@ export const RoundsPage = () => {
           </Link>
         </div>
 
-        <div className="bg-card border border-border rounded-xl p-6">
+        <div className="bg-card border border-border rounded-xl p-4 sm:p-6">
           {error && (
             <div className="mb-4 px-4 py-3 border border-error/30 bg-error/10 text-error rounded-lg text-sm">{error}</div>
           )}

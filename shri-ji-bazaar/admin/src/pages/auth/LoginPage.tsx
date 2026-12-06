@@ -23,7 +23,7 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="max-w-md mx-auto mt-12 p-6 bg-card border border-border rounded-2xl shadow-lg">
+    <div className="max-w-md mx-auto mt-12 p-4 sm:p-6 bg-card border border-border rounded-2xl shadow-lg">
       <h1 className="text-2xl font-bold text-text-primary mb-4">Admin Login</h1>
       <form onSubmit={handleSubmit} className="space-y-4">
         <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" className="w-full px-4 py-2.5 bg-card-secondary border border-border rounded-lg text-text-primary text-sm" required />

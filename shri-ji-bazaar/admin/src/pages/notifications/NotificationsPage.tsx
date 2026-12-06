@@ -198,7 +198,7 @@ export const NotificationsPage = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         {sendStatus && <div className={`mb-4 rounded-lg border p-3 text-sm ${sendStatusIsWarning ? 'border-gold/40 bg-gold/10 text-text-primary' : 'border-success bg-success/10 text-success'}`}>{sendStatus}</div>}
         <div className={`mb-5 rounded-lg border p-4 text-sm ${pushStatus?.configured && pushStatus.registeredDevices > 0 ? 'border-success bg-success/10 text-success' : 'border-gold/40 bg-gold/10 text-text-primary'}`}>
           <div className="font-semibold">Android push: {pushStatus?.configured ? 'Firebase configured' : 'Not configured'}</div>
@@ -232,9 +232,9 @@ export const NotificationsPage = () => {
             <div className="flex gap-2"><button disabled={scheduleBusy} onClick={()=>void toggleSchedule(item)} className="rounded border border-border px-3 py-1">{item.status==='active'?'Pause':'Resume'}</button><button disabled={scheduleBusy} onClick={()=>void removeSchedule(item.id)} className="rounded border border-border px-3 py-1 text-error">Delete</button></div>
           </div>)}</div>
         </section>
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold text-text-primary">Notifications Management</h1>
-          <div className="flex items-center gap-3">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Notifications Management</h1>
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <button
               onClick={handleMarkAllRead}
               className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-text-primary bg-card border border-border rounded-lg hover:bg-card-secondary transition-colors"
@@ -258,7 +258,7 @@ export const NotificationsPage = () => {
           </div>
         )}
 
-        <div className="bg-card border border-border rounded-xl p-6">
+        <div className="bg-card border border-border rounded-xl p-4 sm:p-6">
           {loading ? (
             <div className="flex items-center justify-center py-16">
               <Loader2 className="w-8 h-8 text-text-muted animate-spin" />
@@ -355,10 +355,10 @@ export const NotificationsPage = () => {
 
       {/* Send Notification Modal */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
           <div className="absolute inset-0 bg-black/40" onClick={closeModal} />
-          <div className="relative bg-card border border-border rounded-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-6 border-b border-border">
+          <div className="relative max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-xl border border-border bg-card shadow-2xl sm:max-h-[calc(100dvh-2rem)]">
+            <div className="flex items-center justify-between p-4 sm:p-6 border-b border-border">
               <h2 className="text-lg font-semibold text-text-primary">Send Notification</h2>
               <button
                 onClick={closeModal}
@@ -370,7 +370,7 @@ export const NotificationsPage = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSend} className="p-6 space-y-4">
+            <form onSubmit={handleSend} className="p-4 sm:p-6 space-y-4">
               {sendError && (
                 <div className="p-3 border border-error/30 bg-error/10 text-error rounded-lg text-sm">
                   {sendError}
@@ -493,7 +493,7 @@ export const NotificationsPage = () => {
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-3 pt-2">
+              <div className="flex flex-col-reverse items-stretch justify-end gap-2 pt-2 sm:flex-row sm:items-center sm:gap-3">
                 <button
                   type="button"
                   onClick={closeModal}

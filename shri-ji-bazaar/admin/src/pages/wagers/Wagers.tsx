@@ -103,7 +103,7 @@ export const Wagers = () => {
   const lostOnPage = list.filter((w) => w.resultStatus === 'lost' || w.status === 'lost').length;
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <div className="mb-6"><h1 className="text-2xl font-bold text-text-primary">Wagers</h1><p className="mt-1 text-sm text-text-muted">Review individual plays, stakes, potential payouts, settlement outcomes, and user details.</p></div>
 
       {error && (

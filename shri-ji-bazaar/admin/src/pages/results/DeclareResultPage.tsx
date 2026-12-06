@@ -82,7 +82,7 @@ export const DeclareResultPage = () => {
   };
 
   return (
-    <div className="p-6">
+    <div className="min-w-0 p-4 sm:p-6">
       <h1 className="text-2xl font-bold mb-6">Declare Result</h1>
 
       {error && (
@@ -90,7 +90,7 @@ export const DeclareResultPage = () => {
       )}
 
       {!selectedGameId ? (
-        <div className="bg-card border border-border rounded-xl p-6">
+        <div className="bg-card border border-border rounded-xl p-4 sm:p-6">
           <p className="text-text-secondary text-sm mb-4">Select a game to view its closed rounds and declare a result.</p>
           {loadingGames ? (
             <div className="text-text-muted text-sm">Loading games...</div>
@@ -125,7 +125,7 @@ export const DeclareResultPage = () => {
             </p>
           </div>
 
-          <form onSubmit={handleDeclare} className="bg-card border border-border rounded-xl p-6 space-y-5">
+          <form onSubmit={handleDeclare} className="bg-card border border-border rounded-xl p-4 sm:p-6 space-y-5">
             <Input
               label="Result Value"
               placeholder="Enter 2-digit result (e.g. 12, 45)"
@@ -164,7 +164,8 @@ export const DeclareResultPage = () => {
             </div>
           ) : (
             <div className="bg-card border border-border rounded-xl overflow-hidden">
-              <table className="w-full text-left text-sm">
+              <div className="overflow-x-auto">
+              <table className="w-full min-w-[680px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-border">
                     <th className="py-3 px-4 font-semibold text-text-secondary">Round</th>
@@ -196,6 +197,7 @@ export const DeclareResultPage = () => {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
         </div>

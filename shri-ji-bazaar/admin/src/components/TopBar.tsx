@@ -9,11 +9,11 @@ export const TopBar = ({ title }: { title: string }) => {
   const toggleTheme = useThemeStore((s) => s.toggle);
 
   return (
-    <header className="h-16 bg-background-secondary border-b border-border flex items-center px-6 sticky top-0 z-30">
-      <button onClick={() => setSidebarOpen(!sidebarOpen)} className="p-2 rounded-lg hover:bg-card-secondary text-text-secondary">
+    <header className="sticky top-0 z-30 flex h-14 items-center border-b border-border bg-background-secondary px-3 sm:h-16 sm:px-6">
+      <button aria-label="Toggle navigation menu" aria-expanded={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)} className="rounded-lg p-2 text-text-secondary hover:bg-card-secondary">
         <Menu size={20} />
       </button>
-      <h2 className="ml-4 text-lg font-semibold text-text-primary">{title}</h2>
+      <h2 className="ml-2 truncate text-base font-semibold text-text-primary sm:ml-4 sm:text-lg">{title}</h2>
       <div className="ml-auto">
         <button
           onClick={toggleTheme}

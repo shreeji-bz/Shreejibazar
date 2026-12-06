@@ -36,12 +36,12 @@ export const CreateGamePage = () => {
   };
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-text-primary">Create Game</h1>
       </div>
 
-      <form onSubmit={handleSubmit} className="bg-card border border-border rounded-xl p-6 max-w-2xl space-y-5">
+      <form onSubmit={handleSubmit} className="bg-card border border-border rounded-xl p-4 sm:p-6 max-w-2xl space-y-5">
         {error && <div className="p-3 border border-error/30 bg-error/10 text-error rounded-lg text-sm">{error}</div>}
 
         <div>
