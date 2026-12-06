@@ -7,11 +7,14 @@ import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common';
 
-interface User { id: string; name: string; mobile: string; email: string; status: string; createdAt: string; walletBalance: number; earnedBalance: number; pendingWithdrawal: number; }
+interface User { id: string; name: string; mobile: string; email: string; status: string; createdAt: string; walletBalance: number; earnedBalance: number; pendingWithdrawal: number; referralCode?: string; referredBy?: string; lastLogin?: string | null; updatedAt?: string | null; }
 
 export const Users = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 25;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -28,7 +31,7 @@ export const Users = () => {
     setLoading(true);
     setError(null);
     try {
-      const response: any = await getUsers({ page: 1, limit: 100, search: search.trim() || undefined });
+      const response: any = await getUsers({ page, limit: pageSize, search: search.trim() || undefined, status: statusFilter || undefined });
       if (!response?.success) throw new Error(response?.message || 'Failed to load users');
       setUsers(Array.isArray(response.data) ? response.data : []);
     } catch (e: any) {
@@ -36,7 +39,7 @@ export const Users = () => {
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [search, statusFilter, page]);
 
   useEffect(() => { void loadUsers(); }, [loadUsers]);
 
@@ -53,6 +56,7 @@ export const Users = () => {
     }
   };
 
+  const totalUsers = Number((users as any).meta?.total ?? users.length);
   return (
     <div>
       <h1 className="text-2xl font-bold text-text-primary mb-6">Users</h1>
@@ -105,6 +109,7 @@ export const Users = () => {
       </form>}
       </Modal>
       {error && <div className="mb-4 rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error">{error}</div>}
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">{[['Users on this page', users.length], ['Total matching users', totalUsers], ['Active on this page', users.filter(u => u.status === 'active').length], ['Wallet total on this page', '₹' + users.reduce((sum,u)=>sum+Number(u.walletBalance||0),0).toLocaleString('en-IN')]].map(([label,value])=><div key={String(label)} className="rounded-xl border border-border bg-card p-4"><p className="text-sm text-text-muted">{label}</p><p className="mt-1 text-xl font-semibold text-text-primary">{value}</p></div>)}</div>
       <div className="bg-card border border-border rounded-xl p-5">
         <form onSubmit={(e) => { e.preventDefault(); void loadUsers(); }} className="flex flex-col sm:flex-row gap-3 mb-4">
           <div className="relative flex-1">
@@ -112,19 +117,19 @@ export const Users = () => {
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search users..." className="pl-9" />
           </div>
           <Button type="submit" size="sm" disabled={loading} className="min-h-10 w-full sm:w-auto">{loading ? 'Searching...' : 'Search'}</Button>
+          <select aria-label="Filter users by status" value={statusFilter} onChange={e=>{setStatusFilter(e.target.value);setPage(1);}} className="min-h-10 rounded-lg border border-border bg-card-secondary px-3 text-sm"><option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="suspended">Suspended</option></select>
         </form>
-        <Table tableClassName="min-w-[1050px]" headers={['Name', 'Mobile', 'Email', 'Wallet balance', 'Earned', 'Status', 'Joined', 'Actions']}>
-          {loading && users.length === 0 ? <TableRow><TableCell colSpan={8} className="py-8 text-center text-text-muted">Loading users...</TableCell></TableRow> : null}
-          {!loading && users.length === 0 ? <TableRow><TableCell colSpan={8} className="py-8 text-center text-text-muted">No users found</TableCell></TableRow> : null}
+        <Table tableClassName="min-w-[1050px]" headers={['User', 'Contact', 'Wallet', 'Wager winnings', 'Status', 'Account details', 'Actions']}>
+          {loading && users.length === 0 ? <TableRow><TableCell colSpan={7} className="py-8 text-center text-text-muted">Loading users...</TableCell></TableRow> : null}
+          {!loading && users.length === 0 ? <TableRow><TableCell colSpan={7} className="py-8 text-center text-text-muted">No users found</TableCell></TableRow> : null}
           {users.map((user) => (
             <TableRow key={user.id}>
-              <TableCell className="font-medium text-text-primary whitespace-nowrap">{user.name || 'User'}</TableCell>
-              <TableCell className="whitespace-nowrap">{user.mobile || '—'}</TableCell>
-              <TableCell className="max-w-[220px] truncate">{user.email || '—'}</TableCell>
+              <TableCell className="font-medium text-text-primary whitespace-nowrap">{user.name || 'User'}<span className="block max-w-40 truncate text-xs text-text-muted">ID {user.id}</span></TableCell>
+              <TableCell className="whitespace-nowrap">{user.mobile || '—'}<span className="block max-w-44 truncate text-xs text-text-muted">{user.email || 'No email'}</span></TableCell>
               <TableCell className="whitespace-nowrap tabular-nums">₹{Number(user.walletBalance || 0).toLocaleString('en-IN')}{user.pendingWithdrawal > 0 && <span className="block text-xs text-text-muted">₹{Number(user.pendingWithdrawal).toLocaleString('en-IN')} pending</span>}</TableCell>
               <TableCell className="whitespace-nowrap tabular-nums">₹{Number(user.earnedBalance || 0).toLocaleString('en-IN')}</TableCell>
               <TableCell><span className={`px-2 py-0.5 rounded text-xs ${user.status === 'active' ? 'bg-success/15 text-success' : 'bg-error/15 text-error'}`}>{user.status}</span></TableCell>
-              <TableCell>{new Date(user.createdAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}</TableCell>
+              <TableCell className="text-xs">Joined {user.createdAt ? new Date(user.createdAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}) : '—'}<span className="block mt-1 text-text-muted">Last login {user.lastLogin ? new Date(user.lastLogin).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}) : 'Never recorded'}</span><span className="block text-text-muted">Referral {user.referralCode || '—'} · Referred by {user.referredBy || '—'}</span></TableCell>
               <TableCell className="text-right">
                 <details className="relative inline-block text-left">
                   <summary aria-label={`Actions for ${user.name || user.mobile}`} title="User actions" className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg border border-border text-text-secondary hover:bg-card-secondary hover:text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold [&::-webkit-details-marker]:hidden">
@@ -146,6 +151,7 @@ export const Users = () => {
             </TableRow>
           ))}
         </Table>
+        <div className="mt-4 flex items-center justify-between border-t border-border pt-4 text-sm"><span>Page {page} · {users.length} shown</span><div className="flex gap-2"><Button variant="outline" disabled={page===1||loading} onClick={()=>setPage(page-1)}>Previous</Button><Button variant="outline" disabled={loading||users.length<pageSize} onClick={()=>setPage(page+1)}>Next</Button></div></div>
       </div>
     </div>
   );
