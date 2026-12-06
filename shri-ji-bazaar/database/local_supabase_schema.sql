@@ -523,7 +523,7 @@ INSERT INTO public.settings (key, value, type) VALUES
   ('latest_version', '1.0.0', 'string'),
   ('min_play_points', '10', 'number'),
   ('referral_bonus_points', '100', 'number'),
-  ('signup_bonus_points', '50', 'number'),
+  ('signup_bonus_points', '0', 'number'),
   ('maintenance_mode', 'false', 'boolean'),
   ('force_update', 'false', 'boolean'),
   ('allow_registration', 'true', 'boolean')

@@ -53,8 +53,7 @@ export class AuthService {
       status: 'active',
     });
 
-    // Initialize wallet with base welcome balance
-    await this.authRepository.initializeWallet(user.id, 100);
+    await this.authRepository.initializeWallet(user.id, 0);
 
     // Apply signup bonus if configured in settings
     await this.applySignupBonus(user.id);
