@@ -41,6 +41,9 @@ export const Games = () => {
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [page, setPage] = useState(1);
+  const [totalGames, setTotalGames] = useState(0);
+  const pageSize = 25;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -54,11 +57,13 @@ export const Games = () => {
     setLoading(true);
     setError(null);
     try {
-      const params: Record<string, string> = { page: '1', limit: '100' };
+      const params: Record<string, string> = { page: String(page), limit: String(pageSize), search: search.trim() };
+      if (search.trim()) params.search = search.trim(); else delete params.search;
       if (statusFilter !== 'all') params.status = statusFilter;
       const result = (await fetchGames(params)) as any;
       if (result?.success) {
         dispatch(setGames(result.data ?? []));
+        setTotalGames(Number(result.meta?.total ?? result.data?.length ?? 0));
       } else {
         throw new Error(result?.message || 'Failed to load games');
       }
@@ -67,7 +72,7 @@ export const Games = () => {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, dispatch]);
+  }, [statusFilter, dispatch, page, search]);
 
   useEffect(() => { loadGames(); }, [loadGames]);
 
@@ -77,11 +82,7 @@ export const Games = () => {
     return () => window.clearTimeout(timeout);
   }, [toast]);
 
-  const filteredGames = games.filter((g) => {
-    if (!search.trim()) return true;
-    const q = search.toLowerCase();
-    return g.name.toLowerCase().includes(q) || g.slug.toLowerCase().includes(q);
-  });
+  const filteredGames = games;
 
   const openModal = (game?: Game) => {
     setError(null);
@@ -194,7 +195,7 @@ export const Games = () => {
   return (
     <div>
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-bold text-text-primary">Games</h1>
+        <div><h1 className="text-2xl font-bold text-text-primary">Games</h1><p className="mt-1 text-sm text-text-muted">{totalGames} games · {games.filter(g=>g.status==='active').length} active on this page · {games.filter(g=>g.isPopular).length} popular</p></div>
         <Button onClick={() => openModal()} className="min-h-10 w-full sm:w-auto">
           <Plus size={16} className="mr-1.5" />
           Add Game
@@ -213,11 +214,11 @@ export const Games = () => {
           <Input
             placeholder="Search games..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="pl-9"
           />
         </div>
-        <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="w-full sm:w-44">
+        <Select value={statusFilter} onChange={(e) => {setStatusFilter(e.target.value);setPage(1);}} className="w-full sm:w-44">
           {STATUS_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>{opt.label}</option>
           ))}
@@ -229,10 +230,10 @@ export const Games = () => {
         <table className="w-full min-w-[860px] text-sm">
           <thead className="bg-card-secondary">
             <tr>
-              <th className="px-4 py-3 text-left font-medium text-text-muted">Name</th>
+              <th className="px-4 py-3 text-left font-medium text-text-muted">Game</th>
               <th className="px-4 py-3 text-left font-medium text-text-muted">Slug</th>
               <th className="px-4 py-3 text-left font-medium text-text-muted">Opening</th>
-              <th className="px-4 py-3 text-left font-medium text-text-muted">Closing</th>
+              <th className="px-4 py-3 text-left font-medium text-text-muted">Closes · Result</th>
               <th className="px-4 py-3 text-left font-medium text-text-muted">Popular</th>
               <th className="px-4 py-3 text-left font-medium text-text-muted">Status</th>
               <th className="px-4 py-3 text-right font-medium text-text-muted">Actions</th>
@@ -250,10 +251,10 @@ export const Games = () => {
                   onClick={() => handleRowClick(game)}
                   className={`hover:bg-card-secondary/50 cursor-pointer ${current?.id === game.id ? 'bg-gold/5' : ''}`}
                 >
-                  <td className="px-4 py-3 font-medium text-text-primary">{game.name}</td>
+                  <td className="px-4 py-3 font-medium text-text-primary">{game.image && <img src={game.image} alt="" className="mr-2 inline-block h-8 w-8 rounded object-cover align-middle"/>}{game.name}<span className="block max-w-56 truncate text-xs font-normal text-text-muted">{game.description || game.slug}</span></td>
                   <td className="px-4 py-3 font-mono text-xs text-text-muted">{game.slug}</td>
                   <td className="px-4 py-3 tabular-nums">{game.openingTime || '—'}</td>
-                  <td className="px-4 py-3 tabular-nums">{game.closingTime || '—'}</td>
+                  <td className="px-4 py-3 tabular-nums">{game.closingTime || '—'}<span className="block text-xs text-text-muted">Result {game.resultTime || '—'}</span></td>
                   <td className="px-4 py-3">{game.isPopular ? 'Yes' : 'No'}</td>
                   <td className="px-4 py-3">
                     <span className={`px-2 py-0.5 rounded text-xs ${
@@ -284,6 +285,7 @@ export const Games = () => {
           </tbody>
         </table>
         </div>
+        <div className="flex items-center justify-between border-t border-border p-4 text-sm"><span>Showing {filteredGames.length} of {totalGames} games · Page {page}</span><div className="flex gap-2"><Button variant="outline" disabled={page<=1||loading} onClick={()=>setPage(v=>v-1)}>Previous</Button><Button variant="outline" disabled={loading||filteredGames.length<pageSize||page*pageSize>=totalGames} onClick={()=>setPage(v=>v+1)}>Next</Button></div></div>
       </div>
 
       <Modal isOpen={isModalOpen} onClose={() => !uploading && !saving && setIsModalOpen(false)} title={editingGame ? 'Edit Game' : 'Add Game'}>
