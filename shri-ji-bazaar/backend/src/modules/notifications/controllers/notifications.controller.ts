@@ -178,7 +178,7 @@ export class NotificationsController {
       title: title.trim(), message: message.trim(), type: type || 'info', image: image || null,
       frequency, weekday: frequency === 'weekly' ? weekday : null, send_time: sendTime,
       start_date: start, end_date: endDate || null, target: target || 'all', user_ids: users,
-      created_by: req.admin?.id, next_run_at: new Date().toISOString(),
+      created_by: req.admin?.id, next_run_at: new Date(start + 'T' + sendTime + ':00+05:30').toISOString(),
     }).select().single();
     if (error) return res.status(400).json({ success: false, message: error.message });
     res.status(201).json({ success: true, data });
