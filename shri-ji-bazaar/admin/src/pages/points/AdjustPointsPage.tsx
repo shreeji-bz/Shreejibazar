@@ -61,7 +61,7 @@ export const AdjustPointsPage = ({ user, onClose }: AdjustPointsPageProps) => {
 
       <fieldset>
         <legend className="block text-sm font-medium text-text-secondary mb-2">Adjustment type</legend>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {(['credit', 'debit'] as const).map((value) => (
             <label key={value} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-3 text-sm capitalize ${direction === value ? 'border-gold bg-gold/10 text-text-primary' : 'border-border text-text-secondary'}`}>
               <input type="radio" name="direction" value={value} checked={direction === value} onChange={() => setDirection(value)} />

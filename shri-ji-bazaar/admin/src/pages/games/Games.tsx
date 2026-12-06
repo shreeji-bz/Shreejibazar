@@ -317,7 +317,7 @@ export const Games = () => {
             {/^https?:\/\//i.test(formData.image) && <img src={formData.image} alt="Game icon preview"
               width={48} height={48} className="mt-2 h-12 w-12 rounded-lg object-contain" />}
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:col-span-2">
+          <div className="grid grid-cols-1 gap-3 sm:col-span-2 sm:grid-cols-2">
             <div>
               <label className="block text-sm text-text-secondary mb-1">Opening Time</label>
               <Input required type="time" value={formData.openingTime} onChange={(e) => setFormData({...formData, openingTime: e.target.value})} />

@@ -229,8 +229,8 @@ export const Staff = () => {
 
       {/* Create Modal */}
       {isCreateOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-2xl sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4">
+          <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6">
             <div className="mb-5 flex items-center justify-between">
               <div><h3 className="text-lg font-bold text-text-primary">Add staff member</h3><p className="mt-1 text-xs text-text-muted">Create an account and assign its admin role.</p></div>
               <button type="button" aria-label="Close" disabled={saving} onClick={() => setIsCreateOpen(false)} className="rounded-lg px-2 py-1 text-xl text-text-muted hover:bg-card-secondary hover:text-text-primary disabled:opacity-50">×</button>
@@ -268,8 +268,8 @@ export const Staff = () => {
 
       {/* Edit Modal */}
       {isEditOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-5 shadow-2xl sm:p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4">
+          <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-card p-4 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-6">
             <div className="mb-5 flex items-center justify-between">
               <div><h3 className="text-lg font-bold text-text-primary">Edit staff member</h3><p className="mt-1 text-xs text-text-muted">Leave the password blank to keep it unchanged.</p></div>
               <button type="button" aria-label="Close" disabled={saving} onClick={() => setIsEditOpen(false)} className="rounded-lg px-2 py-1 text-xl text-text-muted hover:bg-card-secondary hover:text-text-primary disabled:opacity-50">×</button>

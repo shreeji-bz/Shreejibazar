@@ -443,7 +443,7 @@ export const NotificationsPage = () => {
                 {formImage && <img src={formImage} alt="Notification preview" className="mt-3 max-h-48 max-w-full rounded-lg border border-border object-contain" />}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-sm font-medium text-text-primary mb-1">
                     Type <span className="text-error">*</span>
@@ -505,7 +505,7 @@ export const NotificationsPage = () => {
                 <button
                   type="submit"
                   disabled={sending || uploadingImage}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-text-primary bg-gold rounded-lg hover:bg-gold-bright transition-colors disabled:opacity-50"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-text-primary transition-colors hover:bg-gold-bright disabled:opacity-50 sm:w-auto"
                 >
                   {sending ? (
                     <>

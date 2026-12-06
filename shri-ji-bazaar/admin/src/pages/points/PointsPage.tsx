@@ -149,8 +149,8 @@ export const PointsPage = () => {
         </div>
 
         {selectedUser && (
-          <div className="fixed inset-0 bg-black/55 flex items-center justify-center z-50 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) handleCloseAdjust(); }}>
-            <div role="dialog" aria-modal="true" aria-labelledby="adjust-points-title" className="bg-card border border-border rounded-xl w-full max-w-lg max-h-[90dvh] overflow-y-auto shadow-2xl">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) handleCloseAdjust(); }}>
+            <div role="dialog" aria-modal="true" aria-labelledby="adjust-points-title" className="max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-card shadow-2xl sm:max-h-[calc(100dvh-2rem)]">
               <div className="p-4 sm:p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h2 id="adjust-points-title" className="text-lg font-bold text-text-primary">Adjust referral points</h2>
