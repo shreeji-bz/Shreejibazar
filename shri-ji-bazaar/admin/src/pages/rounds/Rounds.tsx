@@ -107,6 +107,13 @@ export const Rounds = () => {
   ];
   while (calendarCells.length % 7 !== 0) calendarCells.push(null);
   const selectedRoundForDate = roundsByDate.get(selectedDate);
+  const roundSummary = [
+    { label: 'Days in month', value: daysCount },
+    { label: 'Open', value: rounds.filter(round => round.status === 'open').length },
+    { label: 'Closed · awaiting result', value: rounds.filter(round => round.status === 'closed').length },
+    { label: 'Result declared', value: rounds.filter(round => round.status === 'result_declared').length },
+    { label: 'Rounds created', value: rounds.length },
+  ];
 
   const openResult = (round: Round, mode: 'save' | 'declare') => {
     setSelectedRound(round);
@@ -207,6 +214,13 @@ export const Rounds = () => {
             {busy ? 'Working…' : selectedRoundForDate ? 'Round already created' : 'Create round'}
           </Button>
         </div>
+      </section>
+
+      <section aria-label="Monthly round summary" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+        {roundSummary.map((item) => <div key={item.label} className="rounded-xl border border-border bg-card p-4">
+          <p className="text-xs font-medium text-text-muted">{item.label}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums text-text-primary">{item.value}</p>
+        </div>)}
       </section>
 
       {selectedGame && <section aria-label={`${selectedGame.name} schedule`} className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3 sm:px-4 sm:py-3">
