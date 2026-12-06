@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Loader2, Plus, Trash2, CheckCheck, X, Bell, ImagePlus } from 'lucide-react';
-import { fetchNotifications, fetchPushStatus, sendNotification, uploadNotificationImage, markAllRead } from '../../services/notification.service';
+import { fetchNotifications, fetchPushStatus, sendNotification, uploadNotificationImage, markAllRead, fetchPushSchedules, createPushSchedule, updatePushSchedule, deletePushSchedule } from '../../services/notification.service';
 import { del } from '../../services/api';
 
 interface Notification {
@@ -22,6 +22,10 @@ interface PushStatus {
 }
 
 export const NotificationsPage = () => {
+  const [schedules, setSchedules] = useState<any[]>([]);
+  const [scheduleForm, setScheduleForm] = useState({title:'', message:'', type:'info', frequency:'daily', weekday:'1', sendTime:'09:00', startDate:'', endDate:'', target:'all', userIds:''});
+  const [scheduleError, setScheduleError] = useState('');
+  const [scheduleBusy, setScheduleBusy] = useState(false);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -56,6 +60,34 @@ export const NotificationsPage = () => {
   };
 
   useEffect(() => { loadNotifications(); }, []);
+  const loadSchedules = async () => {
+    try { const response: any = await fetchPushSchedules(); setSchedules(response.data || []); }
+    catch (e: any) { setScheduleError(e.message || 'Could not load schedules'); }
+  };
+  useEffect(() => { void loadSchedules(); }, []);
+  const saveSchedule = async (event: React.FormEvent) => {
+    event.preventDefault(); setScheduleBusy(true); setScheduleError('');
+    try {
+      await createPushSchedule({...scheduleForm, weekday: scheduleForm.frequency === 'weekly' ? Number(scheduleForm.weekday) : undefined,
+        startDate: scheduleForm.startDate || undefined, endDate: scheduleForm.endDate || undefined,
+        userIds: scheduleForm.target === 'users' ? scheduleForm.userIds.split(',').map(id=>id.trim()).filter(Boolean) : undefined});
+      setScheduleForm({...scheduleForm, title:'', message:''});
+      await loadSchedules();
+    } catch(e:any) { setScheduleError(e.message || 'Could not save schedule'); }
+    finally { setScheduleBusy(false); }
+  };
+  const toggleSchedule = async (item:any) => {
+    setScheduleBusy(true);
+    try { await updatePushSchedule(item.id,{status:item.status==='active'?'paused':'active'}); await loadSchedules(); }
+    catch(e:any) { setScheduleError(e.message || 'Could not update schedule'); }
+    finally { setScheduleBusy(false); }
+  };
+  const removeSchedule = async (id:string) => {
+    setScheduleBusy(true);
+    try { await deletePushSchedule(id); await loadSchedules(); }
+    catch(e:any) { setScheduleError(e.message || 'Could not delete schedule'); }
+    finally { setScheduleBusy(false); }
+  };
 
   const loadPushStatus = async () => {
     try {
@@ -178,6 +210,28 @@ export const NotificationsPage = () => {
               : 'Admin sends are currently saved to the app inbox only. Add FIREBASE_SERVICE_ACCOUNT_JSON or FIREBASE_SERVICE_ACCOUNT_BASE64 to the backend environment to enable Android push.'}
           </div>
         </div>
+        <section className="mb-6 rounded-xl border border-border bg-card p-5">
+          <h2 className="mb-1 text-lg font-semibold">Recurring push notifications</h2>
+          <p className="mb-4 text-sm text-text-muted">Runs on the backend at the selected India time. Schedules repeat until paused or the end date.</p>
+          {scheduleError && <p role="alert" className="mb-3 text-sm text-error">{scheduleError}</p>}
+          <form onSubmit={saveSchedule} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <input required aria-label="Schedule title" placeholder="Title" className="rounded border border-border bg-card-secondary p-2" value={scheduleForm.title} onChange={e=>setScheduleForm({...scheduleForm,title:e.target.value})}/>
+            <input required type="time" aria-label="Send time India time" className="rounded border border-border bg-card-secondary p-2" value={scheduleForm.sendTime} onChange={e=>setScheduleForm({...scheduleForm,sendTime:e.target.value})}/>
+            <select aria-label="Frequency" className="rounded border border-border bg-card-secondary p-2" value={scheduleForm.frequency} onChange={e=>setScheduleForm({...scheduleForm,frequency:e.target.value})}><option value="daily">Daily</option><option value="weekly">Weekly</option></select>
+            {scheduleForm.frequency==='weekly' && <select aria-label="Day of week" className="rounded border border-border bg-card-secondary p-2" value={scheduleForm.weekday} onChange={e=>setScheduleForm({...scheduleForm,weekday:e.target.value})}>{['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((day,i)=><option key={day} value={i+1}>{day}</option>)}</select>}
+            <textarea required aria-label="Message" placeholder="Notification message" className="rounded border border-border bg-card-secondary p-2 sm:col-span-2" value={scheduleForm.message} onChange={e=>setScheduleForm({...scheduleForm,message:e.target.value})}/>
+            <select aria-label="Notification type" className="rounded border border-border bg-card-secondary p-2" value={scheduleForm.type} onChange={e=>setScheduleForm({...scheduleForm,type:e.target.value})}><option value="info">Info</option><option value="warning">Warning</option><option value="alert">Alert</option></select>
+            <input type="date" aria-label="Start date India" className="rounded border border-border bg-card-secondary p-2" value={scheduleForm.startDate} onChange={e=>setScheduleForm({...scheduleForm,startDate:e.target.value})}/>
+            <input type="date" aria-label="End date optional" className="rounded border border-border bg-card-secondary p-2" value={scheduleForm.endDate} onChange={e=>setScheduleForm({...scheduleForm,endDate:e.target.value})}/>
+            <select aria-label="Audience" className="rounded border border-border bg-card-secondary p-2" value={scheduleForm.target} onChange={e=>setScheduleForm({...scheduleForm,target:e.target.value})}><option value="all">All users</option><option value="users">Selected user IDs</option></select>
+            {scheduleForm.target==='users' && <input required aria-label="User IDs comma separated" placeholder="User IDs, comma separated" className="rounded border border-border bg-card-secondary p-2" value={scheduleForm.userIds} onChange={e=>setScheduleForm({...scheduleForm,userIds:e.target.value})}/>}
+            <button disabled={scheduleBusy} className="rounded bg-gold px-4 py-2 font-medium disabled:opacity-50">{scheduleBusy?'Saving…':'Save recurring notification'}</button>
+          </form>
+          <div className="mt-5 divide-y divide-border">{schedules.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+            <div><strong>{item.title}</strong><span className="ml-2 capitalize">{item.frequency} · {item.status} · {item.send_time?.slice(0,5)} IST</span><div className="text-text-muted">Next: {new Date(item.next_run_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}{item.last_error ? ' · Last send failed: '+item.last_error : ''}</div></div>
+            <div className="flex gap-2"><button disabled={scheduleBusy} onClick={()=>void toggleSchedule(item)} className="rounded border border-border px-3 py-1">{item.status==='active'?'Pause':'Resume'}</button><button disabled={scheduleBusy} onClick={()=>void removeSchedule(item.id)} className="rounded border border-border px-3 py-1 text-error">Delete</button></div>
+          </div>)}</div>
+        </section>
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-text-primary">Notifications Management</h1>
           <div className="flex items-center gap-3">

@@ -14,6 +14,10 @@ export class NotificationsController {
   initializeRoutes() {
     if (this.isAdmin) {
       this.router.get('/', this.listAllNotifications.bind(this));
+      this.router.get('/schedules', this.listSchedules.bind(this));
+      this.router.post('/schedules', this.createSchedule.bind(this));
+      this.router.patch('/schedules/:id', this.updateSchedule.bind(this));
+      this.router.delete('/schedules/:id', this.deleteSchedule.bind(this));
       this.router.get('/push-status', this.getPushStatus.bind(this));
       this.router.post('/upload-image', bannerImageUpload.single('image'), this.uploadImage.bind(this));
       this.router.post('/send', this.sendNotification.bind(this));
@@ -150,6 +154,51 @@ export class NotificationsController {
     } catch (error: any) {
       res.status(500).json({ success: false, message: error.message });
     }
+  }
+
+  async listSchedules(_req: Request, res: Response) {
+    const { data, error } = await supabase.from('scheduled_push_notifications').select('*').order('created_at', { ascending: false });
+    if (error) return res.status(500).json({ success: false, message: error.message });
+    res.json({ success: true, data: data || [] });
+  }
+
+  async createSchedule(req: Request, res: Response) {
+    const { title, message, type, image, frequency, weekday, sendTime, startDate, endDate, target, userIds } = req.body;
+    if (!title?.trim() || !message?.trim() || !/^([01]\d|2[0-3]):[0-5]\d$/.test(sendTime || '')) {
+      return res.status(400).json({ success: false, message: 'Enter a title, message, and valid send time.' });
+    }
+    if (!['daily', 'weekly'].includes(frequency) || (frequency === 'weekly' && (!Number.isInteger(weekday) || weekday < 1 || weekday > 7))) {
+      return res.status(400).json({ success: false, message: 'Choose a valid daily or weekly schedule.' });
+    }
+    const users = target === 'users' ? [...new Set(Array.isArray(userIds) ? userIds : [])] : null;
+    if (target === 'users' && !users?.length) return res.status(400).json({ success: false, message: 'Select user IDs.' });
+    const start = startDate || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    if (endDate && endDate < start) return res.status(400).json({ success: false, message: 'End date must be after start date.' });
+    const { data, error } = await supabase.from('scheduled_push_notifications').insert({
+      title: title.trim(), message: message.trim(), type: type || 'info', image: image || null,
+      frequency, weekday: frequency === 'weekly' ? weekday : null, send_time: sendTime,
+      start_date: start, end_date: endDate || null, target: target || 'all', user_ids: users,
+      created_by: req.admin?.id, next_run_at: new Date().toISOString(),
+    }).select().single();
+    if (error) return res.status(400).json({ success: false, message: error.message });
+    res.status(201).json({ success: true, data });
+  }
+
+  async updateSchedule(req: Request, res: Response) {
+    const update = Object.fromEntries(Object.entries(req.body).filter(([key]) => ['status', 'end_date'].includes(key)));
+    if (update.status && !['active', 'paused'].includes(String(update.status))) {
+      return res.status(400).json({ success: false, message: 'Invalid schedule status.' });
+    }
+    const { data, error } = await supabase.from('scheduled_push_notifications')
+      .update({ ...update, updated_at: new Date().toISOString() }).eq('id', req.params.id).select().single();
+    if (error) return res.status(400).json({ success: false, message: error.message });
+    res.json({ success: true, data });
+  }
+
+  async deleteSchedule(req: Request, res: Response) {
+    const { error } = await supabase.from('scheduled_push_notifications').delete().eq('id', req.params.id);
+    if (error) return res.status(400).json({ success: false, message: error.message });
+    res.json({ success: true });
   }
 
   async sendNotification(req: Request, res: Response) {
