@@ -2,16 +2,7 @@ import { Request, Response } from 'express';
 import { supabase } from '../../../config/database.config';
 
 export class SettingsController {
-  constructor(private settingsService: any, private router: any) {
-    this.initializeRoutes();
-  }
-
-  initializeRoutes() {
-    this.router.get('/', this.getAll.bind(this));
-    this.router.get('/:key', this.getByKey.bind(this));
-    this.router.put('/:key', this.updateSetting.bind(this));
-    this.router.put('/', this.updateMultiple.bind(this));
-  }
+  constructor(private settingsService: any) {}
 
   async getAll(req: Request, res: Response) {
     try {

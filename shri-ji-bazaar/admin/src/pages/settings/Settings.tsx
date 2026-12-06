@@ -29,6 +29,22 @@ export const Settings = () => {
   const handleUpdate = async (key: string) => { await updateSetting(key, editValue); setEditingKey(null); load(); };
 
   const bonusPoints = settings.find((s) => s.key === 'signup_bonus_points')?.value || '0';
+  const [bonusDraft, setBonusDraft] = useState<string | null>(null);
+  const [bonusSaving, setBonusSaving] = useState(false);
+  async function saveBonus() {
+    if (bonusDraft === null || !/^\d+$/.test(bonusDraft) || bonusSaving) return;
+    setBonusSaving(true);
+    setSettingError('');
+    try {
+      await updateSetting('signup_bonus_points', bonusDraft);
+      await load();
+      setBonusDraft(null);
+    } catch (error) {
+      setSettingError(String(error));
+    } finally {
+      setBonusSaving(false);
+    }
+  }
   const [minimumDraft, setMinimumDraft] = useState<string | null>(null);
   const [settingError, setSettingError] = useState('');
   const haruf = settings.find(s => s.key === 'andar_position')?.value || 'first';
@@ -58,11 +74,15 @@ export const Settings = () => {
               type="number"
               min="0"
               className="w-28"
-              value={bonusPoints}
-              onChange={(e) => updateSetting('signup_bonus_points', e.target.value)}
-              onBlur={() => load()}
+              aria-label="Signup bonus points"
+              disabled={bonusSaving}
+              value={bonusDraft ?? bonusPoints}
+              onChange={(e) => setBonusDraft(e.target.value)}
             />
             <span className="text-text-muted text-sm">pts</span>
+            <Button aria-label="Save signup bonus" disabled={bonusSaving || !/^\d+$/.test(bonusDraft ?? '')} onClick={saveBonus}>
+              {bonusSaving ? 'Saving…' : 'Save'}
+            </Button>
           </div>
         </div>
       </div>
