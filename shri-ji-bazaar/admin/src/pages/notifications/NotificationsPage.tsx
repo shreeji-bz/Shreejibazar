@@ -334,7 +334,7 @@ export const NotificationsPage = () => {
                         <button
                           onClick={() => handleDelete(n.id)}
                           disabled={processing === n.id}
-                          className="p-1.5 text-text-muted hover:text-error rounded-md hover:bg-error/10 transition-colors disabled:opacity-50"
+                          className="inline-flex items-center justify-center rounded-md p-1.5 text-text-muted transition-colors hover:bg-error/10 hover:text-error disabled:opacity-50"
                           title="Delete"
                         >
                           {processing === n.id ? (
@@ -363,7 +363,7 @@ export const NotificationsPage = () => {
               <button
                 onClick={closeModal}
                 disabled={sending}
-                className="p-1 text-text-muted hover:text-text-primary rounded-md hover:bg-card-secondary transition-colors disabled:opacity-50"
+                className="inline-flex items-center justify-center rounded-md p-1 text-text-muted transition-colors hover:bg-card-secondary hover:text-text-primary disabled:opacity-50"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />

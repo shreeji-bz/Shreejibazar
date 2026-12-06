@@ -29,7 +29,7 @@ export const LoginPage = () => {
         <input type="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" className="w-full px-4 py-2.5 bg-card-secondary border border-border rounded-lg text-text-primary text-sm" required />
         <div className="relative">
           <input type={showPassword ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} placeholder="Password" className="w-full px-4 py-2.5 pr-10 bg-card-secondary border border-border rounded-lg text-text-primary text-sm" required />
-          <button type="button" onClick={() => setShowPassword(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-secondary" tabIndex={-1}>
+          <button type="button" onClick={() => setShowPassword(v => !v)} className="absolute right-3 top-1/2 inline-flex -translate-y-1/2 items-center justify-center text-text-muted hover:text-text-secondary" tabIndex={-1}>
             {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
         </div>

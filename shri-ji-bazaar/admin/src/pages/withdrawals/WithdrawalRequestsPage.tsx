@@ -179,7 +179,7 @@ export const WithdrawalRequestsPage = () => {
         <div className="mb-4 flex items-center gap-2 p-3 rounded-lg bg-warning/15 border border-warning text-warning text-sm">
           <AlertCircle size={16} />
           <span className="flex-1">{newAlert}</span>
-          <button onClick={() => setNewAlert(null)} className="hover:opacity-70"><X size={14} /></button>
+          <button type="button" aria-label="Dismiss alert" onClick={() => setNewAlert(null)} className="inline-flex shrink-0 items-center justify-center rounded p-1 hover:bg-warning/10 hover:opacity-70"><X size={14} /></button>
         </div>
       )}
 

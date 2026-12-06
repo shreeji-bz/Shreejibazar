@@ -148,7 +148,7 @@ const WagersPage = () => {
                               <button
                                 onClick={() => handleVoid(wager.id)}
                                 disabled={voidingId === wager.id}
-                                className="text-error hover:text-error/80 p-1 rounded hover:bg-error/10 disabled:opacity-50"
+                                className="inline-flex items-center justify-center rounded p-1 text-error hover:bg-error/10 hover:text-error/80 disabled:opacity-50"
                                 title="Void Wager"
                               >
                                 <Trash2 size={18} />

@@ -156,7 +156,7 @@ export const PointsPage = () => {
                   <h2 id="adjust-points-title" className="text-lg font-bold text-text-primary">Adjust referral points</h2>
                   <button
                     onClick={handleCloseAdjust}
-                    className="text-text-muted hover:text-text-primary transition-colors"
+                    className="inline-flex items-center justify-center rounded p-1 text-text-muted transition-colors hover:bg-card-secondary hover:text-text-primary"
                     aria-label="Close"
                   >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

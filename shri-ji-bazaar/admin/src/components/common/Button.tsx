@@ -10,7 +10,9 @@ export const Button = ({ variant = 'primary', size = '', children, className = '
   const sizes: Record<string, string> = {
     sm: 'px-3 py-1.5 text-xs',
   };
-  const base = 'rounded-lg font-medium text-sm transition-colors';
+  // Keep icons and their labels aligned on the same line, including when a
+  // button stretches to full width on narrow screens.
+  const base = 'inline-flex items-center justify-center rounded-lg font-medium text-sm transition-colors';
   const variants: Record<string, string> = {
     primary: 'bg-gold text-text-primary hover:bg-gold-bright',
     secondary: 'bg-card-secondary text-text-primary hover:bg-card-tertiary',
