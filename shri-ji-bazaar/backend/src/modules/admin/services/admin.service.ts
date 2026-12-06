@@ -76,13 +76,13 @@ export class AdminService {
         this.readAllRows('payments', 'id,user_id,amount,status,method,reference_id,created_at', (query: any) => query.eq('type', 'deposit').gte('created_at', start).lt('created_at', end)),
         supabase.from('payments').select('amount', { count: 'exact' }).eq('type', 'withdrawal').in('status', ['approved', 'completed']).gte('approved_at', todayStart).lt('approved_at', todayEnd),
       ]);
-      if (usersTotal.error || usersInRange.error || usersRangeCount.error || acceptedWithdrawals.error) {
-        throw usersTotal.error || usersInRange.error || usersRangeCount.error || acceptedWithdrawals.error;
+      if (usersTotal.error || usersRangeCount.error || acceptedWithdrawals.error) {
+        throw usersTotal.error || usersRangeCount.error || acceptedWithdrawals.error;
       }
 
       const successfulDeposits = depositRows.filter((row: any) => ['approved', 'completed'].includes(row.status));
       const depositUserIds = Array.from(new Set(successfulDeposits.map((row: any) => row.user_id)));
-      const registeredUsers = usersInRange.data || [];
+      const registeredUsers = usersInRange;
       const registeredIds = registeredUsers.map((user: any) => user.id);
       const registeredDepositors = registeredUsers.filter((user: any) => depositUserIds.includes(user.id));
       const userIds = Array.from(new Set([...depositRows.map((row: any) => row.user_id), ...registeredIds]));

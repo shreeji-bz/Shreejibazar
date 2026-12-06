@@ -36,7 +36,15 @@ export class AdminRepository {
     if (options.adminId) query = query.eq('admin_id', options.adminId);
     if (options.entity) query = query.eq('entity', options.entity);
     if (options.action) query = query.eq('action', options.action);
-    const { data } = await query.order('created_at', { ascending: false }).limit(options.limit || 50);
-    return data || [];
+    const limit = Math.min(100, Math.max(1, Number(options.limit) || 50));
+    const offset = Math.max(0, Number(options.offset) || 0);
+    if (options.from) query = query.gte('created_at', new Date(options.from).toISOString());
+    if (options.to) query = query.lte('created_at', new Date(options.to).toISOString());
+    const { data, error } = await query.order('created_at', { ascending: false }).order('id').range(offset, offset + limit - 1);
+    if (error) throw new Error(error.message);
+    return (data || []).map(row => ({
+      ...row, adminName: row.admins?.name || row.metadata?.actorName || 'System / unavailable',
+      adminEmail: row.admins?.email, createdAt: row.created_at,
+    }));
   }
 }

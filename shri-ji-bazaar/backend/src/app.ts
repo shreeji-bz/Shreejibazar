@@ -1,3 +1,4 @@
+import { auditAdminRequest } from './common/middleware/audit.middleware';
 import express, { type Express, type Request, type Response, Router } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -181,6 +182,7 @@ const referralsModule = new ReferralsModule();
 roundsModule.service.setSettleRound((roundId, result) =>
   sharedWagersModule.service.settleRound(roundId, result)
 );
+apiRouter.use('/admin', auditAdminRequest);
 apiRouter.use('/admin/auth', adminModule.publicRouter);
 apiRouter.use('/admin/wagers', authenticateAdmin, sharedWagersModule.adminRouter);
 apiRouter.use('/admin/payments', authenticateAdmin, paymentsModule.adminRouter);
