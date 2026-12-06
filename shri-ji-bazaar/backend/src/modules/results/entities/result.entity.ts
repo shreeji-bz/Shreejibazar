@@ -5,6 +5,9 @@ export interface ResultEntity {
   gameName?: string;
   roundNumber?: string | number;
   result: string;
+  status?: string;
+  startTime?: string;
+  endTime?: string;
   resultTime?: string;
   declaredAt: string;
   createdAt: string;
