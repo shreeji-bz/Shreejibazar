@@ -288,8 +288,8 @@ export const Games = () => {
         <div className="flex items-center justify-between border-t border-border p-4 text-sm"><span>Showing {filteredGames.length} of {totalGames} games · Page {page}</span><div className="flex gap-2"><Button variant="outline" disabled={page<=1||loading} onClick={()=>setPage(v=>v-1)}>Previous</Button><Button variant="outline" disabled={loading||filteredGames.length<pageSize||page*pageSize>=totalGames} onClick={()=>setPage(v=>v+1)}>Next</Button></div></div>
       </div>
 
-      <Modal isOpen={isModalOpen} onClose={() => !uploading && !saving && setIsModalOpen(false)} title={editingGame ? 'Edit Game' : 'Add Game'}>
-        <div className="space-y-4">
+      <Modal isOpen={isModalOpen} onClose={() => !uploading && !saving && setIsModalOpen(false)} title={editingGame ? 'Edit Game' : 'Add Game'} panelClassName="max-w-3xl">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="block text-sm text-text-secondary mb-1">Name</label>
             <Input required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} />
@@ -302,10 +302,10 @@ export const Games = () => {
             <label className="block text-sm text-text-secondary mb-1">Description</label>
             <Input value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} />
           </div>
-          <div>
+          <div className="sm:row-span-2">
             <label htmlFor="game-icon-file" className="block text-sm text-text-secondary mb-1">Game icon</label>
             <input id="game-icon-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"
-              disabled={saving || uploading} onChange={e => {
+              disabled={saving || uploading} className="block w-full rounded-lg border border-border bg-card-secondary p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-gold file:px-3 file:py-2 file:font-medium file:text-text-primary" onChange={e => {
                 const file = e.target.files?.[0];
                 e.target.value = '';
                 void uploadIcon(file);
@@ -317,7 +317,7 @@ export const Games = () => {
             {/^https?:\/\//i.test(formData.image) && <img src={formData.image} alt="Game icon preview"
               width={48} height={48} className="mt-2 h-12 w-12 rounded-lg object-contain" />}
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:col-span-2">
             <div>
               <label className="block text-sm text-text-secondary mb-1">Opening Time</label>
               <Input required type="time" value={formData.openingTime} onChange={(e) => setFormData({...formData, openingTime: e.target.value})} />
@@ -331,7 +331,7 @@ export const Games = () => {
             <label className="block text-sm text-text-secondary mb-1">Result Time</label>
             <Input type="time" value={formData.resultTime} onChange={(e) => setFormData({...formData, resultTime: e.target.value})} />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 rounded-lg border border-border bg-card-secondary px-3 py-2">
             <input
               id="isPopular"
               type="checkbox"
@@ -349,8 +349,8 @@ export const Games = () => {
               <option value="maintenance">Maintenance</option>
             </Select>
           </div>
-          {error && <p role="alert" className="text-sm text-error">{error}</p>}
-          <Button onClick={handleSubmit} disabled={saving || uploading} className="min-h-10 w-full">{saving ? 'Saving…' : editingGame ? 'Update game' : 'Create game'}</Button>
+          {error && <p role="alert" className="rounded-lg border border-error/30 bg-error/10 p-3 text-sm text-error sm:col-span-2">{error}</p>}
+          <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:col-span-2 sm:flex-row sm:justify-end"><Button variant="outline" disabled={saving || uploading} onClick={() => setIsModalOpen(false)}>Cancel</Button><Button onClick={handleSubmit} disabled={saving || uploading} className="min-h-10 w-full sm:w-auto">{saving ? 'Saving…' : editingGame ? 'Update game' : 'Create game'}</Button></div>
         </div>
       </Modal>
 
