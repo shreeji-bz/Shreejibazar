@@ -142,7 +142,7 @@ export const Results = () => {
         <div className="mb-4 px-4 py-3 bg-error/15 text-error rounded-lg text-sm">{error}</div>
       )}
 
-      <div className="flex items-center justify-between mb-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <select
           value={selectedGameId}
           onChange={(e) => setSelectedGameId(e.target.value)}

@@ -38,7 +38,7 @@ export const GameDetailPage = () => {
       <h1 className="text-2xl font-bold mb-6">Game Detail</h1>
 
       <div className="bg-card border border-border rounded-xl p-4 sm:p-6 space-y-4">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <p className="text-sm text-text-muted mb-1">Name</p>
             <p className="font-medium">{current.name}</p>

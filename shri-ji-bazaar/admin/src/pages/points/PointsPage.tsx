@@ -61,7 +61,7 @@ export const PointsPage = () => {
   return (
     <div className="min-h-screen bg-background">
       <div className="p-4 sm:p-6">
-        <div className="flex items-center justify-between mb-6">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold text-text-primary">Points Management</h1>
           <button
             onClick={loadPoints}
@@ -140,7 +140,7 @@ export const PointsPage = () => {
           )}
 
           {!loading && (
-            <div className="flex items-center justify-between mt-4 pt-4 border-t border-border text-sm text-text-muted">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm text-text-muted">
               <span>
                 Showing {filteredPoints.length} of {data.length} users
               </span>

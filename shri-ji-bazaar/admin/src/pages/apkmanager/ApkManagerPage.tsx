@@ -66,7 +66,7 @@ export const ApkManagerPage = () => {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Package size={22} className="text-gold-bright" />
           <h1 className="text-2xl font-bold text-text-primary">Apk Manager</h1>
@@ -88,7 +88,7 @@ export const ApkManagerPage = () => {
 
       {error && <div className="mb-4 p-3 rounded-lg bg-error/10 border border-error text-error text-sm">{error}</div>}
       {savedAt && (
-        <div className="mb-4 p-3 rounded-lg bg-success/10 border border-success/30 text-success text-sm flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-success/30 bg-success/10 p-3 text-sm text-success">
           <span className="flex items-center gap-2"><Check size={14} /> Saved &amp; live — the next app launch will pick these up.</span>
           <span className="text-xs opacity-80">Updated {savedAt}</span>
         </div>
@@ -124,7 +124,7 @@ export const ApkManagerPage = () => {
           ))}
 
           {/* Force Update toggle */}
-          <div className="p-4 flex items-center justify-between gap-4">
+          <div className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
             <div>
               <p className="text-text-primary font-medium">Force Update</p>
               <p className="text-text-muted text-xs">When on, users cannot dismiss the update dialog and must install the new APK.</p>

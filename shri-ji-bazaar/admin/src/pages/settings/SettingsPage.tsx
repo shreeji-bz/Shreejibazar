@@ -207,7 +207,7 @@ export default function SettingsPage() {
   return (
     <div className="min-h-screen bg-background p-4 sm:p-6">
       <div className="mx-auto max-w-5xl">
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h1 className="text-2xl font-bold text-text-primary">Settings Management</h1>
             <p className="mt-1 text-sm text-text-muted">Manage application configuration and feature toggles.</p>
@@ -215,7 +215,7 @@ export default function SettingsPage() {
           <button
             onClick={handleSave}
             disabled={!hasChanges || saving}
-            className="rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-text-primary shadow-sm hover:bg-gold-bright disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-lg bg-gold px-5 py-2.5 text-sm font-semibold text-text-primary shadow-sm hover:bg-gold-bright disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             {saving ? 'Saving...' : 'Save Changes'}
           </button>

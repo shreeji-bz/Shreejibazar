@@ -153,7 +153,7 @@ export const AddFundReportPage = () => {
             ))}
           </Table>
 
-          <div className="flex items-center justify-between mt-4 text-sm text-text-muted">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-text-muted">
             <span>Showing {payments.length} of {data?.total ?? 0} deposits</span>
             <span>Page {data?.page ?? 1} of {data?.totalPages ?? 1}</span>
           </div>

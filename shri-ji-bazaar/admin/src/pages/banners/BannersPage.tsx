@@ -78,7 +78,7 @@ const BannersPage = () => {
     <div className="min-h-screen bg-background">
       <div className="p-4 sm:p-6">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold text-text-primary">Banners Management</h1>
           <button
             onClick={() => navigate('/banners/create')}

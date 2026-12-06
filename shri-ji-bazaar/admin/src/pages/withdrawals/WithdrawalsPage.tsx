@@ -132,8 +132,8 @@ export const WithdrawalsPage = ({ methodFilter }: WithdrawalsPageProps) => {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-text-primary">Withdrawals ({methodFilter})</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Withdrawals ({methodFilter})</h1>
         <Button variant="secondary" onClick={load} disabled={loading}>
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
         </Button>
@@ -144,7 +144,7 @@ export const WithdrawalsPage = ({ methodFilter }: WithdrawalsPageProps) => {
       )}
 
       <div className="bg-card border border-border rounded-xl p-5">
-        <div className="flex items-center gap-2 mb-4 overflow-x-auto">
+        <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-1">
           {STATUS_TABS.map((tab) => (
             <button
               key={tab}
@@ -206,7 +206,7 @@ export const WithdrawalsPage = ({ methodFilter }: WithdrawalsPageProps) => {
         </Table>
 
         {payments.length > 0 && data && (
-          <div className="flex items-center justify-between mt-4 pt-4 border-t border-border text-sm text-text-muted">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-sm text-text-muted">
             <span>Showing {payments.length} of {data.total} withdrawals</span>
             <span>Page {data.page} of {data.totalPages}</span>
           </div>

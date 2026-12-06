@@ -158,14 +158,14 @@ export const WithdrawalRequestsPage = () => {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold text-text-primary">Withdrawal Requests</h1>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Withdrawal Requests</h1>
           <span className="text-xs text-text-muted flex items-center gap-1">
             <Timer size={12} /> live · 10s
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" onClick={handleRunExpiry} disabled={expireBusy}>
             {expireBusy ? <Loader2 size={14} className="animate-spin" /> : <Clock size={14} />} Expire idle
           </Button>
@@ -188,7 +188,7 @@ export const WithdrawalRequestsPage = () => {
       )}
 
       <div className="bg-card border border-border rounded-xl p-5">
-        <div className="flex items-center gap-2 mb-4">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
           {(['all', ...TABS] as Tab[]).map((t) => (
             <button
               key={t}
@@ -289,7 +289,7 @@ export const WithdrawalRequestsPage = () => {
           </p>
           <Input label="Reason (optional)" placeholder="e.g. Unverifiable source of funds"
             value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} />
-          <div className="flex gap-2 justify-end">
+          <div className="flex flex-col-reverse justify-end gap-2 sm:flex-row">
             <Button variant="secondary" onClick={() => setRejecting(null)}>Cancel</Button>
             <Button onClick={handleReject} disabled={actionId !== null} className="!bg-error !text-white hover:!bg-error/80">
               {actionId !== null ? <Loader2 size={14} className="animate-spin" /> : <X size={14} />} Reject
@@ -316,7 +316,7 @@ export const WithdrawalRequestsPage = () => {
           </div>
           <Input label="Admin note (optional)" placeholder="Internal note"
             value={completionNote} onChange={(e) => setCompletionNote(e.target.value)} />
-          <div className="flex gap-2 justify-end">
+          <div className="flex flex-col-reverse justify-end gap-2 sm:flex-row">
             <Button variant="secondary" disabled={actionId !== null} onClick={() => setCompleting(null)}>Cancel</Button>
             <Button disabled={actionId !== null || (!utrNumber.trim() && !proofImage)} onClick={handleComplete}>
               {actionId === completing?.id ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} Confirm paid

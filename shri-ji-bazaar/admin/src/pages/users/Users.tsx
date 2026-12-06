@@ -151,7 +151,7 @@ export const Users = () => {
             </TableRow>
           ))}
         </Table>
-        <div className="mt-4 flex items-center justify-between border-t border-border pt-4 text-sm"><span>Page {page} · {users.length} shown</span><div className="flex gap-2"><Button variant="outline" disabled={page===1||loading} onClick={()=>setPage(page-1)}>Previous</Button><Button variant="outline" disabled={loading||users.length<pageSize} onClick={()=>setPage(page+1)}>Next</Button></div></div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-sm"><span>Page {page} · {users.length} shown</span><div className="flex gap-2"><Button variant="outline" disabled={page===1||loading} onClick={()=>setPage(page-1)}>Previous</Button><Button variant="outline" disabled={loading||users.length<pageSize} onClick={()=>setPage(page+1)}>Next</Button></div></div>
       </div>
     </div>
   );

@@ -37,7 +37,7 @@ export const CreateGamePage = () => {
 
   return (
     <div className="p-4 sm:p-6">
-      <div className="flex items-center justify-between mb-6">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-text-primary">Create Game</h1>
       </div>
 
@@ -64,7 +64,7 @@ export const CreateGamePage = () => {
           <Input value={formData.image} onChange={(e) => setFormData({ ...formData, image: e.target.value })} />
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className="block text-sm text-text-secondary mb-1">Opening Time</label>
             <Input type="time" value={formData.openingTime} onChange={(e) => setFormData({ ...formData, openingTime: e.target.value })} />
@@ -100,7 +100,7 @@ export const CreateGamePage = () => {
           </Select>
         </div>
 
-        <div className="flex gap-3 pt-2">
+        <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:gap-3">
           <Button type="submit" disabled={saving} className="flex-1">{saving ? 'Creating...' : 'Create Game'}</Button>
           <Button type="button" variant="outline" onClick={() => navigate('/games')}>Cancel</Button>
         </div>

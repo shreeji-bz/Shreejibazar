@@ -131,8 +131,8 @@ export const GameRatesPage = () => {
             const error = errors[game.slug] || '';
             return (
               <section key={game.slug} className="rounded-xl border border-border bg-card p-5">
-                <div className="mb-4 flex items-center justify-between"><h2 className="text-lg font-semibold text-text-primary">{game.name}</h2><span className="text-xs text-text-muted">{game.slug}</span></div>
-                <div className="mb-4 grid grid-cols-2 gap-3">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2"><h2 className="min-w-0 break-words text-lg font-semibold text-text-primary">{game.name}</h2><span className="break-all text-xs text-text-muted">{game.slug}</span></div>
+                <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {([['minStake', 'Minimum bet'], ['maxStake', 'Maximum bet']] as const).map(([key, label]) => (
                     <label key={key} className="text-sm text-text-secondary">{label} (₹)
                       <input type="number" min="1" step="1" value={draft[key]} onChange={(event) => updateDraft(game.slug, { [key]: event.target.value })}

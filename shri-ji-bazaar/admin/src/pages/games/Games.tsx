@@ -285,7 +285,7 @@ export const Games = () => {
           </tbody>
         </table>
         </div>
-        <div className="flex items-center justify-between border-t border-border p-4 text-sm"><span>Showing {filteredGames.length} of {totalGames} games · Page {page}</span><div className="flex gap-2"><Button variant="outline" disabled={page<=1||loading} onClick={()=>setPage(v=>v-1)}>Previous</Button><Button variant="outline" disabled={loading||filteredGames.length<pageSize||page*pageSize>=totalGames} onClick={()=>setPage(v=>v+1)}>Next</Button></div></div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4 text-sm"><span>Showing {filteredGames.length} of {totalGames} games · Page {page}</span><div className="flex gap-2"><Button variant="outline" disabled={page<=1||loading} onClick={()=>setPage(v=>v-1)}>Previous</Button><Button variant="outline" disabled={loading||filteredGames.length<pageSize||page*pageSize>=totalGames} onClick={()=>setPage(v=>v+1)}>Next</Button></div></div>
       </div>
 
       <Modal isOpen={isModalOpen} onClose={() => !uploading && !saving && setIsModalOpen(false)} title={editingGame ? 'Edit Game' : 'Add Game'} panelClassName="max-w-3xl">
