@@ -1,6 +1,3 @@
-import crypto from 'crypto';
-import FormData from 'form-data';
-
 export interface ImbCreateOrderResponse {
   orderId: string;
   paymentUrl: string;
@@ -30,15 +27,11 @@ export class ImbPaymentService {
   private readonly baseUrl: string;
   private readonly userToken: string;
   private readonly redirectUrl: string;
-  private readonly webhookUrl: string;
-  private readonly webhookSecret: string;
 
   constructor() {
     this.baseUrl = process.env.IMB_BASE_URL || 'https://api.imbpay.in';
     this.userToken = process.env.IMB_USER_TOKEN || '';
     this.redirectUrl = process.env.IMB_REDIRECT_URL || `${process.env.BASE_URL || 'http://localhost:3000'}/api/v1/payments/imb/callback`;
-    this.webhookUrl = process.env.IMB_WEBHOOK_URL || `${process.env.BASE_URL || 'http://localhost:3000'}/api/v1/payments/imb/webhook`;
-    this.webhookSecret = process.env.IMB_WEBHOOK_SECRET || '';
   }
 
   async createOrder(params: {
@@ -54,15 +47,6 @@ export class ImbPaymentService {
     }
 
     const orderId = this.generateOrderId(params.userId);
-
-    const form = new FormData();
-    form.append('customer_mobile', params.userMobile);
-    form.append('user_token', this.userToken);
-    form.append('amount', params.amount.toFixed(2));
-    form.append('order_id', orderId);
-    form.append('redirect_url', this.redirectUrl);
-    form.append('remark1', params.userEmail || params.userMobile);
-    form.append('remark2', params.userName);
 
     try {
       console.log(`IMB create order: ${this.baseUrl}/v2/create-order, amount=${params.amount.toFixed(2)}, order=${orderId}`);
@@ -87,8 +71,7 @@ export class ImbPaymentService {
       });
 
       const responseText = await response.text();
-      console.log('IMB create order raw response status:', response.status);
-      console.log('IMB create order raw response body:', responseText);
+      console.log('IMB create order response status:', response.status);
 
       let data: any = {};
       try {
@@ -116,43 +99,36 @@ export class ImbPaymentService {
     }
   }
 
-  verifyWebhookSignature(payload: string, signature: string): boolean {
-    if (!this.webhookSecret) return true;
-    const expectedSignature = crypto
-      .createHmac('sha256', this.webhookSecret)
-      .update(payload)
-      .digest('hex');
-    return crypto.timingSafeEqual(
-      Buffer.from(signature),
-      Buffer.from(expectedSignature)
-    );
-  }
-
   parseWebhookPayload(body: any): ImbWebhookPayload {
     // IMB sends form-urlencoded; body may already be parsed by express, or result may be a JSON string
-    const raw = body as Record<string, any>;
+    const raw: Record<string, any> = body && typeof body === 'object' && !Array.isArray(body) ? body : {};
 
     // Parse the 'result' field if it's a JSON string (IMB sends it this way for form-urlencoded webhooks)
     let result: Record<string, any> = {};
     if (raw.result) {
       if (typeof raw.result === 'string') {
         try {
-          result = JSON.parse(raw.result);
+          const parsed = JSON.parse(raw.result);
+          result = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
         } catch {
           result = {};
         }
-      } else if (typeof raw.result === 'object') {
+      } else if (typeof raw.result === 'object' && !Array.isArray(raw.result)) {
         result = raw.result;
       }
     }
 
     // IMB uses uppercase status: SUCCESS / FAILED / PENDING
-    const rawStatus = (raw.status || '').toString().toUpperCase();
-    const txnStatus = (result.txnStatus || '').toString().toUpperCase();
+    const rawStatus = String(raw.status || raw.txnStatus || '').trim().toUpperCase();
+    const txnStatus = String(result.txnStatus || result.status || '').trim().toUpperCase();
     let status: 'success' | 'failed' | 'pending' = 'pending';
-    if (rawStatus === 'SUCCESS' && txnStatus === 'COMPLETED') {
+    if (
+      rawStatus === 'COMPLETED' || rawStatus === 'SUCCESS' ||
+      txnStatus === 'COMPLETED' || txnStatus === 'SUCCESS'
+    ) {
       status = 'success';
-    } else if (rawStatus === 'FAILED' || txnStatus === 'FAILED' || txnStatus === 'FAILED') {
+    } else if (['FAILED', 'FAIL', 'CANCELLED', 'REJECTED'].includes(rawStatus) ||
+      ['FAILED', 'FAIL', 'CANCELLED', 'REJECTED'].includes(txnStatus)) {
       status = 'failed';
     }
 
@@ -161,11 +137,11 @@ export class ImbPaymentService {
     const amount = typeof rawAmount === 'number' ? rawAmount : parseFloat(rawAmount || '0');
 
     return {
-      orderId: raw.order_id || raw.orderId || result.orderId,
-      paymentId: raw.payment_id || result.txnId,
+      orderId: String(raw.order_id || raw.orderId || result.orderId || ''),
+      paymentId: raw.payment_id || raw.paymentId || result.payment_id || result.paymentId || result.txnId,
       status,
       amount: isNaN(amount) ? 0 : amount,
-      transactionId: raw.transaction_id || result.utr || result.txnId,
+      transactionId: raw.transaction_id || raw.transactionId || result.utr || result.transaction_id || result.txnId,
       timestamp: raw.date || raw.timestamp || result.date || new Date().toISOString(),
     };
   }
@@ -184,8 +160,11 @@ export class ImbPaymentService {
     if (!response.ok) throw new Error(`IMB status check failed (${response.status})`);
 
     const raw: any = await response.json();
+    if (raw?.status === 'ERROR' || raw?.success === false) {
+      throw new Error(String(raw?.message || 'IMB could not verify this payment'));
+    }
     const result = raw.result && typeof raw.result === 'object' ? raw.result : {};
-    const statusText = String(result.txnStatus || result.status || '').toUpperCase();
+    const statusText = String(result.txnStatus || result.status || raw.status || '').trim().toUpperCase();
     const status: ImbOrderStatus['status'] =
       statusText === 'COMPLETED' || statusText === 'SUCCESS'
         ? 'success'
@@ -196,7 +175,7 @@ export class ImbPaymentService {
     const amount = typeof rawAmount === 'number' ? rawAmount : Number.parseFloat(String(rawAmount ?? '0'));
 
     return {
-      orderId: String(result.orderId || raw.order_id || raw.orderId || ''),
+      orderId: String(result.orderId || result.order_id || raw.order_id || raw.orderId || ''),
       status,
       amount: Number.isFinite(amount) ? amount : 0,
       transactionId: String(result.utr || result.txnId || raw.transaction_id || '') || undefined,

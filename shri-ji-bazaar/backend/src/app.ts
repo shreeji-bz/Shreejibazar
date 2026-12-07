@@ -33,6 +33,7 @@ import { authenticateToken } from './common/middleware/auth.middleware';
 import { authenticateAdmin } from './common/middleware/admin.middleware';
 import { errorHandler } from './common/middleware/error.middleware';
 import { settingsMiddleware } from './common/middleware/settings.middleware';
+import { maintenanceModeMiddleware } from './common/middleware/maintenance.middleware';
 
 dotenv.config();
 
@@ -200,13 +201,13 @@ apiRouter.use('/admin/bonuses', authenticateAdmin, new BonusesModule().adminRout
 apiRouter.use('/admin/support', authenticateAdmin, new SupportModule().adminRouter);
 apiRouter.use('/admin', authenticateAdmin, adminModule.protectedRouter);
 
-// Maintenance mode check for user-facing routes
-import { maintenanceModeMiddleware } from './common/middleware/maintenance.middleware';
-apiRouter.use(maintenanceModeMiddleware);
-
-// Public IMB payment gateway routes (must come before /payments to avoid auth middleware)
+// Gateway callbacks must remain reachable during maintenance and must not be
+// covered by user authentication. IMB calls these server-to-server URLs.
 apiRouter.use('/payments/imb/callback', paymentsModule.imbRouter);
 apiRouter.use('/payments/imb/webhook', paymentsModule.imbRouter);
+
+// Maintenance mode check for user-facing routes (after gateway callbacks).
+apiRouter.use(maintenanceModeMiddleware);
 
 // Protected user routes
 apiRouter.use('/users', authenticateToken, new UsersModule().router);

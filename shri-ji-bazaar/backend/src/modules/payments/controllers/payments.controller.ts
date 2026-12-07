@@ -252,12 +252,8 @@ export class PaymentsController {
     try {
       const imbService = new ImbPaymentService();
 
-      // IMB sends form-urlencoded data; express json parser won't parse it
-      // Use req.body directly (express.urlencoded() should be configured in app.ts)
-      console.log('IMB webhook received:', JSON.stringify(req.body));
-
       const payload = imbService.parseWebhookPayload(req.body);
-      console.log(`IMB webhook: order=${payload.orderId}, status=${payload.status}, amount=${payload.amount}, txnId=${payload.transactionId}`);
+      console.log(`IMB webhook received: order=${payload.orderId || 'missing'}, status=${payload.status}`);
 
       if (!payload.orderId) {
         res.status(400).json({ success: false, message: 'Missing gateway order ID' });
