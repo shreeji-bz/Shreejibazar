@@ -145,16 +145,16 @@ export const Payments = () => {
           )}
         </div>
 
-        <Table headers={['ID', 'User', 'Type', 'Amount', 'Method', 'Status', 'Reference / UTR', 'Created At (IST)', 'Actions']}>
+        <Table headers={['ID', 'User', 'Type', 'Amount', 'Method', 'Status', 'Reference ID', 'UTR / Txn ID', 'Created At (IST)', 'Actions']}>
           {loading ? (
             <TableRow>
-              <TableCell colSpan={9}>
+              <TableCell colSpan={10}>
                 <div className="text-center py-8 text-text-muted">Loading payments...</div>
               </TableCell>
             </TableRow>
           ) : !list || list.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={9}>
+              <TableCell colSpan={10}>
                 <div className="text-center py-8 text-text-muted">No payments found</div>
               </TableCell>
             </TableRow>
@@ -180,7 +180,8 @@ export const Payments = () => {
                     {p.status || '-'}
                   </span>
                 </TableCell>
-                <TableCell className="font-mono text-xs">{p.utrNumber || p.txnId || p.referenceId || '-'}</TableCell>
+                <TableCell className="font-mono text-xs">{p.referenceId || '-'}</TableCell>
+                <TableCell className="font-mono text-xs">{p.utrNumber || p.txnId || '-'}</TableCell>
                 <TableCell className="text-xs text-text-muted whitespace-nowrap">{p.createdAt ? new Date(p.createdAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : '-'}</TableCell>
                 <TableCell>
                   <div className="flex gap-2">

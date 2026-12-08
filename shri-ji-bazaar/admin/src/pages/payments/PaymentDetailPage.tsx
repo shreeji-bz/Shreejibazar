@@ -105,12 +105,10 @@ export const PaymentDetailPage = () => {
                 <p className="text-text-muted text-sm">Reference ID</p>
                 <p className="font-mono text-xs mt-1">{payment.referenceId || '-'}</p>
               </div>
-              {(payment.utrNumber || payment.txnId) && (
-                <div>
-                  <p className="text-text-muted text-sm">UPI transaction reference</p>
-                  <p className="font-mono text-sm mt-1 break-all">{payment.utrNumber || payment.txnId}</p>
-                </div>
-              )}
+              <div>
+                <p className="text-text-muted text-sm">UTR / gateway transaction ID</p>
+                <p className="font-mono text-sm mt-1 break-all">{payment.utrNumber || payment.txnId || 'Not provided by gateway'}</p>
+              </div>
               {payment.screenshotUrl && (
                 <div>
                   <p className="text-text-muted text-sm">Payment proof</p>
