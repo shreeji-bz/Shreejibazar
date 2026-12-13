@@ -30,7 +30,7 @@ const TAB_LABELS: Record<string, string> = {
  */
 const RequestQueue = () => {
   const [data, setData] = useState<Payment[]>([]);
-  const [tab, setTab] = useState<Tab>('pending');
+  const [tab, setTab] = useState<Tab>('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionId, setActionId] = useState<string | null>(null);
@@ -208,7 +208,7 @@ const RequestQueue = () => {
           {rows.length === 0 && (
             <TableRow>
               <TableCell colSpan={6} className="text-center text-text-muted py-8">
-                {loading ? 'Loading withdrawal requests...' : 'No withdrawal requests here.'}
+                {loading ? 'Loading withdrawal requests...' : error ? 'Unable to load withdrawals.' : tab === 'all' ? 'No withdrawals found.' : 'No withdrawals matching “' + TAB_LABELS[tab] + '”. Select All to see other statuses.'}
               </TableCell>
             </TableRow>
           )}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { get, post } from '../../services/api';
+import { del, get, post } from '../../services/api';
 
 interface Send {
   id: string; title: string; message: string; image?: string; audience: string;
@@ -31,6 +31,20 @@ export function PushHistory({ revision }: { revision: number }) {
       .finally(() => { if (current) setLoading(false); });
     return () => { current = false; };
   }, [page, refresh, revision]);
+
+  async function remove(row: Send) {
+    if (busy || !window.confirm(`Delete “${row.title}” (${row.id.slice(0,8)}) from admin send history? User inboxes and recurring schedules will stay unchanged.`)) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await del('/v1/admin/notifications/history/' + row.id);
+      setNotice('Removed from send history.');
+      if (rows.length === 1 && page > 1) setPage(page - 1);
+      else setRefresh(v => v + 1);
+    } catch (e: any) { setError(e.message); }
+    finally { setBusy(false); }
+  }
 
   async function resend(row: Send, mode: 'failed' | 'all') {
     const question = mode === 'failed'
@@ -80,6 +94,7 @@ export function PushHistory({ revision }: { revision: number }) {
           <td><div className="flex gap-2">
             <button className={button} disabled={busy || !row.failed} onClick={() => resend(row,'failed')}>Resend failed</button>
             <button className={button} disabled={busy || row.state === 'sending'} onClick={() => resend(row,'all')}>Resend all</button>
+            <button className={button + ' text-error'} disabled={busy || row.state === 'sending'} onClick={() => remove(row)}>Delete</button>
           </div></td>
         </tr>)}</tbody>
       </table>
