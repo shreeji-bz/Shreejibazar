@@ -152,7 +152,7 @@ export const GameRatesPage = () => {
                 <div className="mt-5 overflow-hidden rounded-lg border border-border">
                   <div className="border-b border-border bg-card-secondary px-3 py-2">
                     <h3 className="text-sm font-semibold text-text-primary">Payout calculation preview</h3>
-                    <p className="mt-1 text-xs text-text-muted">Calculated from your current edits. Net winnings = payout − stake. Payout rounds down to whole rupees.</p>
+                    <p className="mt-1 text-xs text-text-muted">The stake is deducted once when the bet is placed. A win credits the full amount shown below, rounded down to whole rupees.</p>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[620px] text-left text-xs">
@@ -161,7 +161,7 @@ export const GameRatesPage = () => {
                           <th className="px-3 py-2 font-medium">Play type</th>
                           <th className="px-3 py-2 text-right font-medium">Rate / ₹10</th>
                           {PREVIEW_STAKES.map((stake) => (
-                            <th key={stake} className="px-3 py-2 text-right font-medium">₹{stake} bet: payout / net</th>
+                            <th key={stake} className="px-3 py-2 text-right font-medium">Wallet credit on ₹{stake} win</th>
                           ))}
                         </tr>
                       </thead>
@@ -177,7 +177,7 @@ export const GameRatesPage = () => {
                                 const payout = validRate ? Math.floor(stake * rate / RATE_DISPLAY_STAKE) : null;
                                 return (
                                   <td key={stake} className="px-3 py-2 text-right">
-                                    {payout === null ? '—' : `${formatRupees(payout)} / ${formatRupees(payout - stake)}`}
+                                    {payout === null ? '—' : formatRupees(payout)}
                                   </td>
                                 );
                               })}
