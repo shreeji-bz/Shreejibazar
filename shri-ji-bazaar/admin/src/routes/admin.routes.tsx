@@ -20,6 +20,7 @@ export const AdminRoutes = [
   { path: '/staff', element: lazy(() => import('../pages/staff/Staff')) },
   { path: '/audit-logs', element: lazy(() => import('../pages/audit-logs/AuditLogsPage')) },
   { path: '/add-fund-report', element: lazy(() => import('../pages/deposits/AddFundReportPage')) },
+  { path: '/withdrawal-requests', element: lazy(() => import('../pages/withdrawals/WithdrawalRequestsPage')) },
   { path: '/withdrawals/upi', element: lazy(() => import('../pages/withdrawals/WithdrawalUpiPage')) },
   { path: '/withdrawals/qr', element: lazy(() => import('../pages/withdrawals/WithdrawalQrPage')) },
   { path: '/withdrawals/bank', element: lazy(() => import('../pages/withdrawals/WithdrawalBankPage')) },

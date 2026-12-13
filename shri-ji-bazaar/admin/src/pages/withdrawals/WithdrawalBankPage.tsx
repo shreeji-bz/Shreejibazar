@@ -1,5 +1,5 @@
-import { WithdrawalsPage } from './WithdrawalsPage';
+import { Navigate } from 'react-router-dom';
 
-export const WithdrawalBankPage = () => <WithdrawalsPage methodFilter="bank_transfer,cash" />;
+export const WithdrawalBankPage = () => <Navigate replace to="/withdrawal-requests?method=bank" />;
 
 export default WithdrawalBankPage;

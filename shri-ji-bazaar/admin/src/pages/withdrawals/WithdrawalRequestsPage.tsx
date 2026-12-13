@@ -1,3 +1,5 @@
+import { Link, useSearchParams } from 'react-router-dom';
+import { WithdrawalsPage } from './WithdrawalsPage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, Clock, ExternalLink, Loader2, RefreshCw, Timer, Upload, X } from 'lucide-react';
 import { paymentService } from '../../services/payment.service';
@@ -26,7 +28,7 @@ const TAB_LABELS: Record<string, string> = {
  * Admin gets ONLY the new-request alert — never a 3-4s reminder (that's a
  * user-side concern).
  */
-export const WithdrawalRequestsPage = () => {
+const RequestQueue = () => {
   const [data, setData] = useState<Payment[]>([]);
   const [tab, setTab] = useState<Tab>('pending');
   const [loading, setLoading] = useState(true);
@@ -160,7 +162,7 @@ export const WithdrawalRequestsPage = () => {
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Withdrawal Requests</h1>
+          <h2 className="font-semibold">Live queue</h2>
           <span className="text-xs text-text-muted flex items-center gap-1">
             <Timer size={12} /> live · 10s
           </span>
@@ -329,3 +331,31 @@ export const WithdrawalRequestsPage = () => {
 };
 
 export default WithdrawalRequestsPage;
+
+const methods = [
+  { key: 'all', label: 'All requests', filter: '' },
+  { key: 'upi', label: 'UPI', filter: 'upi,paytm,phonepe' },
+  { key: 'qr', label: 'QR', filter: 'qr' },
+  { key: 'bank', label: 'Bank', filter: 'bank_transfer,cash' },
+];
+
+export function WithdrawalRequestsPage() {
+  const [params] = useSearchParams();
+  const active = methods.find(item => item.key === params.get('method')) ?? methods[0];
+  return (
+    <>
+      <h1 className="mb-4 text-xl font-bold text-text-primary sm:text-2xl">Withdrawal Requests</h1>
+      <nav aria-label="Withdrawal method" className="mb-5 flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1">
+        {methods.map(item => (
+          <Link key={item.key}
+            to={item.filter ? '?method=' + item.key : '/withdrawal-requests'}
+            aria-current={active === item ? 'page' : undefined}
+            className={`flex-1 whitespace-nowrap rounded-lg px-3 py-3 text-center text-sm font-medium sm:flex-none sm:px-6 ${active === item ? 'bg-card-tertiary text-gold-bright' : 'text-text-secondary hover:bg-card-secondary'}`}>
+            {item.label}
+          </Link>
+        ))}
+      </nav>
+      {active.filter ? <WithdrawalsPage key={active.key} methodFilter={active.filter} /> : <RequestQueue />}
+    </>
+  );
+}

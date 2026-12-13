@@ -1,5 +1,5 @@
-import { WithdrawalsPage } from './WithdrawalsPage';
+import { Navigate } from 'react-router-dom';
 
-export const WithdrawalUpiPage = () => <WithdrawalsPage methodFilter="upi,paytm,phonepe" />;
+export const WithdrawalUpiPage = () => <Navigate replace to="/withdrawal-requests?method=upi" />;
 
 export default WithdrawalUpiPage;

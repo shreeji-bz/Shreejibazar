@@ -1,5 +1,5 @@
-import { WithdrawalsPage } from './WithdrawalsPage';
+import { Navigate } from 'react-router-dom';
 
-export const WithdrawalQrPage = () => <WithdrawalsPage methodFilter="qr" />;
+export const WithdrawalQrPage = () => <Navigate replace to="/withdrawal-requests?method=qr" />;
 
 export default WithdrawalQrPage;

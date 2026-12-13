@@ -133,7 +133,7 @@ export const WithdrawalsPage = ({ methodFilter }: WithdrawalsPageProps) => {
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Withdrawals ({methodFilter})</h1>
+        <h2 className="font-semibold">{methodFilter === 'qr' ? 'QR payments' : methodFilter.startsWith('upi') ? 'UPI, Paytm and PhonePe' : 'Bank transfers and cash'}</h2>
         <Button variant="secondary" onClick={load} disabled={loading}>
           <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
         </Button>
