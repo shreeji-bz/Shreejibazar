@@ -20,36 +20,53 @@ export class NotificationDeliveryService {
       throw new Error('Title and message are required');
     }
 
-    const { data: inserted, error } = await supabase.rpc('send_inbox_notification', {
-      p_title: payload.title.trim(),
-      p_message: payload.message.trim(),
-      p_type: this.inboxType(payload.type),
-      p_users: userIds,
-      p_image: payload.image || null,
+    if (userIds && !userIds.length) throw new Error('Select recipients');
+    return this.dispatch(payload, userIds, null, 'initial');
+  }
+
+  async resend(id: string, mode: 'failed' | 'all') {
+    return this.dispatch({ title: '', message: '' }, [], id, mode);
+  }
+
+  private async dispatch(payload: NotificationPayload, users: string[] | null, parent: string | null, mode: string) {
+    const { data, error } = await supabase.rpc('start_push_history', {
+      p_title: payload.title.trim(), p_message: payload.message.trim(),
+      p_type: this.inboxType(payload.type), p_image: payload.image || null,
+      p_users: users, p_parent: parent, p_mode: mode,
     });
     if (error) throw new Error(error.message);
-
-    const usersQuery = supabase.from('notification_devices').select('token');
-    const { data: devices, error: devicesError } = userIds?.length
-      ? await usersQuery.in('user_id', userIds)
-      : await usersQuery;
-    if (devicesError) throw new Error(devicesError.message);
-
-    const tokens = [...new Set((devices || []).map((device: any) => device.token).filter(Boolean))];
-    let push: { sent: number; failed: number; configured: boolean; error?: string };
+    const row = Array.isArray(data) ? data[0] : data;
+    const ids: string[] = row.recipients;
+    const owners = new Map<string, string>();
+    const accepted = new Set<string>();
+    const rejected = new Set<string>();
+    let pushError: string | undefined;
     try {
-      push = await this.sendTokens(tokens, payload);
-    } catch (error: any) {
-      console.error('Firebase push delivery failed:', error.message);
-      push = { sent: 0, failed: tokens.length, configured: this.isConfigured(), error: error.message };
+      for (let i = 0; i < ids.length; i += 100) {
+        for (let offset = 0; ; offset += 500) {
+          const page = await supabase.from('notification_devices').select('token,user_id')
+            .in('user_id', ids.slice(i, i + 100)).order('token').range(offset, offset + 499);
+          if (page.error) throw new Error(page.error.message);
+          for (const device of page.data || []) owners.set(device.token, device.user_id);
+          if ((page.data || []).length < 500) break;
+        }
+      }
+      if (owners.size && !this.isConfigured()) throw new Error('Firebase is not configured');
+      await this.sendTokens([...owners.keys()], row, (token, success) => {
+        (success ? accepted : rejected).add(owners.get(token)!);
+      });
+    } catch (err: any) {
+      pushError = err.message || 'Push status unavailable';
     }
-    return {
-      inboxSent: Number(inserted || 0),
-      pushSent: push.sent,
-      pushFailed: push.failed,
-      pushConfigured: push.configured,
-      ...(push.error ? { pushError: push.error } : {}),
-    };
+    const failed = [...rejected].filter(id => !accepted.has(id));
+    const saved = await supabase.from('push_history').update({
+      sent: accepted.size, failed_ids: failed,
+      skipped: pushError ? null : ids.length - accepted.size - failed.length,
+      state: pushError ? 'incomplete' : 'finished',
+    }).eq('id', row.id);
+    if (saved.error) throw new Error('Inbox saved but push results could not be recorded');
+    return { historyId: row.id, inboxSent: mode === 'failed' ? 0 : ids.length,
+      pushSent: accepted.size, pushFailed: failed.length, pushConfigured: this.isConfigured(), pushError };
   }
 
   async sendResult(roundId: string, gameName: string, result: string) {
@@ -124,7 +141,7 @@ export class NotificationDeliveryService {
     return this.firebaseApp;
   }
 
-  private async sendTokens(tokens: string[], payload: NotificationPayload) {
+  private async sendTokens(tokens: string[], payload: NotificationPayload, record: (token: string, success: boolean) => void) {
     const app = this.firebase();
     if (!app || tokens.length === 0) {
       return { sent: 0, failed: 0, configured: Boolean(app) };
@@ -143,6 +160,7 @@ export class NotificationDeliveryService {
         data: { type: this.inboxType(payload.type), ...(payload.image ? { image: payload.image } : {}) },
         android: { priority: 'high', notification: { channelId: 'shri_ji_bazaar_alerts' } },
       });
+      response.responses.forEach((result, index) => record(batch[index], result.success));
       sent += response.successCount;
       failed += response.failureCount;
       const invalid = response.responses

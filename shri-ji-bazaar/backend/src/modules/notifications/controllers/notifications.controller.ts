@@ -14,6 +14,24 @@ export class NotificationsController {
   initializeRoutes() {
     if (this.isAdmin) {
       this.router.get('/', this.listAllNotifications.bind(this));
+      this.router.get('/history', async (req: Request, res: Response) => {
+        const start = (Math.max(1, Number.parseInt(String(req.query.page)) || 1) - 1) * 20;
+        const { data, count, error } = await supabase.from('push_history')
+          .select('id,title,message,type,image,audience,total,sent,failed,skipped,state,created_at,parent_id', { count: 'exact' })
+          .order('created_at', { ascending: false }).order('id').range(start, start + 19);
+        if (error) return res.status(500).json({ success: false, message: error.message });
+        res.json({ success: true, data, total: count });
+      });
+      this.router.post('/history/:id/resend', async (req: Request, res: Response) => {
+        const mode = req.body?.mode;
+        if (mode !== 'failed' && mode !== 'all') return res.status(400).json({ message: 'Invalid audience' });
+        try {
+          const result = await notificationDelivery.resend(req.params.id, mode);
+          res.json({ success: true, ...result });
+        } catch (err: any) {
+          res.status(400).json({ success: false, message: err.message });
+        }
+      });
       this.router.get('/schedules', this.listSchedules.bind(this));
       this.router.post('/schedules', this.createSchedule.bind(this));
       this.router.patch('/schedules/:id', this.updateSchedule.bind(this));

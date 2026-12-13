@@ -1,3 +1,4 @@
+import { PushHistory } from './PushHistory';
 import { useEffect, useState } from 'react';
 import { Loader2, Plus, Trash2, CheckCheck, X, Bell, ImagePlus } from 'lucide-react';
 import { fetchNotifications, fetchPushStatus, sendNotification, uploadNotificationImage, markAllRead, fetchPushSchedules, createPushSchedule, updatePushSchedule, deletePushSchedule } from '../../services/notification.service';
@@ -26,6 +27,7 @@ export const NotificationsPage = () => {
   const [scheduleForm, setScheduleForm] = useState({title:'', message:'', type:'info', frequency:'daily', weekday:'1', sendTime:'09:00', startDate:'', endDate:'', target:'all', userIds:''});
   const [scheduleError, setScheduleError] = useState('');
   const [scheduleBusy, setScheduleBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -119,6 +121,7 @@ export const NotificationsPage = () => {
           .filter(Boolean);
       }
       const result: any = await sendNotification(payload);
+      setRevision(v => v + 1);
       setShowModal(false);
       resetForm();
       setSendStatusIsWarning(!result.pushConfigured || result.pushFailed > 0);
@@ -258,6 +261,9 @@ export const NotificationsPage = () => {
           </div>
         )}
 
+        <PushHistory revision={revision} />
+        <details className="mt-5">
+          <summary className="cursor-pointer py-3 text-sm font-medium">Individual inbox records</summary>
         <div className="bg-card border border-border rounded-xl p-4 sm:p-6">
           {loading ? (
             <div className="flex items-center justify-center py-16">
@@ -351,6 +357,7 @@ export const NotificationsPage = () => {
             </div>
           )}
         </div>
+        </details>
       </div>
 
       {/* Send Notification Modal */}
