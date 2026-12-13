@@ -1,24 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { ReportPager } from '../../components/common/ReportPager';
+import { useEffect, useState } from 'react';
 import { Coins, Loader2 } from 'lucide-react';
-import { reportsService } from '../../services/reports.service';
+import { reportsService, type DepositDay } from '../../services/reports.service';
 import { Button } from '../../components/common/Button';
 import { Table, TableRow, TableCell } from '../../components/common/Table';
 import { Select } from '../../components/common/Select';
 import { Input } from '../../components/common/Input';
 import type { PaginatedPaymentsResponse, Payment } from '../../types/payment.types';
 
-const METHOD_OPTIONS = ['all', 'upi', 'bank_transfer', 'paytm', 'phonepe', 'cash', 'points', 'admin'];
+const METHOD_OPTIONS = ['all', 'imps', 'qr', 'upi', 'bank_transfer', 'paytm', 'phonepe', 'cash', 'points', 'admin'];
 
 const formatCurrency = (amount: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(amount);
 
 const formatDateTime = (dateStr: string) =>
   new Date(dateStr).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-
-const dayKey = (dateStr: string) => {
-  const d = new Date(dateStr);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 
 export const AddFundReportPage = () => {
   const [data, setData] = useState<PaginatedPaymentsResponse | null>(null);
@@ -28,41 +24,41 @@ export const AddFundReportPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = async () => {
+  const [page, setPage] = useState(1);
+  const [revision, setRevision] = useState(0);
+  const [byDay, setByDay] = useState<DepositDay[]>([]);
+  useEffect(() => {
+    let current = true;
     setLoading(true);
     setError(null);
-    try {
-      const result = await reportsService.getAddFundReport({ method, from, to, page: 1, limit: 500 });
-      setData(result);
-    } catch (e: any) {
-      setError(e?.message || 'Failed to load add fund report');
-    } finally {
+    setData(null);
+    if (from && to && from > to) {
+      setError('From date must be on or before To date.');
       setLoading(false);
+      return;
     }
-  };
-
-  useEffect(() => {
-    load();
-  }, [method, from, to]);
+    const filters = { method, from, to };
+    Promise.all([
+      reportsService.getAddFundReport({ ...filters, page, limit: 25 }),
+      page === 1 ? reportsService.getDepositSummary(filters) : null,
+    ]).then(([result, summary]) => {
+      if (!current) return;
+      if (page > 1 && !result.data.length) {
+        setPage(Math.max(1, result.totalPages));
+        return;
+      }
+      if (summary) setByDay(summary.days);
+      setData(result);
+    }).catch(e => {
+      if (current) setError(e.message || 'Failed to load report');
+    }).finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [method, from, to, page, revision]);
 
   const payments: Payment[] = data?.data ?? [];
-
-  const totals = useMemo(() => {
-    const amount = payments.reduce((sum, p) => sum + (p.amount || 0), 0);
-    return { amount, count: payments.length };
-  }, [payments]);
-
-  const byDay = useMemo(() => {
-    const map = new Map<string, { count: number; total: number }>();
-    payments.forEach((p) => {
-      const key = dayKey(p.createdAt);
-      const entry = map.get(key) ?? { count: 0, total: 0 };
-      entry.count += 1;
-      entry.total += p.amount || 0;
-      map.set(key, entry);
-    });
-    return [...map.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1));
-  }, [payments]);
+  const totals = byDay.reduce((sum, day) => ({
+    amount: sum.amount + day.total, count: sum.count + day.count,
+  }), { amount: 0, count: 0 });
 
   return (
     <div>
@@ -79,7 +75,7 @@ export const AddFundReportPage = () => {
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div>
             <label className="block text-sm text-text-secondary mb-1.5">Method</label>
-            <Select value={method} onChange={(e) => setMethod(e.target.value)} disabled={loading}>
+            <Select value={method} onChange={(e) => { setPage(1); setMethod(e.target.value); }} disabled={loading}>
               {METHOD_OPTIONS.map((m) => (
                 <option key={m} value={m}>{m === 'all' ? 'All methods' : m.replace('_', ' ')}</option>
               ))}
@@ -87,14 +83,14 @@ export const AddFundReportPage = () => {
           </div>
           <div>
             <label className="block text-sm text-text-secondary mb-1.5">From</label>
-            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} disabled={loading} />
+            <Input type="date" value={from} onChange={(e) => { setPage(1); setFrom(e.target.value); }} disabled={loading} />
           </div>
           <div>
             <label className="block text-sm text-text-secondary mb-1.5">To</label>
-            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} disabled={loading} />
+            <Input type="date" value={to} onChange={(e) => { setPage(1); setTo(e.target.value); }} disabled={loading} />
           </div>
           <div className="flex items-end">
-            <Button variant="secondary" onClick={load} disabled={loading} className="w-full">
+            <Button variant="secondary" onClick={() => { setPage(1); setRevision(v => v + 1); }} disabled={loading} className="w-full">
               {loading ? 'Loading...' : 'Refresh'}
             </Button>
           </div>
@@ -106,7 +102,7 @@ export const AddFundReportPage = () => {
           <Loader2 className="w-8 h-8 animate-spin text-gold-bright" />
           <span className="ml-3 text-text-secondary">Loading report...</span>
         </div>
-      ) : payments.length === 0 ? (
+      ) : error ? null : payments.length === 0 ? (
         <div className="bg-card border border-border rounded-xl p-5 text-center py-12 text-text-muted">
           No deposits found for the selected filters
         </div>
@@ -114,21 +110,21 @@ export const AddFundReportPage = () => {
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
             <div className="bg-card border border-border rounded-xl p-4">
-              <p className="text-text-muted text-sm">Total Deposited</p>
+              <p className="text-text-muted text-sm">Total Deposited (completed)</p>
               <p className="text-2xl font-bold text-text-primary mt-1">{formatCurrency(totals.amount)}</p>
             </div>
             <div className="bg-card border border-border rounded-xl p-4">
-              <p className="text-text-muted text-sm">Deposit Count</p>
+              <p className="text-text-muted text-sm">Completed Deposits</p>
               <p className="text-2xl font-bold text-text-primary mt-1">{totals.count}</p>
             </div>
           </div>
 
-          <h2 className="text-lg font-semibold text-text-primary mb-3">By Day</h2>
+          <h2 className="text-lg font-semibold text-text-primary mb-3">Completed deposits by day (IST)</h2>
           <div className="mb-6">
             <Table headers={['Date', 'Deposits', 'Total Amount']}>
-              {byDay.map(([date, entry]) => (
-                <TableRow key={date}>
-                  <TableCell className="font-medium text-text-primary">{date}</TableCell>
+              {byDay.map((entry) => (
+                <TableRow key={entry.date}>
+                  <TableCell className="font-medium text-text-primary">{entry.date}</TableCell>
                   <TableCell>{entry.count}</TableCell>
                   <TableCell className="font-medium">{formatCurrency(entry.total)}</TableCell>
                 </TableRow>
@@ -136,7 +132,7 @@ export const AddFundReportPage = () => {
             </Table>
           </div>
 
-          <h2 className="text-lg font-semibold text-text-primary mb-3">Deposits</h2>
+          <h2 className="text-lg font-semibold text-text-primary mb-3">Deposits · all statuses</h2>
           <Table headers={['User', 'Mobile', 'Amount', 'Method', 'Status', 'Reference', 'Date']}>
             {payments.map((p) => (
               <TableRow key={p.id}>
@@ -153,10 +149,8 @@ export const AddFundReportPage = () => {
             ))}
           </Table>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-text-muted">
-            <span>Showing {payments.length} of {data?.total ?? 0} deposits</span>
-            <span>Page {data?.page ?? 1} of {data?.totalPages ?? 1}</span>
-          </div>
+          <ReportPager page={page} pages={data?.totalPages ?? 1} total={data?.total ?? 0}
+            disabled={loading} onPage={setPage} />
         </>
       )}
     </div>

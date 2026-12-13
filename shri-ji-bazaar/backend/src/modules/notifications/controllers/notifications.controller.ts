@@ -52,7 +52,6 @@ export class NotificationsController {
       this.router.get('/push-status', this.getPushStatus.bind(this));
       this.router.post('/upload-image', bannerImageUpload.single('image'), this.uploadImage.bind(this));
       this.router.post('/send', this.sendNotification.bind(this));
-      this.router.patch('/mark-all-read', this.markAllRead.bind(this));
       this.router.delete('/:id', this.deleteNotification.bind(this));
     } else {
       this.router.get('/', this.getUserNotifications.bind(this));
@@ -98,15 +97,6 @@ export class NotificationsController {
     try {
       await supabase.from('notifications').delete().eq('id', req.params.id);
       res.json({ success: true, message: 'Notification deleted' });
-    } catch (error: any) {
-      res.status(500).json({ success: false, message: error.message });
-    }
-  }
-
-  async markAllRead(req: Request, res: Response) {
-    try {
-      await supabase.from('notifications').update({ is_read: true }).eq('is_read', false);
-      res.json({ success: true, message: 'All marked as read' });
     } catch (error: any) {
       res.status(500).json({ success: false, message: error.message });
     }

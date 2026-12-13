@@ -23,28 +23,49 @@ export const Settings = () => {
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editValue, setEditValue] = useState('');
 
-  const load = () => getSettings().then((data: any) => { if (data.success) setSettings(data.data); });
-  useEffect(() => { load(); }, []);
-
-  const handleUpdate = async (key: string) => { await updateSetting(key, editValue); setEditingKey(null); load(); };
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  async function load() {
+    setLoadError('');
+    try {
+      const result = await getSettings();
+      if (!result.success || !Array.isArray(result.data)) throw new Error('Invalid settings response');
+      setSettings(result.data);
+      setLoaded(true);
+    } catch (e) { setLoadError(String(e)); }
+  }
+  useEffect(() => { void load(); }, []);
 
   const [minimumDraft, setMinimumDraft] = useState<string | null>(null);
   const [settingError, setSettingError] = useState('');
   const haruf = settings.find(s => s.key === 'andar_position')?.value || 'first';
   async function saveRule(key: string, value: string) {
+    setSaving(true);
     try {
       setSettingError('');
-      await updateSetting(key, value);
-      await load();
-      setMinimumDraft(null);
+      const result = await updateSetting(key, value);
+      if (result?.success === false) throw new Error(result.message || 'Save failed');
+      setSettings(prev => [...prev.filter(s => s.key !== key), {
+        key, value, type: prev.find(s => s.key === key)?.type ?? 'string',
+      }]);
+      if (key === WITHDRAWAL_KEY) setMinimumDraft(null);
+      setDrafts(prev => { const next = { ...prev }; delete next[key]; return next; });
+      if (key === editingKey) setEditingKey(null);
     } catch (e) { setSettingError(String(e)); }
+    finally { setSaving(false); }
   }
+  if (!loaded) return loadError
+    ? <div role="alert">Could not load settings. {loadError} <Button onClick={load}>Retry</Button></div>
+    : <p>Loading settings…</p>;
   const minWithdrawal = settings.find((s) => s.key === WITHDRAWAL_KEY)?.value || '480';
 
   return (
     <div>
       <h1 className="text-2xl font-bold mb-6">Settings</h1>
 
+      <fieldset disabled={saving} className="min-w-0">
       <div className="bg-card border border-border rounded-xl divide-y divide-border mb-8">
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -78,7 +99,7 @@ export const Settings = () => {
           <option className="bg-card text-text-primary" value="last">Andar last digit · Bahar first digit</option>
         </select>
       </label>
-      {/* ---- Admin-approved withdrawals: daily cutoff + user-facing copy ---- */}
+      {/* ---- Admin-approved withdrawals: manual expiry and user-facing messages ---- */}
       <h2 className="text-lg font-semibold mb-4">Withdrawal Rules</h2>
       <div className="bg-card border border-border rounded-xl divide-y divide-border mb-8">
         <div className="p-4">
@@ -96,11 +117,12 @@ export const Settings = () => {
               type="number"
               min="1000"
               className="w-28"
-              value={settings.find((s) => s.key === WITHDRAWAL_NOTICE_KEY)?.value || '3500'}
-              onChange={(e) => updateSetting(WITHDRAWAL_NOTICE_KEY, e.target.value)}
-              onBlur={() => load()}
+              value={drafts[WITHDRAWAL_NOTICE_KEY] ?? settings.find((s) => s.key === WITHDRAWAL_NOTICE_KEY)?.value ?? '3500'}
+              onChange={(e) => setDrafts({ ...drafts, [WITHDRAWAL_NOTICE_KEY]: e.target.value })}
             />
             <span className="text-text-muted text-sm">ms</span>
+            <Button disabled={!/^\d+$/.test(drafts[WITHDRAWAL_NOTICE_KEY] ?? '') || Number(drafts[WITHDRAWAL_NOTICE_KEY]) < 1000}
+              onClick={() => saveRule(WITHDRAWAL_NOTICE_KEY, drafts[WITHDRAWAL_NOTICE_KEY])}>Save</Button>
           </div>
         </div>
         {MSG_KEYS.map((key) => (
@@ -109,10 +131,10 @@ export const Settings = () => {
             <textarea
               rows={2}
               className="w-full px-3 py-2 bg-card-secondary border border-border rounded-lg text-text-primary text-sm focus:outline-none focus:border-gold"
-              value={settings.find((s) => s.key === key)?.value || ''}
-              onChange={(e) => updateSetting(key, e.target.value)}
-              onBlur={() => load()}
+              value={drafts[key] ?? settings.find((s) => s.key === key)?.value ?? ''}
+              onChange={(e) => setDrafts({ ...drafts, [key]: e.target.value })}
             />
+            <Button disabled={!drafts[key]?.trim()} onClick={() => saveRule(key, drafts[key])}>Save</Button>
           </div>
         ))}
       </div>
@@ -126,7 +148,7 @@ export const Settings = () => {
           <div key={s.key} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div><p className="text-text-primary font-medium">{s.key}</p><p className="text-text-muted text-sm">{s.type}</p></div>
             {editingKey === s.key ? (
-              <div className="flex w-full gap-2 sm:w-auto"><Input value={editValue} onChange={(e) => setEditValue(e.target.value)} className="min-w-0 flex-1 sm:w-48" /><Button onClick={() => handleUpdate(s.key)}>Save</Button></div>
+              <div className="flex w-full gap-2 sm:w-auto"><Input value={editValue} onChange={(e) => setEditValue(e.target.value)} className="min-w-0 flex-1 sm:w-48" /><Button onClick={() => saveRule(s.key, editValue)}>Save</Button></div>
             ) : (
               <div className="flex items-center gap-2">
                 <span className="text-sm text-text-secondary">{s.value}</span>
@@ -136,6 +158,7 @@ export const Settings = () => {
           </div>
         ))}
       </div>
+      </fieldset>
     </div>
   );
 };

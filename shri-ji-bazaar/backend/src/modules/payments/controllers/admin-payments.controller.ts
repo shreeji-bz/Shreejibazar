@@ -11,6 +11,16 @@ export class AdminPaymentsController {
 
   initializeRoutes() {
     this.router.get('/', this.getAllPayments.bind(this));
+    this.router.get('/deposit-summary', async (req: Request, res: Response) => {
+      try {
+        const days = await this.paymentsService.depositSummary(
+          req.query.from as string, req.query.to as string, req.query.methods as string,
+        );
+        res.json({ success: true, days });
+      } catch (error: any) {
+        res.status(500).json({ success: false, message: error.message });
+      }
+    });
     this.router.post('/wallet-entry', async (req: Request, res: Response) => {
       const { userId, kind, amount, reason, requestId } = req.body;
       if (!req.admin || !Number.isSafeInteger(amount) || amount < 1 || !['deposit','withdrawal'].includes(kind) || typeof reason !== 'string' || !reason.trim() || !requestId || !userId) {
@@ -45,9 +55,11 @@ export class AdminPaymentsController {
   async getWithdrawalRequests(req: Request, res: Response) {
     try {
       const status = (req.query.status as string) || 'pending';
-      const limit = Math.min(200, parseInt(req.query.limit as string) || 50);
-      const data = await this.paymentsService.getWithdrawalRequests(status, limit);
-      res.json({ success: true, data, count: data.length });
+      const limit = Math.max(1, Math.min(200, parseInt(req.query.limit as string) || 50));
+      const page = Math.max(1, parseInt(req.query.page as string) || 1);
+      const methods = String(req.query.methods || '').split(',').filter(Boolean);
+      const result = await this.paymentsService.getWithdrawalRequests(status, limit, page, methods);
+      res.json({ success: true, ...result, count: result.data.length });
     } catch (error: any) {
       res.status(500).json({ success: false, message: error.message });
     }

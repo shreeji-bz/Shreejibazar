@@ -56,13 +56,8 @@ export const paymentService = {
    * Admin withdrawal-requests queue: withdrawal requests (+ the user's
    * current wallet balance/reservation). status defaults to 'pending'.
    */
-  async getWithdrawalRequests(status?: string, limit = 50): Promise<Payment[]> {
-    const params: Record<string, string> = { limit: String(limit) };
-    if (status) params.status = status;
-    const res = await get<{ success: boolean; data: Payment[] }>(
-      '/v1/admin/payments/withdrawals', params,
-    );
-    return res?.data ?? [];
+  async getWithdrawalRequests(status: string, page: number, methods: string) {
+    return get<PaginatedPaymentsResponse>('/v1/admin/payments/withdrawals', { status, page, methods, limit: 25 });
   },
 
   async expireWithdrawal(id: string, status: string) {

@@ -10,7 +10,7 @@ import '../../../../core/widgets/sidebar_toggle.dart';
 import '../../../../core/network/api_service.dart';
 import '../../domain/entities/banner_entity.dart';
 import '../../domain/entities/game_entity.dart';
-import '../controllers/home_controller.dart';
+import '../../../payments/presentation/controllers/payment_controller.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -45,11 +45,11 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _loadData() async {
-    final controller = Provider.of<HomeController>(context, listen: false);
+    final controller = Provider.of<PaymentController>(context, listen: false);
     // Load wallet/header data alongside the games and banners instead of
     // waiting for one network group before starting the next.
     await Future.wait([
-      controller.loadWallet(),
+      controller.loadBalance(),
       _loadAllData(),
     ]);
   }
@@ -248,15 +248,16 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Consumer<HomeController>(
-          builder: (context, homeController, _) {
+        child: Consumer<PaymentController>(
+          builder: (context, wallet, _) {
             return RefreshIndicator(
               onRefresh: _loadData,
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
-                  _buildHeader(context, homeController),
+                  _buildHeader(context, wallet),
                   const SizedBox(height: 12),
+                  if (_loading) const LinearProgressIndicator(),
                   if (_loadFailed)
                     _UnreachableBanner(onRetry: _loadData),
                   _buildBannerCarousel(_bannerEntities()),
@@ -280,8 +281,8 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildHeader(BuildContext context, HomeController controller) {
-    final points = controller.points?.balance ?? 0;
+  Widget _buildHeader(BuildContext context, PaymentController controller) {
+    final points = controller.availableBalance.toStringAsFixed(0);
     final compact = MediaQuery.sizeOf(context).width < 380;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12, vertical: 10),

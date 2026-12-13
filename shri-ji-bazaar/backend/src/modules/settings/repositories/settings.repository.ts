@@ -3,7 +3,8 @@ import { invalidateSettingsCache } from '../../../common/utils/settings.util';
 
 export class SettingsRepository {
   async getAll() {
-    const { data } = await supabase.from('settings').select('*').order('key');
+    const { data, error } = await supabase.from('settings').select('*').order('key');
+    if (error) throw new Error(error.message);
     invalidateSettingsCache();
     return (data || []).map((row: any) => ({
       key: row.key,

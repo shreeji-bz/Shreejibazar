@@ -33,6 +33,7 @@ export interface IPaymentsRepository {
     limit: number,
     type?: string,
     status?: string,
+    methods?: string[],
   ): Promise<{ data: PaymentEntity[]; total: number }>;
   getStats(): Promise<{ totalDeposits: number; totalWithdrawals: number; pendingCount: number }>;
   getWalletBalance(userId: string): Promise<number>;

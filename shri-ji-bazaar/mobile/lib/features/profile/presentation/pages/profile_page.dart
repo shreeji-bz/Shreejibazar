@@ -7,6 +7,7 @@ import 'package:shri_ji_bazaar/core/routes/route_names.dart';
 import 'package:shri_ji_bazaar/core/widgets/sidebar_toggle.dart';
 import '../../../authentication/presentation/controllers/auth_controller.dart';
 import '../controllers/profile_controller.dart';
+import '../../../payments/presentation/controllers/payment_controller.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -16,6 +17,14 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<PaymentController>().loadBalance();
+    });
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -46,7 +55,8 @@ class _ProfilePageState extends State<ProfilePage> {
             final mobile = profileController.displayMobile;
             final email = profileController.displayEmail;
             final referralCode = profileController.displayReferralCode;
-            final points = profileController.displayPoints;
+            final wallet = context.watch<PaymentController>();
+            final points = wallet.availableBalance.toStringAsFixed(0);
 
             if (profileController.status == ProfileStatus.loading && profileController.profile == null) {
               return const Center(child: CircularProgressIndicator());
@@ -93,7 +103,9 @@ class _ProfilePageState extends State<ProfilePage> {
                         const Divider(height: 1),
                         _ProfileTile(icon: Icons.card_membership_rounded, label: 'Referral Code', value: referralCode.isNotEmpty ? referralCode : '-'),
                         const Divider(height: 1),
-                        _ProfileTile(icon: Icons.account_balance_wallet_rounded, label: 'Wallet Balance', value: '₹$points'),
+                        _ProfileTile(icon: Icons.account_balance_wallet_rounded, label: 'Available Balance', value: '₹$points'),
+                        if (wallet.pendingWithdrawal > 0)
+                          _ProfileTile(icon: Icons.schedule, label: 'Processing Withdrawal', value: '₹${wallet.pendingWithdrawal.toStringAsFixed(0)}'),
                       ],
                     ),
                   ),

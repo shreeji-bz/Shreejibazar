@@ -1,6 +1,6 @@
 import { expireWithdrawal } from './expireWithdrawal';
 import { Link, useSearchParams } from 'react-router-dom';
-import { WithdrawalsPage } from './WithdrawalsPage';
+import { ReportPager } from '../../components/common/ReportPager';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Check, ExternalLink, Loader2, RefreshCw, Timer, Upload, X } from 'lucide-react';
 import { paymentService } from '../../services/payment.service';
@@ -9,7 +9,9 @@ import { Modal, Input } from '../../components/common';
 import { Table, TableRow, TableCell } from '../../components/common/Table';
 import type { Payment } from '../../types/payment.types';
 
-const TABS = ['pending', 'approved', 'completed', 'rejected', 'expired'] as const;
+const apiOrigin = new URL(import.meta.env.VITE_API_URL || 'http://localhost:3000/api', window.location.origin).origin;
+
+const TABS = ['pending', 'approved', 'completed', 'rejected', 'expired', 'failed'] as const;
 type Tab = (typeof TABS)[number] | 'all';
 
 const TAB_LABELS: Record<string, string> = {
@@ -19,6 +21,7 @@ const TAB_LABELS: Record<string, string> = {
   completed: 'Completed',
   rejected: 'Rejected',
   expired: 'Expired',
+  failed: 'Failed',
 };
 
 /**
@@ -29,7 +32,10 @@ const TAB_LABELS: Record<string, string> = {
  * Admin gets ONLY the new-request alert — never a 3-4s reminder (that's a
  * user-side concern).
  */
-const RequestQueue = () => {
+const RequestQueue = ({ methods }: { methods: string }) => {
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const request = useRef(0);
   const [data, setData] = useState<Payment[]>([]);
   const [tab, setTab] = useState<Tab>('all');
   const [loading, setLoading] = useState(true);
@@ -46,16 +52,22 @@ const RequestQueue = () => {
 
   const load = useCallback(
     async (silent = false) => {
+      const id = ++request.current;
       if (!silent) setLoading(true);
       setError(null);
       try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-        const status = tab;
-        const rows = await paymentService.getWithdrawalRequests(status, 100);
+        const result = await paymentService.getWithdrawalRequests(tab, page, methods);
+        if (id !== request.current) return;
+        const rows = result.data;
+        setTotal(result.total);
+        if (page > 1 && !rows.length) {
+          setPage(Math.max(1, result.totalPages));
+          return;
+        }
         // New-request alert: any id not seen on a previous poll.
         const prev = seenIds.current;
-        if (prev) {
-          const fresh = rows.filter((r) => !prev.has(r.id));
+        if (prev && page === 1 && tab === 'all') {
+          const fresh = rows.filter((r) => r.status === 'pending' && !prev.has(r.id));
           if (fresh.length > 0) {
             const first = fresh[0];
             setNewAlert(`New withdrawal request: ${first.userName || first.userMobile || 'a user'} — ₹${first.amount}`);
@@ -64,17 +76,21 @@ const RequestQueue = () => {
         seenIds.current = new Set(rows.map((r) => r.id));
         setData(rows);
       } catch (e: any) {
-        setError(e?.message || 'Failed to load withdrawal requests');
+        if (id === request.current) setError(e?.message || 'Failed to load withdrawal requests');
       } finally {
-        if (!silent) setLoading(false);
+        if (id === request.current) setLoading(false);
       }
     },
-    [tab],
+    [tab, page, methods],
   );
 
   useEffect(() => {
     seenIds.current = null; // reset fresh-request detection when switching tabs
+    setData([]);
+    setTotal(0);
+    setNewAlert(null);
     load();
+    return () => { request.current++; };
   }, [load]);
 
   // Live polling — "real-time" listener for the admin.
@@ -175,7 +191,7 @@ const RequestQueue = () => {
           {(['all', ...TABS] as Tab[]).map((t) => (
             <button
               key={t}
-              onClick={() => setTab(t)}
+              disabled={actionId !== null} onClick={() => { setPage(1); setTab(t); }}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 tab === t ? 'bg-card-tertiary text-gold-bright' : 'bg-card-secondary text-text-secondary hover:bg-card-tertiary'
               }`}
@@ -202,8 +218,10 @@ const RequestQueue = () => {
               <TableCell className="font-medium text-text-primary">₹{p.amount}</TableCell>
               <TableCell className="text-xs text-text-muted">
                 <div className="capitalize">{p.method}</div>
-                {p.accountNumber || p.referenceId ? (
-                  <div>{[p.accountHolderName, p.accountNumber, p.ifscCode, p.referenceId].filter(Boolean).join(' · ')}</div>
+                {p.qrImageUrl && /^(https?:\/\/|\/uploads\/)/i.test(p.qrImageUrl) &&
+                  <a className="underline" href={p.qrImageUrl.startsWith('/') ? apiOrigin + p.qrImageUrl : p.qrImageUrl} target="_blank" rel="noreferrer">View QR</a>}
+                {p.accountNumber || p.upiId || p.referenceId ? (
+                  <div>{[p.accountHolderName, p.bankName, p.accountNumber, p.ifscCode, p.upiId, p.referenceId].filter(Boolean).join(' · ')}</div>
                 ) : null}
               </TableCell>
               <TableCell className="text-xs text-text-muted">
@@ -266,6 +284,8 @@ const RequestQueue = () => {
             </TableRow>
           ))}
         </Table>
+        <ReportPager page={page} pages={Math.ceil(total / 25)} total={total}
+          disabled={loading || actionId !== null} onPage={setPage} />
       </div>
 
       {/* Reject with optional reason */}
@@ -340,7 +360,7 @@ export function WithdrawalRequestsPage() {
           </Link>
         ))}
       </nav>
-      {active.filter ? <WithdrawalsPage key={active.key} methodFilter={active.filter} /> : <RequestQueue />}
+      <RequestQueue key={active.key} methods={active.filter} />
     </>
   );
 }

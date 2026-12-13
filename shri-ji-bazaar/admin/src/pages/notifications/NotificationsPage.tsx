@@ -1,7 +1,7 @@
 import { PushHistory } from './PushHistory';
 import { useEffect, useState } from 'react';
-import { Loader2, Plus, Trash2, CheckCheck, X, Bell, ImagePlus } from 'lucide-react';
-import { fetchNotifications, fetchPushStatus, sendNotification, uploadNotificationImage, markAllRead, fetchPushSchedules, createPushSchedule, updatePushSchedule, deletePushSchedule } from '../../services/notification.service';
+import { Loader2, Plus, Trash2, X, Bell, ImagePlus } from 'lucide-react';
+import { fetchNotifications, fetchPushStatus, sendNotification, uploadNotificationImage, fetchPushSchedules, createPushSchedule, updatePushSchedule, deletePushSchedule } from '../../services/notification.service';
 import { del } from '../../services/api';
 
 interface Notification {
@@ -137,15 +137,6 @@ export const NotificationsPage = () => {
     }
   };
 
-  const handleMarkAllRead = async () => {
-    try {
-      await markAllRead();
-      await loadNotifications();
-    } catch (e: any) {
-      setError(e.message || 'Failed to mark all as read');
-    }
-  };
-
   const handleDelete = async (id: string) => {
     setProcessing(id);
     try {
@@ -238,13 +229,6 @@ export const NotificationsPage = () => {
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-bold text-text-primary sm:text-2xl">Notifications Management</h1>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <button
-              onClick={handleMarkAllRead}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-text-primary bg-card border border-border rounded-lg hover:bg-card-secondary transition-colors"
-            >
-              <CheckCheck className="w-4 h-4" />
-              Mark All Read
-            </button>
             <button
               onClick={openModal}
               className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-text-primary bg-gold rounded-lg hover:bg-gold-bright transition-colors"

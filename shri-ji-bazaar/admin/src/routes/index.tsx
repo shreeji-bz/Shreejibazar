@@ -48,6 +48,7 @@ export const routes = [
     path: '/',
     element: <ProtectedRoute><AdminLayout /></ProtectedRoute>,
     children: [
+      { path: '', element: <Navigate to="/dashboard" replace /> },
       { path: 'dashboard', element: <Dashboard /> },
       { path: 'users', element: <Users /> },
       { path: 'games', element: <Games /> },

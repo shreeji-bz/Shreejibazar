@@ -514,11 +514,10 @@ export class PaymentsService {
    * so the admin can decide with full context. `status` defaults to 'pending'
    * (the live queue) but any status is accepted for review/history.
    */
-  async getWithdrawalRequests(status: string, limit = 50) {
-    // Pending queue: oldest first (nearest expiry first); any other status: newest first.
-    const base = status === 'pending'
-      ? await this.paymentsRepo.findPendingWithdrawals(limit)
-      : (await this.paymentsRepo.getAll(1, limit, 'withdrawal', status === 'all' ? undefined : status)).data;
+  async getWithdrawalRequests(status: string, limit = 50, page = 1, methods?: string[]) {
+    const { data: base, total } = await this.paymentsRepo.getAll(
+      page, limit, 'withdrawal', status === 'all' ? undefined : status, methods,
+    );
 
     // Settlement details are admin-only. Keep them out of PaymentEntity so
     // user history and user-facing payment APIs can never expose UTR/proof.
@@ -555,26 +554,27 @@ export class PaymentsService {
     const wallets = new Map<string, Promise<any>>();
     for (const p of base) {
       if (p.userId && !wallets.has(p.userId)) {
-        wallets.set(p.userId, this.paymentsRepo.getWallet(p.userId).catch(() => ({ balance: 0, pendingWithdrawal: 0, available: 0 })));
+        wallets.set(p.userId, this.paymentsRepo.getWallet(p.userId).catch(() => null));
       }
     }
 
-    return Promise.all(base.map(async (p: any) => {
+    const data = await Promise.all(base.map(async (p: any) => {
       const user = userMap.get(p.userId);
       const wallet = p.userId ? await wallets.get(p.userId) : { balance: 0, pendingWithdrawal: 0, available: 0 };
       return {
         ...p,
         userName: user?.name || null,
         userMobile: user?.mobile || null,
-        walletBalance: wallet.balance,
-        pendingWithdrawal: wallet.pendingWithdrawal,
-        availableBalance: wallet.available,
+        walletBalance: wallet?.balance,
+        pendingWithdrawal: wallet?.pendingWithdrawal,
+        availableBalance: wallet?.available,
         settlementUtrNumber: settlementById.get(p.id)?.utr || null,
         settlementProofUrl: settlementById.get(p.id)?.proofUrl || null,
         // Rejected/expired decisions may carry a reason.
         rejectionReason: p.rejectionReason ?? p.adminNotes ?? null,
       };
     }));
+    return { data, total, page, limit, totalPages: Math.ceil(total / limit) };
   }
 
   async getStats() {
@@ -603,6 +603,47 @@ export class PaymentsService {
     return this.enrichWithUser([mapped]).then((enriched) => enriched[0] ?? null);
   }
 
+  private reportFilters(dateFrom?: string, dateTo?: string, methods?: string) {
+    const day = /^\d{4}-\d{2}-\d{2}$/;
+    const start = dateFrom && day.test(dateFrom) ? dateFrom + 'T00:00:00+05:30' : dateFrom;
+    const end = dateTo && day.test(dateTo)
+      ? new Date(Date.parse(dateTo + 'T00:00:00+05:30') + 86400000).toISOString()
+      : undefined;
+    return { start, end, list: methods?.split(',').map(m => m.trim()).filter(Boolean) };
+  }
+
+  async depositSummary(dateFrom?: string, dateTo?: string, methods?: string) {
+    const days = new Map<string, { count: number; total: number }>();
+    let cursor: string | undefined;
+    // Fetch only the fields needed for aggregation. Keyset paging avoids
+    // truncating totals at the API's per-request row cap.
+    const cutoff = new Date().toISOString();
+    const { start, end, list } = this.reportFilters(dateFrom, dateTo, methods);
+    for (;;) {
+      let query =
+        supabase.from('payments').select('id,created_at,amount')
+          .eq('type', 'deposit').eq('status', 'completed').lte('created_at', cutoff);
+      if (start) query = query.gte('created_at', start);
+      if (end) query = query.lt('created_at', end);
+      else if (dateTo) query = query.lte('created_at', dateTo);
+      if (list?.length) query = query.in('method', list);
+      if (cursor) query = query.gt('id', cursor);
+      const { data, error } = await query.order('id').limit(1000);
+      if (error) throw error;
+      if (!data?.length) break;
+      for (const row of data) {
+        const day = new Date(Date.parse(row.created_at) + 330 * 60000).toISOString().slice(0, 10);
+        const entry = days.get(day) ?? { count: 0, total: 0 };
+        entry.count++;
+        entry.total += Math.round(Number(row.amount) * 100);
+        days.set(day, entry);
+      }
+      cursor = data[data.length - 1].id;
+    }
+    return Array.from(days, ([date, entry]) => ({ date, count: entry.count, total: entry.total / 100 }))
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }
+
   async getAllPayments({ page, limit, type, status, dateFrom, dateTo, search, methods }: {
     page: number;
     limit: number;
@@ -621,23 +662,11 @@ export class PaymentsService {
 
     if (type) query = query.eq('type', type);
     if (status) query = query.eq('status', status);
-    if (dateFrom) {
-      const start = /^\d{4}-\d{2}-\d{2}$/.test(dateFrom) ? `${dateFrom}T00:00:00+05:30` : dateFrom;
-      query = query.gte('created_at', start);
-    }
-    if (dateTo) {
-      if (/^\d{4}-\d{2}-\d{2}$/.test(dateTo)) {
-        const endExclusive = new Date(`${dateTo}T00:00:00+05:30`);
-        endExclusive.setUTCDate(endExclusive.getUTCDate() + 1);
-        query = query.lt('created_at', endExclusive.toISOString());
-      } else {
-        query = query.lte('created_at', dateTo);
-      }
-    }
-    if (methods) {
-      const list = methods.split(',').map((m) => m.trim()).filter(Boolean);
-      if (list.length) query = query.in('method', list);
-    }
+    const { start, end, list } = this.reportFilters(dateFrom, dateTo, methods);
+    if (start) query = query.gte('created_at', start);
+    if (end) query = query.lt('created_at', end);
+    else if (dateTo) query = query.lte('created_at', dateTo);
+    if (list?.length) query = query.in('method', list);
     if (search?.trim()) {
       const term = search.trim();
       // Search user names and mobile numbers through the users table, then
@@ -660,7 +689,8 @@ export class PaymentsService {
       }
     }
 
-    const { data, count } = await query.order('created_at', { ascending: false }).range(from, to);
+    const { data, count, error } = await query.order('created_at', { ascending: false }).order('id').range(from, to);
+    if (error) throw error;
 
     const mapped = (data || []).map((row: any) => mapAdminPayment(row));
     const enriched = await this.enrichWithUser(mapped);

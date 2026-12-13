@@ -40,7 +40,14 @@ export interface JantriData {
   panel: JantriCell[];
 }
 
+export interface DepositDay { date: string; count: number; total: number }
+
 export const reportsService = {
+  async getDepositSummary({ method, from, to }: AddFundReportParams) {
+    return get<{ days: DepositDay[] }>('/v1/admin/payments/deposit-summary', {
+      methods: method === 'all' ? undefined : method, from, to,
+    });
+  },
   async getAddFundReport(params: AddFundReportParams = {}): Promise<PaginatedPaymentsResponse> {
     const query: Record<string, string> = { type: 'deposit' };
     if (params.method && params.method !== 'all') query.methods = params.method;

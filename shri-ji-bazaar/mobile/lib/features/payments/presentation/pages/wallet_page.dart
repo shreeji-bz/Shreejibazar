@@ -76,7 +76,7 @@ class _WalletPageState extends State<WalletPage> {
                       ),
                       const Spacer(),
                       Text(
-                        '₹ ${total.toStringAsFixed(0)}',
+                        '₹ ${available.toStringAsFixed(0)}',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -88,13 +88,13 @@ class _WalletPageState extends State<WalletPage> {
 
                   const SizedBox(height: 20),
 
-                  // Total Balance
+                  // Spendable balance
                   Center(
                     child: Column(
                       children: [
-                        Text('Total Balance', style: AppTextStyles.body.copyWith(color: AppColors.textSecondary)),
+                        Text('Available Balance', style: AppTextStyles.body.copyWith(color: AppColors.textSecondary)),
                         const SizedBox(height: 8),
-                        Text('₹ ${total.toStringAsFixed(0)}', style: AppTextStyles.heading.copyWith(fontSize: 32, color: AppColors.goldText)),
+                        Text('₹ ${available.toStringAsFixed(0)}', style: AppTextStyles.heading.copyWith(fontSize: 32, color: AppColors.goldText)),
                       ],
                     ),
                   ),
@@ -117,9 +117,9 @@ class _WalletPageState extends State<WalletPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Available', style: AppTextStyles.bodySmall.copyWith(color: AppColors.goldText, fontWeight: FontWeight.w600)),
+                              Text('Total incl. reserved', style: AppTextStyles.bodySmall.copyWith(color: AppColors.goldText, fontWeight: FontWeight.w600)),
                               const SizedBox(height: 8),
-                              Text('₹ ${available.toStringAsFixed(0)}', style: AppTextStyles.cardTitle.copyWith(color: AppColors.goldText)),
+                              Text('₹ ${total.toStringAsFixed(0)}', style: AppTextStyles.cardTitle.copyWith(color: AppColors.goldText)),
                             ],
                           ),
                         ),
@@ -136,7 +136,7 @@ class _WalletPageState extends State<WalletPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Pending Withdrawal', style: AppTextStyles.bodySmall.copyWith(color: pending > 0 ? AppColors.goldText : AppColors.textMuted, fontWeight: FontWeight.w600)),
+                              Text('Processing Withdrawal', style: AppTextStyles.bodySmall.copyWith(color: pending > 0 ? AppColors.goldText : AppColors.textMuted, fontWeight: FontWeight.w600)),
                               const SizedBox(height: 8),
                               Text('₹ ${pending.toStringAsFixed(0)}', style: AppTextStyles.cardTitle.copyWith(color: pending > 0 ? AppColors.goldText : AppColors.textMuted)),
                             ],

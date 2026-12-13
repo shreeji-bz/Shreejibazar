@@ -196,6 +196,7 @@ export class PaymentsRepository {
     limit: number,
     type?: string,
     status?: string,
+    methods?: string[],
   ): Promise<{ data: PaymentEntity[]; total: number }> {
     const from = (page - 1) * limit;
     const to = from + limit - 1;
@@ -205,7 +206,10 @@ export class PaymentsRepository {
     if (type) query = query.eq('type', type);
     if (status) query = query.eq('status', status);
 
-    const { data, count } = await query.order('created_at', { ascending: false }).range(from, to);
+    if (methods?.length) query = query.in('method', methods);
+    const { data, count, error } = await query.order('created_at', { ascending: status === 'pending' && type === 'withdrawal' })
+      .order('id').range(from, to);
+    if (error) throw error;
 
     return {
       data: (data || []).map(this.mapRow),
@@ -345,12 +349,13 @@ export class PaymentsRepository {
    * so read it defensively (select('*')) — missing column => 0 reserved.
    */
   async getWallet(userId: string): Promise<{ balance: number; pendingWithdrawal: number; available: number }> {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('point_wallets')
       .select('*')
       .eq('user_id', userId)
       .maybeSingle();
 
+    if (error) throw error;
     const balance = data?.balance ?? 0;
     const pendingWithdrawal = Number(data?.pending_withdrawal ?? 0);
     return { balance, pendingWithdrawal, available: balance - pendingWithdrawal };

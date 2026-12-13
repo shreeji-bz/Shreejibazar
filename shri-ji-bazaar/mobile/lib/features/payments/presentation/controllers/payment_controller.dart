@@ -152,7 +152,7 @@ class PaymentController extends ChangeNotifier {
     try {
       final points = await getWallet();
       // `available` = balance minus reserved withdrawals (server-side).
-      _availableBalance = (points.balance - points.pendingWithdrawal).toDouble();
+      _availableBalance = points.available.toDouble();
       _pendingWithdrawal = points.pendingWithdrawal.toDouble();
       notifyListeners();
     } catch (e) {
@@ -339,7 +339,7 @@ class PaymentController extends ChangeNotifier {
       ]);
       _history = results[0] as List<PaymentEntity>;
       final points = results[1] as PointsEntity;
-      _availableBalance = (points.balance - points.pendingWithdrawal).toDouble();
+      _availableBalance = points.available.toDouble();
       _pendingWithdrawal = points.pendingWithdrawal.toDouble();
       _error = null;
       notifyListeners();

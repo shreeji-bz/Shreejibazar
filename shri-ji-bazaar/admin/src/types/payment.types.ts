@@ -28,6 +28,8 @@ export interface Payment {
   updatedAt?: string;
   // --- Withdrawal details (admin requests module) ---
   rejectionReason?: string | null;
+  upiId?: string | null;
+  qrImageUrl?: string | null;
   bankName?: string | null;
   accountNumber?: string | null;
   ifscCode?: string | null;

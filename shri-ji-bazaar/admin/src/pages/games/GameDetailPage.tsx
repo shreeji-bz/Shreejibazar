@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { fetchGame } from '../../services/game.service';
+import { useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -11,27 +12,32 @@ export const GameDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const current = useSelector((state: RootState) => state.games.current);
 
+  const [error, setError] = useState('');
   useEffect(() => {
-    if (id && (!current || current.id !== id)) {
-      // In a full implementation, fetch the game by ID here
-      dispatch(setCurrentGame(null));
-    }
-  }, [id, current, dispatch]);
+    if (!id || current?.id === id) return;
+    let active = true;
+    setError('');
+    fetchGame(id).then(result => {
+      if (!result.data || result.data.id !== id) throw new Error('Game not found');
+      if (active) dispatch(setCurrentGame(result.data));
+    }).catch(e => { if (active) setError(e.message); });
+    return () => { active = false; };
+  }, [id, current?.id, dispatch]);
 
-  if (!current) {
+  if (!current || current.id !== id) {
     return (
       <div className="p-4 sm:p-6">
-        <button onClick={() => navigate(-1)} className="flex items-center text-text-muted hover:text-text-primary mb-4">
+        <button onClick={() => navigate('/games')} className="flex items-center text-text-muted hover:text-text-primary mb-4">
           <ArrowLeft size={18} className="mr-2" /> Back to Games
         </button>
-        <p className="text-text-muted">No game selected. Click a game row on the Games page.</p>
+        <p className="text-text-muted">{error || 'Loading game…'}</p>
       </div>
     );
   }
 
   return (
     <div className="p-4 sm:p-6">
-      <button onClick={() => navigate(-1)} className="flex items-center text-text-muted hover:text-text-primary mb-6">
+      <button onClick={() => navigate('/games')} className="flex items-center text-text-muted hover:text-text-primary mb-6">
         <ArrowLeft size={18} className="mr-2" /> Back to Games
       </button>
 
