@@ -67,10 +67,17 @@ export const Settings = () => {
       </div>
 
       {settingError && <p role="alert">{settingError}</p>}
-      <label>Haruf result digits for new bids <select value={haruf} onChange={e => void saveRule('andar_position', e.target.value)}>
-        <option value="first">Andar first digit · Bahar last digit</option>
-        <option value="last">Andar last digit · Bahar first digit</option>
-      </select></label>
+      <label className="mb-8 flex flex-col gap-3 rounded-xl border border-border bg-card p-4 lg:flex-row lg:items-center lg:justify-between">
+        <span className="font-medium text-text-primary">Haruf result digits for new bids</span>
+        <select
+          className="min-h-11 w-full min-w-0 rounded-lg border border-border bg-background-secondary px-3 py-2 text-sm text-text-primary focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40 lg:w-80 [.dark_&]:[color-scheme:dark]"
+          value={haruf}
+          onChange={e => void saveRule('andar_position', e.target.value)}
+        >
+          <option className="bg-card text-text-primary" value="first">Andar first digit · Bahar last digit</option>
+          <option className="bg-card text-text-primary" value="last">Andar last digit · Bahar first digit</option>
+        </select>
+      </label>
       {/* ---- Admin-approved withdrawals: daily cutoff + user-facing copy ---- */}
       <h2 className="text-lg font-semibold mb-4">Withdrawal Rules</h2>
       <div className="bg-card border border-border rounded-xl divide-y divide-border mb-8">
