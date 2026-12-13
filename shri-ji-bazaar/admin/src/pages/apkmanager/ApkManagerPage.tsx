@@ -44,12 +44,23 @@ export const ApkManagerPage = () => {
   useEffect(() => { load(); }, []);
 
   const handleSaveAll = async () => {
+    const apkUrl = (values['app.apk_url'] ?? '').trim();
+    if (apkUrl || values['force_update_apk'] === 'true') {
+      try {
+        const url = new URL(apkUrl);
+        if (url.protocol !== 'https:' || url.username || url.password) throw new Error();
+      } catch {
+        setSavedAt(null);
+        setError('Enter a valid HTTPS download link before saving or requiring an update.');
+        return;
+      }
+    }
     setSaving(true);
     setError(null);
     try {
       // Save every key in one pass (changelog may be empty = cleared).
       await Promise.all([
-        appsettingsService.saveApkSetting('app.apk_url', values['app.apk_url'] ?? ''),
+        appsettingsService.saveApkSetting('app.apk_url', apkUrl),
         appsettingsService.saveApkSetting('app.apk_version', values['app.apk_version'] ?? ''),
         appsettingsService.saveApkSetting('app.apk_changelog', values['app.apk_changelog'] ?? ''),
         appsettingsService.saveApkSetting('force_update_apk', values['force_update_apk'] === 'true' ? 'true' : 'false'),
