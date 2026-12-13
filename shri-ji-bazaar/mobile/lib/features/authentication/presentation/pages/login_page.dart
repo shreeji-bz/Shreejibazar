@@ -48,7 +48,7 @@ class LoginPage extends StatelessWidget {
                           border: Border.all(color: AppColors.border),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.06),
+                              color: Colors.black.withValues(alpha: 0.06),
                               blurRadius: 20,
                               offset: const Offset(0, 8),
                             ),
@@ -149,7 +149,7 @@ class _BrandBanner extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.gold.withOpacity(0.18),
+            color: AppColors.gold.withValues(alpha: 0.18),
             blurRadius: 22,
             offset: const Offset(0, 8),
           ),
@@ -257,7 +257,7 @@ class _BannerGlow extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: RadialGradient(
-          colors: [AppColors.gold.withOpacity(0.22), Colors.transparent],
+          colors: [AppColors.gold.withValues(alpha: 0.22), Colors.transparent],
         ),
       ),
     );
@@ -282,7 +282,7 @@ class _CoinMark extends StatelessWidget {
         color: const Color(0xFF211605),
         border: Border.all(color: AppColors.gold, width: 1.2),
         boxShadow: [
-          BoxShadow(color: AppColors.gold.withOpacity(0.18), blurRadius: 8),
+          BoxShadow(color: AppColors.gold.withValues(alpha: 0.18), blurRadius: 8),
         ],
       ),
       child: Text(
@@ -315,7 +315,8 @@ class _LoginFormState extends State<_LoginForm> {
     super.initState();
     // Old users keep access: pre-fill the identifier they last used so they
     // don't have to re-type it. (New users register instead.)
-    SecureStorage.readCredential().then((saved) {
+    SecureStorage.readCredential().catchError((_) => null).then((saved) {
+      if (!mounted) return;
       if (saved != null && saved.isNotEmpty && _identifierController.text.isEmpty) {
         _identifierController.text = saved;
       }

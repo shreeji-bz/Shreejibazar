@@ -99,7 +99,7 @@ class _AboutContent extends StatelessWidget {
               Card(
                 child: Column(
                   children: [
-                    if (whatsapp != null && whatsapp.isNotEmpty)
+                    if (whatsapp.isNotEmpty)
                       ListTile(
                         title: Text('WhatsApp', style: AppTextStyles.cardTitle),
                         subtitle: Text(whatsapp, style: AppTextStyles.bodySmall),
@@ -109,7 +109,7 @@ class _AboutContent extends StatelessWidget {
                     else
                       const ListTile(title: Text('WhatsApp'), subtitle: Text('Not set')),
                     const Divider(height: 1),
-                    if (telegram != null && telegram.isNotEmpty)
+                    if (telegram.isNotEmpty)
                       ListTile(
                         title: Text('Telegram', style: AppTextStyles.cardTitle),
                         subtitle: Text(telegram, style: AppTextStyles.bodySmall),
@@ -119,7 +119,7 @@ class _AboutContent extends StatelessWidget {
                     else
                       const ListTile(title: Text('Telegram'), subtitle: Text('Not set')),
                     const Divider(height: 1),
-                    if (email != null && email.isNotEmpty)
+                    if (email.isNotEmpty)
                       ListTile(
                         title: Text('Email', style: AppTextStyles.cardTitle),
                         subtitle: Text(email, style: AppTextStyles.bodySmall),
@@ -129,7 +129,7 @@ class _AboutContent extends StatelessWidget {
                     else
                       const ListTile(title: Text('Email'), subtitle: Text('Not set')),
                     const Divider(height: 1),
-                    if (supportUrl != null && supportUrl.isNotEmpty)
+                    if (supportUrl.isNotEmpty)
                       ListTile(
                         title: Text('Support', style: AppTextStyles.cardTitle),
                         subtitle: Text(supportUrl, style: AppTextStyles.bodySmall),

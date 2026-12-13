@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/network/api_service.dart';
 import 'package:fluttertoast/fluttertoast.dart';
@@ -24,7 +25,7 @@ class ImbPaymentPage extends StatefulWidget {
   State<ImbPaymentPage> createState() => _ImbPaymentPageState();
 }
 
-class _ImbPaymentPageState extends State<ImbPaymentPage> {
+class _ImbPaymentPageState extends State<ImbPaymentPage> with WidgetsBindingObserver {
   late final WebViewController _webViewController;
   bool _isLoading = true;
   bool _isProcessing = false;
@@ -34,10 +35,27 @@ class _ImbPaymentPageState extends State<ImbPaymentPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _webViewController = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(
         NavigationDelegate(
+          onNavigationRequest: (request) async {
+            final uri = Uri.tryParse(request.url);
+            if (uri == null) return NavigationDecision.prevent;
+            if (const {'upi', 'phonepe', 'paytmmp', 'tez', 'gpay'}.contains(uri.scheme)) {
+              try {
+                if (await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+                  return NavigationDecision.prevent;
+                }
+              } catch (_) {
+                // Keep checkout open so another payment method can be chosen.
+              }
+              if (mounted) Fluttertoast.showToast(msg: 'Could not open this UPI app.');
+              return NavigationDecision.prevent;
+            }
+            return NavigationDecision.navigate;
+          },
           onPageStarted: (_) {
             if (mounted) {
               setState(() => _isLoading = true);
@@ -62,13 +80,21 @@ class _ImbPaymentPageState extends State<ImbPaymentPage> {
       ..loadRequest(Uri.parse(widget.paymentUrl));
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_isProcessing && _error == null) {
+      _checkDeposit();
+    }
+  }
+
   void _startPollingForResult() {
+    if (!mounted || _isProcessing || _error != null) return;
     _pollTimer ??= Timer.periodic(const Duration(seconds: 12), (_) => _checkDeposit());
   }
 
   bool _checking = false;
   Future<void> _checkDeposit() async {
-    if (!mounted || _checking) return;
+    if (!mounted || _checking || _isProcessing) return;
     _checking = true;
     try {
       final data = await ApiService().post('/payments/imb/${widget.depositId}/verify');
@@ -79,7 +105,7 @@ class _ImbPaymentPageState extends State<ImbPaymentPage> {
         await context.read<PaymentController>().loadHistory();
         if (!mounted) return;
         Fluttertoast.showToast(msg: 'Payment received. Your wallet has been credited.');
-        context.pop(true);
+        if (ModalRoute.of(context)?.isCurrent == true) context.pop(true);
       } else if (['failed', 'rejected', 'cancelled'].contains(data['status'])) {
         _pollTimer?.cancel();
         _handlePaymentFailed();
@@ -110,6 +136,7 @@ class _ImbPaymentPageState extends State<ImbPaymentPage> {
   @override
   void dispose() {
     _pollTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 

@@ -53,6 +53,7 @@ GoRouter createRouter(BuildContext context) {
     // Re-run redirects immediately when login/logout changes auth state.
     refreshListenable: authController,
     redirect: (context, state) {
+      if (state.matchedLocation == RouteNames.maintenance) return null;
       final isLoggedIn = authController.isAuthenticated;
       final isAuthRoute = state.matchedLocation == RouteNames.login ||
           state.matchedLocation == RouteNames.register ||

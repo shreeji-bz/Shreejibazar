@@ -18,8 +18,8 @@ class PaymentRepository implements IPaymentRepository {
   }
 
   @override
-  Future<List<PaymentEntity>> getPaymentHistory({int page = 1, int limit = 20}) async {
-    return await _datasource.getPaymentHistory(page: page, limit: limit);
+  Future<List<PaymentEntity>> getPaymentHistory({int page = 1, int limit = 20, String? type}) async {
+    return await _datasource.getPaymentHistory(page: page, limit: limit, type: type);
   }
 
   @override

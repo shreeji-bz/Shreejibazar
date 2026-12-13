@@ -316,20 +316,6 @@ class PaymentController extends ChangeNotifier {
     }
   }
 
-  /// Withdrawal requests only (all statuses) for the Withdrawal History
-  /// screen. Refreshes the open-requests list so the reservation figures
-  /// stay consistent.
-  Future<List<PaymentEntity>> getWithdrawalHistory() async {
-    // Load fresh from the server so new/changed requests are reflected.
-    final history = await getPaymentHistory(page: 1, limit: 50);
-    _history = history;
-    _pendingWithdrawals
-      ..clear()
-      ..addAll(history.where((p) => p.type == 'withdrawal' && p.status == 'pending').toList());
-    notifyListeners();
-    return history.where((p) => p.type == 'withdrawal').toList();
-  }
-
   Future<void> loadHistory({int page = 1, int limit = 20}) async {
     _setLoading(true);
     try {

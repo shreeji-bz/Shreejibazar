@@ -16,7 +16,7 @@ class SupportDatasource {
   }
 
   Future<TicketEntity> createTicket({required String subject, required String category, required String description, String? attachment}) async {
-    final data = await _api.post('/support/tickets', data: {
+    final data = await _api.post('/support', data: {
       'subject': subject,
       'category': category,
       'description': description,

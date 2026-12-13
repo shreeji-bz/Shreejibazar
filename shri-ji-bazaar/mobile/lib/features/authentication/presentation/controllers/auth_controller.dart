@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:shri_ji_bazaar/core/network/api_interceptors.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../../core/network/api_client.dart';
@@ -18,12 +19,28 @@ class AuthController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get isAuthenticated => _status == AuthStatus.authenticated;
 
+  @override
+  void dispose() {
+    if (AuthInterceptor.onSessionExpired == _silentLogout) {
+      AuthInterceptor.onSessionExpired = null;
+    }
+    super.dispose();
+  }
+
   AuthController() {
+    AuthInterceptor.onSessionExpired = _silentLogout;
     _checkAuthStatus();
   }
 
   Future<void> _checkAuthStatus() async {
-    final token = await SecureStorage.readToken();
+    String? token;
+    try {
+      token = await SecureStorage.readToken();
+    } catch (_) {
+      _status = AuthStatus.unauthenticated;
+      notifyListeners();
+      return;
+    }
     if (token == null || token.isEmpty) {
       _status = AuthStatus.unauthenticated;
       notifyListeners();
@@ -302,7 +319,7 @@ class AuthController extends ChangeNotifier {
       final msg = e.response?.data?['message'];
       if (msg != null && msg.isNotEmpty) return msg.toString();
     } catch (_) {}
-    return e.toString().replaceFirst('Exception: ', '');
+    return 'Unable to complete the request. Please try again.';
   }
 
   Future<void> forgotPassword(String mobile) async {

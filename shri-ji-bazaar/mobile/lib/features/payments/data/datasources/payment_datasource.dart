@@ -23,10 +23,10 @@ class PaymentDatasource {
     return PaymentModel.fromJson(result as Map<String, dynamic>);
   }
 
-  Future<List<PaymentEntity>> getPaymentHistory({int page = 1, int limit = 20}) async {
+  Future<List<PaymentEntity>> getPaymentHistory({int page = 1, int limit = 20, String? type}) async {
     final result = await _api.get(
       '/payments/history',
-      queryParameters: {'page': page, 'limit': limit},
+      queryParameters: {'page': page, 'limit': limit, if (type != null) 'type': type},
     );
     final List<dynamic> list = result is List ? result : (result['items'] ?? result['data'] ?? []);
     return list.map((item) => PaymentModel.fromJson(item as Map<String, dynamic>)).toList();

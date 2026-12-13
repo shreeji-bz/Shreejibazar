@@ -1,91 +1,30 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:shri_ji_bazaar/core/theme/app_colors.dart';
 import 'package:shri_ji_bazaar/core/theme/app_text_styles.dart';
 import 'package:shri_ji_bazaar/core/utils/formatters.dart';
 import 'package:shri_ji_bazaar/core/widgets/sidebar_toggle.dart';
 import '../../domain/entities/payment_entity.dart';
-import '../controllers/payment_controller.dart';
+import 'history_list.dart';
 
-/// Withdrawal history — the user's withdrawal requests with their
-/// lifecycle status: Pending / Approved / Rejected / Expired.
-///
-/// Reads `PaymentController.history` filtered to withdrawals (the server
-/// returns the request rows; statuses mirror the payments table).
-class WithdrawalHistoryPage extends StatefulWidget {
+class WithdrawalHistoryPage extends StatelessWidget {
   const WithdrawalHistoryPage({super.key});
 
   @override
-  State<WithdrawalHistoryPage> createState() => _WithdrawalHistoryPageState();
-}
-
-class _WithdrawalHistoryPageState extends State<WithdrawalHistoryPage> {
-  bool _loading = false;
-
-  /// Withdrawal rows only, most recent first.
-  List<PaymentEntity> _withdrawals = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    try {
-      final history = await context.read<PaymentController>().getWithdrawalHistory();
-      setState(() => _withdrawals = history.where((p) => p.type == 'withdrawal').toList());
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: const SidebarToggle(),
-        title: const Text('Withdrawal History'),
-        actions: [
-          IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh_rounded)),
-        ],
-      ),
-      body: _loading && _withdrawals.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : _withdrawals.isEmpty
-              ? _empty(context)
-              : ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: _withdrawals.length,
-                  itemBuilder: (context, index) => _Tile(
-                    payment: _withdrawals[index],
-                    onRefresh: _load,
-                  ),
-                ),
-    );
-  }
-
-  Widget _empty(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.account_balance_wallet_outlined, size: 56, color: AppColors.textMuted.withValues(alpha: 0.4)),
-          const SizedBox(height: 14),
-          Text('No withdrawals yet', style: AppTextStyles.heading.copyWith(fontSize: 20)),
-          const SizedBox(height: 6),
-          Text('Your withdrawal requests will appear here.', style: AppTextStyles.bodySmall),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+            leading: const SidebarToggle(),
+            title: const Text('Withdrawal History')),
+        body: HistoryList(
+          withdrawals: true,
+          itemBuilder: (_, payment) => _Tile(payment: payment),
+        ),
+      );
 }
 
 class _Tile extends StatefulWidget {
   final PaymentEntity payment;
-  final VoidCallback onRefresh;
-  const _Tile({required this.payment, required this.onRefresh});
+
+  const _Tile({required this.payment});
 
   @override
   State<_Tile> createState() => _TileState();
@@ -95,12 +34,17 @@ class _TileState extends State<_Tile> {
   // Status chip styles per lifecycle state.
   Color _statusColor(String status) {
     switch (status) {
-      case 'pending': return AppColors.warning;
-      case 'completed': return AppColors.success;
-      case 'approved': return AppColors.warning;
+      case 'pending':
+        return AppColors.warning;
+      case 'completed':
+        return AppColors.success;
+      case 'approved':
+        return AppColors.warning;
       case 'rejected':
-      case 'expired': return AppColors.error;
-      default: return AppColors.textMuted;
+      case 'expired':
+        return AppColors.error;
+      default:
+        return AppColors.textMuted;
     }
   }
 
@@ -118,7 +62,10 @@ class _TileState extends State<_Tile> {
     // For completed/expired/rejected requests, show when the decision happened;
     // pending requests still show when the user submitted the request.
     final eventDate = switch (p.status) {
-      'approved' || 'completed' || 'rejected' || 'expired' =>
+      'approved' ||
+      'completed' ||
+      'rejected' ||
+      'expired' =>
         p.updatedAt ?? p.completedAt ?? p.createdAt,
       _ => p.createdAt,
     };
@@ -137,7 +84,8 @@ class _TileState extends State<_Tile> {
     final color = _statusColor(p.status);
     final isPending = p.status == 'pending';
     // After 3-4s of pending, the user sees the "money is safe" note.
-    final showPendingNotice = isPending && DateTime.now().difference(p.createdAt) < const Duration(minutes: 30);
+    final showPendingNotice = isPending &&
+        DateTime.now().difference(p.createdAt) < const Duration(minutes: 30);
 
     // Rejection/decision reason (admin note or rejection reason).
     final reason = p.rejectionReason ?? p.adminNotes;
@@ -205,7 +153,9 @@ class _TileState extends State<_Tile> {
                     children: [
                       Text('Withdrawal', style: AppTextStyles.cardTitle),
                       const SizedBox(height: 2),
-                      Text(_subline(p), style: AppTextStyles.bodySmall.copyWith(color: AppColors.textMuted)),
+                      Text(_subline(p),
+                          style: AppTextStyles.bodySmall
+                              .copyWith(color: AppColors.textMuted)),
                     ],
                   ),
                 ),
@@ -213,13 +163,18 @@ class _TileState extends State<_Tile> {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text('-₹${p.amount.toStringAsFixed(0)}',
-                        style: AppTextStyles.points.copyWith(color: color, fontSize: 15)),
+                        style: AppTextStyles.points
+                            .copyWith(color: color, fontSize: 15)),
                     const SizedBox(height: 4),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(6)),
                       child: Text(_label(p.status),
-                          style: AppTextStyles.caption.copyWith(color: color, fontSize: 10)),
+                          style: AppTextStyles.caption
+                              .copyWith(color: color, fontSize: 10)),
                     ),
                   ],
                 ),
@@ -233,13 +188,15 @@ class _TileState extends State<_Tile> {
                     p.status == 'approved'
                         ? 'Approved and awaiting payout.'
                         : 'Pending admin approval. Your money is safe in your wallet.',
-                    style: AppTextStyles.bodySmall.copyWith(color: AppColors.warning)),
+                    style: AppTextStyles.bodySmall
+                        .copyWith(color: AppColors.warning)),
               ),
             if (showReason && reason != null && reason.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text('Reason: $reason',
-                    style: AppTextStyles.bodySmall.copyWith(color: AppColors.error)),
+                    style: AppTextStyles.bodySmall
+                        .copyWith(color: AppColors.error)),
               ),
           ],
         ),

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class SecureStorage {
@@ -13,12 +14,37 @@ class SecureStorage {
   static const String _keyUser = 'cached_user';
   static const String _keyCredentials = 'login_credentials';
 
+  // Serialize reads of the same key so concurrent requests recover once.
+  static final _reads = <String, Future<String?>>{};
+
+  static Future<String?> _read(String key) => _reads.putIfAbsent(
+        key,
+        () => _readOnce(key).whenComplete(() {
+          _reads.remove(key);
+        }),
+      );
+
+  static Future<String?> _readOnce(String key) async {
+    try {
+      return await _storage.read(key: key);
+    } on PlatformException catch (error) {
+      final details = '${error.code} ${error.message} ${error.details}';
+      if (!RegExp(
+              'BAD_DECRYPT|BadPaddingException|AEADBadTagException|InvalidKeyException|KeyPermanentlyInvalidatedException',
+              caseSensitive: false)
+          .hasMatch(details)) rethrow;
+      // Never erase other preferences or payment data on a failed read.
+      await _storage.delete(key: key);
+      return null;
+    }
+  }
+
   static Future<void> writeToken(String token) async {
     await _storage.write(key: _keyToken, value: token);
   }
 
   static Future<String?> readToken() async {
-    return await _storage.read(key: _keyToken);
+    return await _read(_keyToken);
   }
 
   static Future<void> writeRefreshToken(String token) async {
@@ -26,7 +52,7 @@ class SecureStorage {
   }
 
   static Future<String?> readRefreshToken() async {
-    return await _storage.read(key: _keyRefreshToken);
+    return await _read(_keyRefreshToken);
   }
 
   static Future<void> writeUser(Map<String, dynamic> user) async {
@@ -34,7 +60,7 @@ class SecureStorage {
   }
 
   static Future<Map<String, dynamic>?> readUser() async {
-    final raw = await _storage.read(key: _keyUser);
+    final raw = await _read(_keyUser);
     if (raw == null) return null;
     try {
       return Map<String, dynamic>.from(jsonDecode(raw));
@@ -58,7 +84,7 @@ class SecureStorage {
   }
 
   static Future<String?> readCredential() async {
-    return await _storage.read(key: _keyCredentials);
+    return await _read(_keyCredentials);
   }
 
   static Future<void> deleteAll() async {

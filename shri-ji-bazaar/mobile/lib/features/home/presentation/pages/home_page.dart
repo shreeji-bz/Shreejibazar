@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../settings/presentation/controllers/settings_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -125,21 +126,25 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Future<void> _openWhatsApp() async {
-    final phone = Uri.encodeComponent('YOUR_PHONE_NUMBER');
-    final text = Uri.encodeComponent('Hello');
-    final url = 'https://wa.me/$phone?text=$text';
-    final uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+  Future<void> _openContact(bool whatsapp) async {
+    final settings = context.read<SettingsController>();
+    try {
+      await settings.loadContact();
+      if (!mounted) return;
+      final value = (whatsapp ? settings.whatsApp : settings.telegram).trim();
+      final target = whatsapp
+          ? value.replaceAll(RegExp(r'[^0-9]'), '')
+          : value.replaceFirst(RegExp(r'^(@|https?://t.me/)'), '');
+      if (target.isNotEmpty) {
+        final uri = Uri.parse(whatsapp ? 'https://wa.me/$target' : 'https://t.me/$target');
+        if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+      }
+    } catch (_) {
+      // Show a retryable error below.
     }
-  }
-
-  Future<void> _openTelegram() async {
-    final telegramUrl = Uri.parse('https://t.me/YOUR_USERNAME');
-    if (await canLaunchUrl(telegramUrl)) {
-      await launchUrl(telegramUrl, mode: LaunchMode.externalApplication);
-    }
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Contact unavailable. Please try again later.')),
+    );
   }
 
   Future<void> _openBanner(BannerEntity banner) async {
@@ -472,7 +477,7 @@ class _HomePageState extends State<HomePage> {
                 backgroundColor: AppColors.goldDark,
                 textColor: Colors.white,
                 icon: Icons.message_rounded,
-                onTap: _openWhatsApp,
+                onTap: () => _openContact(true),
               ),
             ),
             const SizedBox(width: 8),
@@ -482,7 +487,7 @@ class _HomePageState extends State<HomePage> {
                 backgroundColor: AppColors.cardTertiary,
                 textColor: AppColors.goldText,
                 icon: Icons.telegram_rounded,
-                onTap: _openTelegram,
+                onTap: () => _openContact(false),
               ),
             ),
           ],

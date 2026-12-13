@@ -18,7 +18,7 @@ class ImbPaymentRepository implements IPaymentRepository {
   }
 
   @override
-  Future<List<PaymentEntity>> getPaymentHistory({int page = 1, int limit = 20}) {
+  Future<List<PaymentEntity>> getPaymentHistory({int page = 1, int limit = 20, String? type}) {
     throw UnsupportedError('Use payment datasource for history');
   }
 
