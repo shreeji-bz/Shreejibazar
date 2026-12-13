@@ -1,3 +1,4 @@
+import { expireWithdrawal } from './expireWithdrawal';
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Loader2, RefreshCw, X, Eye } from 'lucide-react';
 import { reportsService } from '../../services/reports.service';
@@ -6,7 +7,7 @@ import { Button } from '../../components/common/Button';
 import { Table, TableRow, TableCell } from '../../components/common/Table';
 import type { Payment, PaginatedPaymentsResponse } from '../../types/payment.types';
 
-const STATUS_TABS = ['all', 'pending', 'approved', 'rejected', 'completed', 'failed'] as const;
+const STATUS_TABS = ['all', 'pending', 'approved', 'rejected', 'completed', 'expired', 'failed'] as const;
 type StatusTab = (typeof STATUS_TABS)[number];
 
 const STATUS_BADGE: Record<string, string> = {
@@ -185,6 +186,10 @@ export const WithdrawalsPage = ({ methodFilter }: WithdrawalsPageProps) => {
               <TableCell className="text-xs text-text-muted whitespace-nowrap">{formatDate(payment.createdAt)}</TableCell>
               <TableCell>
                 <div className="flex items-center gap-2">
+                  {['pending', 'approved'].includes(payment.status) && (
+                    <Button variant="outline" size="sm" disabled={actionId !== null}
+                      onClick={() => expireWithdrawal(payment, setActionId, setError, load)}>Expire</Button>
+                  )}
                   {payment.status === 'pending' ? (
                     <>
                       <Button variant="secondary" size="sm" disabled={actionId !== null} onClick={() => handleApprove(payment)} className="!bg-success/15 !text-success hover:!bg-success/25">

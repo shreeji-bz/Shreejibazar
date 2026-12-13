@@ -345,80 +345,27 @@ export class PaymentsService {
     return claimed;
   }
 
-  /**
-   * System EXPIRY: the admin left a pending request idle past the timeout.
-   * Release the hold, mark it expired, notify + audit. Idempotent-safe via
-   * the guarded claim (only 'pending' can move to 'expired').
-   */
-  async expireWithdrawal(id: string): Promise<PaymentEntity | null> {
+  async expireWithdrawal(id: string, adminId: string, status: string) {
     const payment = await this.paymentsRepo.findById(id);
-    if (!payment || payment.type !== 'withdrawal' || payment.status !== 'pending') return null;
-
-    // processed_by is a UUID column, so the system actor is NOT written there;
-    // attribution lives in admin_notes + the audit row below.
-    const claimed = await this.paymentsRepo.claimDecision(id, 'expired', {
-      admin_notes: 'Expired — no admin action within the response window',
-    });
-    if (!claimed) return null;
-
-    const release = await this.paymentsRepo.releaseWithdrawal(
-      payment.userId,
-      payment.amount,
-      id,
-      `Withdrawal expired ${id}`,
-    );
-    if (!release.ok && !release.missing) {
-      // Keep the request retryable by the next scheduled pass instead of
-      // leaving an expired request with its wallet amount still reserved.
-      await this.paymentsRepo.rollbackDecision(id, 'expired');
-      throw new Error(release.error || 'Failed to release expired withdrawal amount');
+    if (!payment || payment.type !== 'withdrawal' || payment.status !== status ||
+        !['pending', 'approved'].includes(status)) {
+      throw new Error('Withdrawal unavailable or changed. Refresh and try again.');
     }
-
-    await this.notifyWithdrawalDecision(payment, 'expired');
-    await this.paymentsRepo.logAudit({
-      adminId: null,
-      action: 'withdrawal_expired',
-      entityId: id,
-      metadata: { source: 'system_job', userId: payment.userId, amount: payment.amount },
+    const { error } = await supabase.rpc('expire_unpaid_withdrawal', {
+      p_id: id, p_admin: UUID_RE.test(adminId) ? adminId : null, p_expected_status: status,
     });
+    if (error) throw new Error(error.message);
 
-    return claimed;
-  }
-
-  /**
-   * Expire pending requests after the daily 1:00 PM India-time withdrawal
-   * window. Requests made before the cutoff (including any left from earlier
-   * days) have their reservation released back to the user's available wallet.
-   * Runs per-row so one failing request never aborts the rest of the batch.
-   */
-  async runWithdrawalExpiry(): Promise<{ expired: number; skipped: number; reason?: string }> {
-    const indiaNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
-    if (indiaNow.getUTCHours() < 13) return { expired: 0, skipped: 0 };
-
-    // Construct 1:00 PM on today's IST calendar date, then convert it to UTC
-    // for the database timestamp comparison (IST is UTC+05:30).
-    const cutoff = new Date(Date.UTC(
-      indiaNow.getUTCFullYear(),
-      indiaNow.getUTCMonth(),
-      indiaNow.getUTCDate(),
-      13,
-    ) - 5.5 * 60 * 60 * 1000).toISOString();
-    const overdue = await this.paymentsRepo.findPendingWithdrawalsOverdue(cutoff);
-    let expired = 0;
-    let skipped = 0;
-    let reason: string | undefined;
-    for (const p of overdue) {
-      try {
-        const done = await this.expireWithdrawal(p.id);
-        if (done) expired += 1;
-        else skipped += 1;
-      } catch (e: any) {
-        skipped += 1;
-        reason = e?.message;
-        console.error(`[withdrawal-expiry] failed to expire ${p.id}:`, e?.message || e);
-      }
+    const outcomes = await Promise.allSettled([
+      this.paymentsRepo.logAudit({
+        adminId: UUID_RE.test(adminId) ? adminId : null, action: 'withdrawal_expired', entityId: id,
+        metadata: { source: 'admin', adminId, userId: payment.userId, amount: payment.amount, previousStatus: status },
+      }),
+      this.notifyWithdrawalDecision(payment, 'expired'),
+    ]);
+    for (const outcome of outcomes) {
+      if (outcome.status === 'rejected') console.error('Withdrawal expiry follow-up failed', id, outcome.reason);
     }
-    return { expired, skipped, reason };
   }
 
   /**
@@ -441,7 +388,7 @@ export class PaymentsService {
         approved: await get('msg_withdrawal_approved', 'Your withdrawal of {amount} was approved and is awaiting manual payout.'),
         completed: await get('msg_withdrawal_completed', 'Your withdrawal of {amount} has been paid.'),
         rejected: await get('msg_withdrawal_rejected', 'Your withdrawal request was not processed. Your {amount} is safe in your wallet.'),
-        expired: await get('msg_withdrawal_expired', 'Your withdrawal request could not be processed in time. Your {amount} is safe in your wallet. You can request again.'),
+        expired: await get('msg_withdrawal_expired', 'Your withdrawal of {amount} expired. The amount is available in your wallet again.'),
       },
     };
   }

@@ -82,8 +82,8 @@ export const Settings = () => {
       <h2 className="text-lg font-semibold mb-4">Withdrawal Rules</h2>
       <div className="bg-card border border-border rounded-xl divide-y divide-border mb-8">
         <div className="p-4">
-          <p className="text-text-primary font-medium">Automatic expiry</p>
-          <p className="text-text-muted text-sm">Pending withdrawal requests expire after 1:00 PM India time each day. Their reserved amount is released back to the user’s available wallet balance.</p>
+          <p className="text-text-primary font-medium">Manual expiry</p>
+          <p className="text-text-muted text-sm">Unpaid requests stay open until an admin acts. Expiring or rejecting a request releases its reserved amount back to the available wallet.</p>
         </div>
         <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>

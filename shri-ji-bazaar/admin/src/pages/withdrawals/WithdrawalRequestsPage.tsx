@@ -1,7 +1,8 @@
+import { expireWithdrawal } from './expireWithdrawal';
 import { Link, useSearchParams } from 'react-router-dom';
 import { WithdrawalsPage } from './WithdrawalsPage';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, Check, Clock, ExternalLink, Loader2, RefreshCw, Timer, Upload, X } from 'lucide-react';
+import { AlertCircle, Check, ExternalLink, Loader2, RefreshCw, Timer, Upload, X } from 'lucide-react';
 import { paymentService } from '../../services/payment.service';
 import { Button } from '../../components/common/Button';
 import { Modal, Input } from '../../components/common';
@@ -41,7 +42,6 @@ const RequestQueue = () => {
   const [proofImage, setProofImage] = useState<File | null>(null);
   const [completionNote, setCompletionNote] = useState('');
   const [newAlert, setNewAlert] = useState<string | null>(null);
-  const [expireBusy, setExpireBusy] = useState(false);
   const seenIds = useRef<Set<string> | null>(null); // null until first load
 
   const load = useCallback(
@@ -140,22 +140,6 @@ const RequestQueue = () => {
     }
   };
 
-  const handleRunExpiry = async () => {
-    setExpireBusy(true);
-    try {
-      const { expired, skipped, reason } = await paymentService.runWithdrawalExpiry();
-      let msg = expired ? `${expired} idle request(s) expired and released to the user.` : 'No idle requests to expire.';
-      if (skipped > 0) msg += ` (${skipped} skipped${reason ? ` — ${reason}` : ''})`;
-      alert(msg);
-      seenIds.current = null;
-      await load(true);
-    } catch (e: any) {
-      setError(e?.message || 'Failed to run expiry');
-    } finally {
-      setExpireBusy(false);
-    }
-  };
-
   const rows = data;
 
   return (
@@ -168,9 +152,6 @@ const RequestQueue = () => {
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" onClick={handleRunExpiry} disabled={expireBusy}>
-            {expireBusy ? <Loader2 size={14} className="animate-spin" /> : <Clock size={14} />} Expire idle
-          </Button>
           <Button variant="secondary" onClick={() => load()} disabled={loading}>
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> Refresh
           </Button>
@@ -244,7 +225,9 @@ const RequestQueue = () => {
                       {actionId === p.id ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />} Approve
                     </Button>
                     <Button variant="outline" size="sm" disabled={actionId !== null}
-                      onClick={() => { setRejecting(p); setRejectReason(''); }}
+                      onClick={() => expireWithdrawal(p, setActionId, setError, load)}>Expire</Button>
+                      <Button variant="outline" size="sm" disabled={actionId !== null}
+                        onClick={() => { setRejecting(p); setRejectReason(''); }}
                       className="!border-error/40 !text-error">
                       {actionId === p.id ? <Loader2 size={12} className="animate-spin" /> : <X size={12} />} Reject
                     </Button>
@@ -258,6 +241,8 @@ const RequestQueue = () => {
                       }}>
                         <Check size={12} /> Mark paid
                       </Button>
+                      <Button variant="outline" size="sm" disabled={actionId !== null}
+                        onClick={() => expireWithdrawal(p, setActionId, setError, load)}>Expire</Button>
                       <Button variant="outline" size="sm" disabled={actionId !== null}
                         onClick={() => { setRejecting(p); setRejectReason(''); }} className="!border-error/40 !text-error">
                         <X size={12} /> Reject

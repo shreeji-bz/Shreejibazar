@@ -29,7 +29,7 @@ export class AdminPaymentsController {
     this.router.get('/pending/deposits', this.getPendingDeposits.bind(this));
     this.router.get('/pending/withdrawals', this.getPendingWithdrawals.bind(this));
     this.router.get('/withdrawals', this.getWithdrawalRequests.bind(this));
-    this.router.post('/withdrawals/run-expiry', this.runWithdrawalExpiry.bind(this));
+    this.router.post('/withdrawals/:id/expire', this.expireWithdrawal.bind(this));
     this.router.get('/:id', this.getPaymentById.bind(this));
     this.router.post('/:id/approve', this.approvePayment.bind(this));
     this.router.post('/:id/reject', this.rejectPayment.bind(this));
@@ -53,22 +53,13 @@ export class AdminPaymentsController {
     }
   }
 
-  /**
-   * Manual/OS-cron trigger for the expiry pass (the in-process job runs this
-   * every minute; this endpoint lets an external scheduler do the same).
-   */
-  async runWithdrawalExpiry(_req: Request, res: Response) {
+  async expireWithdrawal(req: Request, res: Response) {
+    if (!req.admin) return res.status(401).json({ success: false, message: 'Admin required' });
     try {
-      const result = await this.paymentsService.runWithdrawalExpiry();
-      res.json({
-        success: true,
-        expired: result.expired,
-        skipped: result.skipped,
-        reason: result.reason ?? null,
-        message: `${result.expired} expired, ${result.skipped} skipped`,
-      });
+      await this.paymentsService.expireWithdrawal(req.params.id, req.admin.id, req.body?.status);
+      res.json({ success: true });
     } catch (error: any) {
-      res.status(500).json({ success: false, message: error.message });
+      res.status(409).json({ success: false, message: error.message });
     }
   }
 
