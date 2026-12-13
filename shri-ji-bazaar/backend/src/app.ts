@@ -140,6 +140,8 @@ apiRouter.get('/system/status', async (_req: Request, res: Response) => {
       settings[row.key] = row.value;
     });
 
+    const forceUpdate = settings.force_update_apk ?? settings.force_update;
+    res.set('Cache-Control', 'no-store');
     res.json({
       success: true,
       data: {
@@ -148,11 +150,7 @@ apiRouter.get('/system/status', async (_req: Request, res: Response) => {
         // The APK Manager keys win when present (admins use Apk Manager in
         // the panel); latest_version/force_update remain as legacy fallbacks.
         latest_version: settings['app.apk_version'] || settings.latest_version || '1.0.0',
-        force_update:
-          settings.force_update === true ||
-          settings.force_update === 'true' ||
-          settings['force_update_apk'] === true ||
-          settings['force_update_apk'] === 'true',
+        force_update: forceUpdate === true || forceUpdate === 'true',
         apk_url: settings['app.apk_url'] || null,
         apk_version: settings['app.apk_version'] || settings.latest_version || null,
         apk_changelog: settings['app.apk_changelog'] || null,

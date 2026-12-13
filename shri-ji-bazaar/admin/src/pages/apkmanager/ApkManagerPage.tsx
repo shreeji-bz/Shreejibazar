@@ -1,3 +1,4 @@
+import { updateSettings } from '../../services/settings.service';
 import { useEffect, useState } from 'react';
 import { Loader2, Package, Save, Check, Info } from 'lucide-react';
 import { appsettingsService } from '../../services/appsettings.service';
@@ -44,6 +45,12 @@ export const ApkManagerPage = () => {
   useEffect(() => { load(); }, []);
 
   const handleSaveAll = async () => {
+    setSavedAt(null);
+    const version = (values['app.apk_version'] ?? '').trim();
+    if (!/^\d+\.\d+\.\d+$/.test(version)) {
+      setError('Enter the APK version in the format 1.0.1.');
+      return;
+    }
     const apkUrl = (values['app.apk_url'] ?? '').trim();
     if (apkUrl || values['force_update_apk'] === 'true') {
       try {
@@ -58,13 +65,12 @@ export const ApkManagerPage = () => {
     setSaving(true);
     setError(null);
     try {
-      // Save every key in one pass (changelog may be empty = cleared).
-      await Promise.all([
-        appsettingsService.saveApkSetting('app.apk_url', apkUrl),
-        appsettingsService.saveApkSetting('app.apk_version', values['app.apk_version'] ?? ''),
-        appsettingsService.saveApkSetting('app.apk_changelog', values['app.apk_changelog'] ?? ''),
-        appsettingsService.saveApkSetting('force_update_apk', values['force_update_apk'] === 'true' ? 'true' : 'false'),
-      ]);
+      await updateSettings({
+        'app.apk_url': apkUrl,
+        'app.apk_version': version,
+        'app.apk_changelog': values['app.apk_changelog'] ?? '',
+        force_update_apk: values['force_update_apk'] === 'true' ? 'true' : 'false',
+      });
       setSavedAt(new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }));
     } catch (e: any) {
       setError(e?.message || 'Failed to save APK settings');

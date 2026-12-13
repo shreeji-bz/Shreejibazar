@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -67,10 +68,16 @@ class _SplashPageState extends State<SplashPage> {
       }
       // "Update App" gate: if the admin published a newer APK version via
       // Apk Manager, offer to download it before entering the app.
-      if (_isNewerVersion(entity.latestVersion, AppEnv.APP_VERSION) &&
-          entity.apkUrl != null &&
+      var installed = AppEnv.APP_VERSION;
+      try {
+        installed = (await PackageInfo.fromPlatform()).version;
+      } catch (_) {
+        // Fall back to the bundled version if platform metadata is unavailable.
+      }
+      if (entity.offersUpdate(installed) &&
           mounted) {
         await _showUpdateDialog(entity);
+        if (entity.forceUpdate) return;
       }
     }
 
@@ -91,29 +98,18 @@ class _SplashPageState extends State<SplashPage> {
     }
   }
 
-  /// Semver-ish comparison: a > b per dotted part (missing parts = 0).
-  bool _isNewerVersion(String candidate, String current) {
-    List<int> parse(String v) =>
-        v.split('.').map((p) => int.tryParse(p.trim()) ?? 0).toList();
-    final a = parse(candidate);
-    final b = parse(current);
-    for (int i = 0; i < 3; i++) {
-      final x = i < a.length ? a[i] : 0;
-      final y = i < b.length ? b[i] : 0;
-      if (x != y) return x > y;
-    }
-    return false;
-  }
-
   /// "Update App" dialog driven by the admin's Apk Manager settings.
   /// Download opens the public APK URL; "Later" is hidden when the admin
   /// has forced the update.
   Future<void> _showUpdateDialog(SplashEntity entity) async {
     final apkUrl = entity.apkUrl!;
-    final result = await showDialog<Object?>(
+    await showDialog<Object?>(
       context: context,
       barrierDismissible: !entity.forceUpdate,
-      builder: (context) => AlertDialog(
+      builder: (context) => PopScope(
+        canPop: !entity.forceUpdate,
+        child: AlertDialog(
+        scrollable: true,
         backgroundColor: AppColors.card,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
@@ -146,23 +142,32 @@ class _SplashPageState extends State<SplashPage> {
               child: Text('Later', style: AppTextStyles.bodySmall),
             ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, 'download'),
+            onPressed: () async {
+              var opened = false;
+              try {
+                opened = await launchUrl(Uri.parse(apkUrl), mode: LaunchMode.externalApplication);
+              } catch (_) {
+                // Keep the dialog available for another attempt.
+              }
+              if (!context.mounted) return;
+              if (!opened) {
+                await showDialog<void>(
+                  context: context,
+                  builder: (ctx) => AlertDialog(
+                    title: const Text('Could not open the download link'),
+                    actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
+                  ),
+                );
+              } else if (!entity.forceUpdate) {
+                Navigator.pop(context);
+              }
+            },
             child: Text('Download', style: AppTextStyles.bodySmall),
           ),
         ],
+        ),
       ),
     );
-
-    if (result == 'download') {
-      try {
-        await launchUrl(Uri.parse(apkUrl), mode: LaunchMode.externalApplication);
-      } catch (_) {
-        // Fallback: try browser launch (some devices block direct .apk).
-        try {
-          await launchUrl(Uri.parse(apkUrl), mode: LaunchMode.inAppWebView);
-        } catch (_) {}
-      }
-    }
   }
 
   @override
